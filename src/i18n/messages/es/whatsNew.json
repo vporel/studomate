@@ -7,6 +7,10 @@
 		"edgeReceptivities": {
 			"title": "Flancos ascendente y descendente en las receptividades",
 			"body": "Escribe \"↑a\" o \"↓a\" en una receptividad de GRAFCET, como en la norma IEC 60848: el flanco solo es verdadero durante un ciclo, en el momento del cambio. Escribe el símbolo con Alt+↑ o Alt+↓ (⌥ en Mac), o aplícalo a toda la receptividad haciendo clic derecho en la transición. Los flancos funcionan en la simulación y también en un programa cargado en una placa Arduino."
+		},
+		"multipleInitialSteps": {
+			"title": "Varias etapas iniciales en un grafcet",
+			"body": "Como permite la norma IEC 60848, un grafcet puede arrancar con varias etapas activas y contener varias secuencias independientes, cada una con su etapa inicial. Haz clic derecho en una etapa para marcar o desmarcar «Etapa inicial»."
 		}
 	}
 }

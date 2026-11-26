@@ -12,6 +12,7 @@ import {
 import JunctionAndEndHelper from "./junction-and-end.helper";
 import JunctionAndStartHelper from "./junction-and-start.helper";
 import JunctionOrStartHelper from "./junction-or-start.helper";
+import StepReferralSourceHelper from "./step-referral-source.helper";
 
 export default class TransitionHelper {
 	/**
@@ -89,7 +90,7 @@ export default class TransitionHelper {
 					break;
 				}
 				case "step-referral-source": {
-					const step = TransitionHelper.resolveReferredStep(
+					const step = StepReferralSourceHelper.getReferredStep(
 						connection.target.id,
 						grafcet,
 					);
@@ -110,7 +111,7 @@ export default class TransitionHelper {
 										"step",
 									)
 								: pivotConn.target.type === "step-referral-source"
-									? TransitionHelper.resolveReferredStep(
+									? StepReferralSourceHelper.getReferredStep(
 											pivotConn.target.id,
 											grafcet,
 										)
@@ -126,19 +127,6 @@ export default class TransitionHelper {
 			}
 		}
 		return successorSteps;
-	}
-
-	private static resolveReferredStep(
-		referralSourceId: string,
-		grafcet: Grafcet,
-	): Step | undefined {
-		const referralSource = grafcet.getElementByIdAndType<StepReferralSource>(
-			referralSourceId,
-			"step-referral-source",
-		);
-		return referralSource
-			? grafcet.getStepByNumber(referralSource.data.targetStepNumber)
-			: undefined;
 	}
 
 	/**

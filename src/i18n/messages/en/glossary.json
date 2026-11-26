@@ -288,7 +288,7 @@
 		"reinitialize": {
 			"term": "Reset",
 			"aliases": "reinitialize; GRAFCET reset",
-			"definition": "Put the whole GRAFCET back in its starting state: all steps inactive except the initial step, which becomes active again.",
+			"definition": "Put the whole GRAFCET back in its starting state: all steps inactive except the initial steps, which become active again.",
 			"details": "",
 			"figureAlt": ""
 		},

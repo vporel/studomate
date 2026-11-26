@@ -40,6 +40,7 @@ function makeGrafcet(
 		type: "grafcet",
 		transitionObservations: new Map(),
 		steps: stepsMap,
+		initializationNetworks: [],
 		stepsMemos,
 		transitions: transitionsMap,
 		actions: new Map(),

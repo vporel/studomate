@@ -333,3 +333,46 @@ describe("simulator ↔ VM conformity on edge receptivities", () => {
 		expect(report.distinctStates).toBeGreaterThan(5);
 	});
 });
+
+describe("simulator ↔ VM conformity with several initial steps", () => {
+	const inputs = () =>
+		["a", "b"].map((name) => VariableFactory.createLogicInput(name));
+	/** A cycle whose two steps are both initial: one network, two initial steps. */
+	const sameNetwork = () => {
+		const grafcet = GrafcetFactory.createSimpleCycle("g1", "a", "b");
+		grafcet.steps["g1-step-1"].data.initial = true;
+		return [grafcet];
+	};
+	/** Two independent cycles drawn in a single grafcet. */
+	const twoNetworks = () => {
+		const first = GrafcetFactory.createSimpleCycle("g1", "a", "NON a", 0);
+		const second = GrafcetFactory.createSimpleCycle("g2", "b", "NON b", 10);
+		first.addElements(second.getAllElements());
+		first.addConnections(second.connections);
+		return [first];
+	};
+
+	it.each([
+		["two initial steps in one network", sameNetwork],
+		["two independent networks", twoNetworks],
+	])("matches with %s", (_label, grafcets) => {
+		const compiled = compileProject(
+			ProjectFactory.create(inputs(), grafcets()),
+		)!;
+		const stepNames = compiled.variables
+			.map((variable) => variable.getName())
+			.filter((name) => /^X\d/.test(name));
+		const report = compareSimulatorAndVm(compiled, {
+			cycles: 300,
+			seed: 5,
+			changeProbability: 0.2,
+			//Empties the last network so that it is initialized again
+			forces: stepNames.slice(-2).flatMap((name) => [
+				{ cycle: 50, name, value: false },
+				{ cycle: 60, name },
+			]),
+		});
+		expect(report.mismatches).toEqual([]);
+		expect(report.distinctStates).toBeGreaterThan(2);
+	});
+});

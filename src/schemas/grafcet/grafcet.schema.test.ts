@@ -312,25 +312,167 @@ describe("Grafcet : étapes initiales", () => {
 	it("returns no initial step when there is no step", () => {
 		const grafcet = new Grafcet("g1", "Grafcet");
 		expect(grafcet.getInitialSteps()).toEqual([]);
-		expect(grafcet.hasInitialStep()).toBe(false);
 	});
 
 	it("ignores steps whose initial flag is false or undefined", () => {
 		const grafcet = grafcetWithSteps([false, undefined]);
 		expect(grafcet.getInitialSteps()).toEqual([]);
-		expect(grafcet.hasInitialStep()).toBe(false);
 	});
 
 	it("returns the single initial step", () => {
 		const grafcet = grafcetWithSteps([false, true, undefined]);
 		expect(grafcet.getInitialSteps().map((s) => s.id)).toEqual(["s1"]);
-		expect(grafcet.hasInitialStep()).toBe(true);
 	});
 
 	it("returns every initial step", () => {
 		const grafcet = grafcetWithSteps([true, false, true]);
 		expect(grafcet.getInitialSteps().map((s) => s.id)).toEqual(["s0", "s2"]);
-		expect(grafcet.hasInitialStep()).toBe(true);
+	});
+});
+
+describe("Grafcet : graphe et réseaux", () => {
+	/** Builds a grafcet from steps, transitions, referrals and `[from, to]` links. */
+	function build(
+		steps: number[],
+		links: [string, string][],
+		referrals: Record<string, number | ""> = {},
+	): Grafcet {
+		const grafcet = new Grafcet("g1", "Grafcet");
+		const typeOf = (id: string) =>
+			id.startsWith("t")
+				? ("transition" as const)
+				: id.startsWith("r")
+					? ("step-referral-source" as const)
+					: ("step" as const);
+		const transitionIds = [...new Set(links.flat())].filter(
+			(id) => typeOf(id) === "transition",
+		);
+		const position = { x: 0, y: 0 };
+		grafcet.addElements([
+			...steps.map((number) => ({
+				type: "step" as const,
+				id: `s${number}`,
+				data: { number },
+				position,
+			})),
+			...transitionIds.map((id) => ({
+				type: "transition" as const,
+				id,
+				data: { expression: "" },
+				position,
+			})),
+			...Object.entries(referrals).map(([id, targetStepNumber]) => ({
+				type: "step-referral-source" as const,
+				id,
+				data: { targetStepNumber },
+				position,
+			})),
+		]);
+		grafcet.addConnections(
+			links.map(
+				([from, to], i) =>
+					new Connection(
+						`c${i}`,
+						{ type: typeOf(from), id: from, handle: "source:successor" },
+						{ type: typeOf(to), id: to, handle: "target:predecessor" },
+					),
+			),
+		);
+		return grafcet;
+	}
+
+	const toArcs = (grafcet: Grafcet) =>
+		[...grafcet.getFlowGraph()]
+			.flatMap(([from, tos]) => [...tos].map((to) => `${from}>${to}`))
+			.sort();
+
+	const toNetworks = (grafcet: Grafcet) =>
+		grafcet.getStepNetworks().map((network) => network.map((s) => s.id).sort());
+
+	const twoColumns = () =>
+		build(
+			[0, 1, 2],
+			[
+				["s0", "t0"],
+				["t0", "s1"],
+				["s1", "t1"],
+				["t1", "r2"],
+				["s2", "t2"],
+				["t2", "r0"],
+			],
+			{ r2: 2, r0: 0 },
+		);
+
+	it("follows the connections only when there is no referral", () => {
+		const grafcet = build(
+			[0, 1],
+			[
+				["s0", "t0"],
+				["t0", "s1"],
+			],
+		);
+		expect(toArcs(grafcet)).toEqual(["s0>t0", "t0>s1"]);
+	});
+
+	it("adds an arc from a source referral to the step it designates", () => {
+		expect(toArcs(twoColumns())).toEqual(
+			expect.arrayContaining(["r2>s2", "r0>s0"]),
+		);
+	});
+
+	it("ignores a referral without a number or designating a missing step", () => {
+		const grafcet = build(
+			[0],
+			[
+				["s0", "t0"],
+				["t0", "r1"],
+				["t0", "r2"],
+			],
+			{ r1: "", r2: 42 },
+		);
+		expect(toArcs(grafcet)).toEqual(["s0>t0", "t0>r1", "t0>r2"]);
+	});
+
+	it("has a single network for a single sequence", () => {
+		const grafcet = build(
+			[0, 1],
+			[
+				["s0", "t0"],
+				["t0", "s1"],
+			],
+		);
+		expect(toNetworks(grafcet)).toEqual([["s0", "s1"]]);
+	});
+
+	it("separates two independent sequences", () => {
+		const grafcet = build(
+			[0, 1, 10, 11],
+			[
+				["s0", "t0"],
+				["t0", "s1"],
+				["s10", "t10"],
+				["t10", "s11"],
+			],
+		);
+		expect(toNetworks(grafcet)).toEqual([
+			["s0", "s1"],
+			["s10", "s11"],
+		]);
+	});
+
+	it("merges two columns linked by referrals into one network", () => {
+		expect(toNetworks(twoColumns())).toEqual([["s0", "s1", "s2"]]);
+	});
+
+	it("gives an isolated step its own network", () => {
+		const grafcet = build(
+			[0, 1, 5],
+			[
+				["s0", "t0"],
+				["t0", "s1"],
+			],
+		);
+		expect(toNetworks(grafcet)).toEqual([["s0", "s1"], ["s5"]]);
 	});
 });
 

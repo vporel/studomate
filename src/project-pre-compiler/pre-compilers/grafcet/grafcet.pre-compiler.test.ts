@@ -6,6 +6,7 @@ import ActionBuilder from "@/schemas/grafcet/builders/action.builder";
 import ConnectionBuilder from "@/schemas/grafcet/builders/connection.builder";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
+import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-source.builder";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import { Dialect } from "@/expression-language/dialect.enum";
 import PLCVariable from "@/simulator/core/plc/plc-variable";
@@ -525,6 +526,114 @@ describe("GrafcetPreCompiler", () => {
 			expect(result.transitions.size).toBe(1);
 			expect(result.actions.size).toBe(1);
 			expect(errors).toEqual([]);
+		});
+	});
+
+	describe("initializationNetworks", () => {
+		const step = (number: number, initial = false) =>
+			new StepBuilder()
+				.id(`s${number}`)
+				.number(number)
+				.initial(initial)
+				.build();
+
+		/** One transition per `[from, to]` pair; a string target is a source referral id. */
+		function build(
+			steps: ReturnType<typeof step>[],
+			links: [number, number | string][],
+			referrals: Record<string, number> = {},
+		) {
+			const builder = new GrafcetBuilder();
+			steps.forEach((s) => builder.addStep(s));
+			Object.entries(referrals).forEach(([id, number]) =>
+				builder.addStepReferralSource(
+					new StepReferralSourceBuilder()
+						.id(id)
+						.targetStepNumber(number)
+						.build(),
+				),
+			);
+			links.forEach(([from, to], i) => {
+				builder
+					.addTransition(
+						new TransitionBuilder().id(`t${i}`).expression("VRAI").build(),
+					)
+					.addConnection(
+						new ConnectionBuilder()
+							.source("step", `s${from}`, "source:successor")
+							.target("transition", `t${i}`, "target:predecessor")
+							.build(),
+					)
+					.addConnection(
+						new ConnectionBuilder()
+							.source("transition", `t${i}`, "source:successor")
+							.target(
+								typeof to === "number" ? "step" : "step-referral-source",
+								typeof to === "number" ? `s${to}` : to,
+								"target:predecessor",
+							)
+							.build(),
+					);
+			});
+			return GrafcetPreCompiler.preCompile(
+				builder.build(),
+				variables,
+				Dialect.FR,
+				errors,
+			).initializationNetworks;
+		}
+
+		it("holds one network for a single sequence", () => {
+			expect(
+				build(
+					[step(0, true), step(1)],
+					[
+						[0, 1],
+						[1, 0],
+					],
+				),
+			).toEqual([{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] }]);
+		});
+
+		it("holds one network per independent sequence", () => {
+			expect(
+				build(
+					[step(0, true), step(1), step(10, true), step(11)],
+					[
+						[0, 1],
+						[10, 11],
+					],
+				),
+			).toEqual([
+				{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] },
+				{ stepIds: ["s10", "s11"], initialStepIds: ["s10"] },
+			]);
+		});
+
+		it("merges two columns linked by referrals", () => {
+			expect(
+				build(
+					[step(0, true), step(1), step(2)],
+					[
+						[0, 1],
+						[1, "r2"],
+						[2, "r0"],
+					],
+					{ r2: 2, r0: 0 },
+				),
+			).toEqual([{ stepIds: ["s0", "s1", "s2"], initialStepIds: ["s0"] }]);
+		});
+
+		it("leaves out a network without an initial step", () => {
+			expect(
+				build(
+					[step(0, true), step(1), step(10), step(11)],
+					[
+						[0, 1],
+						[10, 11],
+					],
+				),
+			).toEqual([{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] }]);
 		});
 	});
 });

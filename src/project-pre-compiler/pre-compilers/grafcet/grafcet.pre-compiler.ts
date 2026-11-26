@@ -22,6 +22,8 @@ import TransitionPreCompiler, {
 export type PreCompiledGrafcet = {
 	type: "grafcet";
 	steps: Map<string, PreCompiledStep>;
+	/** The networks of the grafcet holding at least one initial step. */
+	initializationNetworks: { stepIds: string[]; initialStepIds: string[] }[];
 	stepsMemos: Map<
 		string,
 		{
@@ -184,9 +186,17 @@ export default class GrafcetPreCompiler {
 			});
 		}
 
+		const initializationNetworks: PreCompiledGrafcet["initializationNetworks"] =
+			grafcet.getStepNetworks().flatMap((network) => {
+				const stepIds = network.map((s) => s.id).filter((id) => steps.has(id));
+				const initialStepIds = stepIds.filter((id) => steps.get(id)!.initial);
+				return initialStepIds.length > 0 ? [{ stepIds, initialStepIds }] : [];
+			});
+
 		return {
 			type: "grafcet",
 			steps,
+			initializationNetworks,
 			stepsMemos,
 			transitions,
 			actions,

@@ -288,7 +288,7 @@
 		"reinitialize": {
 			"term": "Réinitialiser",
 			"aliases": "remise à zéro; reset du GRAFCET",
-			"definition": "Remettre tout le GRAFCET dans son état de départ : toutes les étapes à l'état inactif, sauf l'étape initiale qui redevient active.",
+			"definition": "Remettre tout le GRAFCET dans son état de départ : toutes les étapes à l'état inactif, sauf les étapes initiales, qui redeviennent actives.",
 			"details": "",
 			"figureAlt": ""
 		},

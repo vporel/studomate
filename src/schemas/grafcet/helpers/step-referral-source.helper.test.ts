@@ -44,6 +44,37 @@ const transitionToReferral = (t: string) =>
 	);
 
 describe("StepReferralSourceHelper", () => {
+	describe("getReferredStep", () => {
+		const grafcetWith = (targetStepNumber: number | "") =>
+			new GrafcetBuilder()
+				.addStep(step("s1", 1))
+				.addStepReferralSource(
+					new StepReferralSourceBuilder()
+						.id("r")
+						.targetStepNumber(targetStepNumber)
+						.build(),
+				)
+				.build();
+
+		it("returns the step carrying the designated number", () => {
+			expect(
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith(1))?.id,
+			).toBe("s1");
+		});
+
+		it("returns nothing without a number, with an unknown number or referral", () => {
+			expect(
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith("")),
+			).toBeUndefined();
+			expect(
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith(9)),
+			).toBeUndefined();
+			expect(
+				StepReferralSourceHelper.getReferredStep("unknown", grafcetWith(1)),
+			).toBeUndefined();
+		});
+	});
+
 	describe("getPredecessorSteps", () => {
 		it("returns the steps before the transition feeding the referral", () => {
 			const grafcet = new GrafcetBuilder()

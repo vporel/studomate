@@ -7,6 +7,10 @@
 		"edgeReceptivities": {
 			"title": "Fronts montant et descendant dans les réceptivités",
 			"body": "Écrivez « ↑a » ou « ↓a » dans une réceptivité de GRAFCET, comme dans la norme IEC 60848 : le front n'est vrai que pendant un cycle, au moment du changement. Tapez le symbole avec Alt+↑ ou Alt+↓ (⌥ sur Mac), ou appliquez-le à toute la réceptivité par un clic droit sur la transition. Les fronts fonctionnent en simulation comme dans un programme chargé sur une carte Arduino."
+		},
+		"multipleInitialSteps": {
+			"title": "Plusieurs étapes initiales dans un grafcet",
+			"body": "Comme le permet la norme IEC 60848, un grafcet peut démarrer avec plusieurs étapes actives, et contenir plusieurs séquences indépendantes, chacune avec son étape initiale. Au clic droit sur une étape, cochez ou décochez « Étape initiale »."
 		}
 	}
 }

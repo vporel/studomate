@@ -5,6 +5,7 @@
 	},
 	"menu": {
 		"addStep": "Añadir una etapa",
+		"initialStep": "Etapa inicial",
 		"addAction": "Añadir una acción",
 		"edge": "Flanco en la receptividad",
 		"edgeNone": "Ninguno",

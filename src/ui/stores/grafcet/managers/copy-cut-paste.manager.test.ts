@@ -100,18 +100,17 @@ describe("GrafcetCopyCutPasteManager", () => {
 			).toBe(true);
 		});
 
-		// Invariant du domaine : une seule étape initiale par grafcet. Sans cette règle, coller
-		// une étape initiale en créerait une seconde, un état que l'analyseur rejette.
-		it("ne colle pas une seconde étape initiale si une existe déjà", () => {
+		it("keeps a pasted initial step initial", () => {
 			const store = buildStore();
-			selectStep(store); // step-1 est initiale
+			selectStep(store); // step-1 is initial
 			store.getState().copyCutPasteManager.copySelectedElements();
 
 			const { addedNodes } = store
 				.getState()
 				.copyCutPasteManager.pasteElements();
 
-			expect((addedNodes[0].data as StepData).initial).toBe(false);
+			expect((addedNodes[0].data as StepData).initial).toBe(true);
+			expect(store.getState().grafcet.getInitialSteps()).toHaveLength(2);
 		});
 
 		it("attribue à l'étape collée un numéro différent de l'original", () => {

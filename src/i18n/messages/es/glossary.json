@@ -288,7 +288,7 @@
 		"reinitialize": {
 			"term": "Reinicialización",
 			"aliases": "reinicializar; reinicialización del GRAFCET",
-			"definition": "Devolver todo el GRAFCET a su estado de partida: todas las etapas inactivas salvo la etapa inicial, que vuelve a activarse.",
+			"definition": "Devolver todo el GRAFCET a su estado de partida: todas las etapas inactivas salvo las etapas iniciales, que vuelven a activarse.",
 			"details": "",
 			"figureAlt": ""
 		},

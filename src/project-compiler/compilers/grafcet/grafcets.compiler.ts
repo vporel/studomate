@@ -23,8 +23,8 @@ import GrafcetCompiler from "./grafcet.compiler";
  *   les grafcets), scannée après toutes les routines de grafcet pour que chacune ait lu la même
  *   situation — franchissements simultanés entre grafcets (règle 3, voir
  *   `ProjectPreCompiler.rebindStepReferencesToMemos`) ;
- * - la routine d'amorçage (active l'étape initiale de chaque grafcet si aucune n'est active),
- *   scannée après celle des mémos (voir `GrafcetCompiler.buildInitializationNodes`) ;
+ * - la routine d'amorçage (active les étapes initiales de chaque réseau de chaque grafcet si
+ *   aucune étape de ce réseau n'est active), scannée après celle des mémos (voir `GrafcetCompiler.buildInitializationNodes`) ;
  * - la routine d'observation (`varRéceptivité := <réceptivité>` par transition), scannée en
  *   dernier une fois toutes les routines réelles passées (état des étapes final, sorties de
  *   tempo à jour).

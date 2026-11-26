@@ -122,9 +122,7 @@ describe("ProjectAnalyser", () => {
 			const result = ProjectAnalyser.analyse(project);
 
 			const initialStepError = result.issues.find(
-				(issue) =>
-					issue.code === "GRAFCET_NO_INITIAL_STEP" ||
-					issue.code === "GRAFCET_MULTIPLE_INITIAL_STEPS",
+				(issue) => issue.code === "GRAFCET_NO_INITIAL_STEP",
 			);
 			expect(initialStepError).toBeDefined();
 			expect(initialStepError?.severity).toBe("error");
@@ -166,9 +164,7 @@ describe("ProjectAnalyser", () => {
 			const result = ProjectAnalyser.analyse(project);
 
 			const initialStepErrors = result.issues.filter(
-				(issue) =>
-					issue.code === "GRAFCET_NO_INITIAL_STEP" ||
-					issue.code === "GRAFCET_MULTIPLE_INITIAL_STEPS",
+				(issue) => issue.code === "GRAFCET_NO_INITIAL_STEP",
 			);
 			expect(initialStepErrors).toHaveLength(2);
 		});

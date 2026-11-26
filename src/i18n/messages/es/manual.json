@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "Un grafcet es un diagrama funcional que representa el comportamiento secuencial de un sistema automatizado. Studomate te permite crear y editar grafcets con un editor gráfico interactivo.",
-		"scopeBody": "Lo que Studomate gestiona: etapas (una única etapa inicial), transiciones con una receptividad, una temporización y flancos, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales o por evento (consulta la sección Límites).",
+		"scopeBody": "Lo que Studomate gestiona: etapas, transiciones con una receptividad, una temporización y flancos, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales o por evento (consulta la sección Límites).",
 		"canvasTitle": "Lienzo",
 		"canvasIntro": "El lienzo es la zona de trabajo principal del grafcet. Ofrece las siguientes interacciones:",
 		"canvasItems": [
@@ -371,8 +371,8 @@
 			"Nombre: la etiqueta que se muestra en la etapa"
 		],
 		"stepsBody1": "Para cambiar el nombre o el número de una etapa, haz doble clic en el campo correspondiente. En simulación, las etapas activas aparecen resaltadas.",
-		"stepsBody2": "Con clic derecho en una etapa, puedes establecerla como etapa inicial: útil para cambiar la etapa inicial de un grafcet existente sin recrear la etapa.",
-		"stepsBody3": "Limitación: un grafcet solo puede tener una etapa inicial. La norma permite una situación inicial formada por varias etapas activas al mismo tiempo (por ejemplo, una por rama de una construcción paralela); Studomate no lo admite. Para iniciar varias ramas en paralelo, usa una única etapa inicial seguida de una transición \"TRUE\" que lleve a una divergencia en Y: las ramas se activan justo después del arranque.",
+		"stepsBody2": "Con clic derecho en una etapa, se marca o desmarca la opción \"Etapa inicial\", sin recrear la etapa.",
+		"stepsBody3": "Un grafcet tiene una o varias etapas iniciales, por ejemplo una por rama de una construcción paralela. También puede contener varias secuencias independientes, cada una con su etapa inicial, que evolucionan por separado. Cuando ya no queda ninguna etapa activa en una secuencia (remisiones incluidas), Studomate vuelve a activar sus etapas iniciales. Mientras quede al menos una de sus etapas activa, no se reactiva nada.",
 		"stepsBody4": "Cada etapa numerada n expone una variable booleana Xn, verdadera mientras la etapa está activa. Se puede usar en cualquier expresión del proyecto (receptividad de una transición, acción, contacto de ladder) para reaccionar a la actividad de una etapa. También puedes definir tus propias variables X0, X1… (por ejemplo, para construir la lógica de un ciclo en ladder sin grafcet): el mnemónico Xn no está reservado. El análisis solo señala el caso en que un grafcet contiene realmente una etapa n mientras existe también una variable Xn.",
 		"stepsBody5": "Forzar una etapa durante la simulación: clic derecho en la etapa y luego \"Forzar activa\", \"Forzar inactiva\" o \"Liberar el forzado\" (la entrada marcada indica el forzado actual). Útil para colocar a un estudiante a mitad de ciclo o para aislar un fallo al depurar. La etapa conserva el valor impuesto mientras dure el forzado, aunque una transición debiera cambiarlo; un candado y un borde de advertencia lo señalan. El forzado nunca franquea una transición: forzar una etapa como activa no desactiva las etapas anteriores. Se elimina al detener la simulación.",
 		"transitionsTitle": "Transiciones",
@@ -772,7 +772,7 @@
 		"checksTitle": "Tipos de comprobaciones",
 		"checksItems": [
 			"Coherencia del proyecto: ladder Main ausente o duplicado, ladder no llamado por Main, números de etapa duplicados entre grafcets",
-			"Estructura del grafcet: etapa inicial ausente o múltiple, etapas inalcanzables o sin sucesora, enlaces no válidos o ausentes",
+			"Estructura del grafcet: etapa inicial ausente, etapas inalcanzables o sin sucesora, enlaces no válidos o ausentes",
 			"Referencias (origen / destino): la etapa referenciada no existe, referencia sin conexión, referencias circulares",
 			"Estructura del ladder: redes sin bobina, conexiones no válidas",
 			"Bloques del sistema: nombre ausente o duplicado, parámetros (PT, PV, control, ET/CV) ausentes, de tipo incorrecto o que hacen referencia a una variable inexistente",
@@ -924,7 +924,6 @@
 			{
 				"title": "Grafcet",
 				"items": [
-					"una sola etapa inicial por grafcet: para iniciar varias ramas, coloca una etapa inicial seguida de una transición \"TRUE\" y una divergencia en Y (sección Grafcet, Etapas);",
 					"sin macroetapas, sin encapsulación, sin órdenes de forzado para grafcets parciales: el \"forzado\" de Studomate es una herramienta de simulación que impone el valor de una etapa;",
 					"sin acción condicional ni por evento: una acción no lleva condición propia, colócala en una etapa aparte tras una transición (sección Grafcet, Acciones)."
 				]

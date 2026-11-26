@@ -111,6 +111,48 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 		});
 	});
 
+	describe("initial steps", () => {
+		it("adds a second initial step", () => {
+			const grafcet = new GrafcetBuilder()
+				.addStep(new StepBuilder().id("step-1").number(0).initial().build())
+				.build();
+
+			const { commands, nodesToAdd } = ElementsCommandsFactory.onNodesAdd(
+				[
+					{
+						id: "step-2",
+						type: "step",
+						position: { x: 0, y: 100 },
+						data: { number: 1, initial: true },
+					} as unknown as GrafcetNodeType,
+				],
+				grafcet,
+				NodesFactory.getInitialNodes(grafcet) as GrafcetNodeType[],
+			);
+
+			expect(nodesToAdd.map((n) => n.id)).toEqual(["step-2"]);
+			expect(commands).toHaveLength(1);
+		});
+
+		it("toggles the initial flag of a step whose number is empty", () => {
+			const grafcet = new GrafcetBuilder()
+				.addStep(new StepBuilder().id("step-1").build())
+				.build();
+			grafcet.steps["step-1"].data.number = "";
+
+			const { commands, nodeDataToUpdate } =
+				ElementsCommandsFactory.onNodeDataChange(
+					"step-1",
+					{ initial: true } as Partial<StepData>,
+					grafcet,
+					Dialect.FR,
+				);
+
+			expect(commands).toHaveLength(1);
+			expect(nodeDataToUpdate).toEqual({ number: "", initial: true });
+		});
+	});
+
 	describe("onNodesRemove", () => {
 		it("marque le nœud à supprimer", () => {
 			const grafcet = grafcetWithStep(1);

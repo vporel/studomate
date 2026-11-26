@@ -31,6 +31,14 @@ export default function stepContextMenuItems(
 		return [
 			[
 				{
+					label: t("initialStep"),
+					checked: StepHelper.isInitial(step.data),
+					onClick: () =>
+						workflowManager.updateNodeData(step.id, {
+							initial: !StepHelper.isInitial(step.data),
+						}),
+				},
+				{
 					label: t("addAction"),
 					onClick: () => workflowManager.addActionToStep(step.id),
 				},

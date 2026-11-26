@@ -5,6 +5,7 @@
 	},
 	"menu": {
 		"addStep": "Add a step",
+		"initialStep": "Initial step",
 		"addAction": "Add an action",
 		"edge": "Edge on the condition",
 		"edgeNone": "None",

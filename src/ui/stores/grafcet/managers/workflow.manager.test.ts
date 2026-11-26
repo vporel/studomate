@@ -16,7 +16,7 @@ import {
 	GrafcetNodeType,
 } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
 import { createGrafcetStore } from "../grafcet.store";
-import { actionLink } from "@tests/utils/grafcet-factory";
+import { actionLink, GrafcetFactory } from "@tests/utils/grafcet-factory";
 
 // On fixe une largeur de page connue pour les assertions d'insertion de branche.
 jest.mock("@/ui/utils/grafcet/grafcet-utils", () => ({
@@ -567,6 +567,44 @@ describe("GrafcetWorkflowManager.deleteNodesAndEdges", () => {
 	});
 });
 
+describe("GrafcetWorkflowManager.deleteNodesAndEdges: undo", () => {
+	function buildStoreWithActionOnStep() {
+		const grafcet = GrafcetFactory.createCycleWithBooleanActions("g", "a", "b");
+		return createGrafcetStore(
+			grafcet,
+			new CommandsStack<Grafcet>(100),
+			() => Dialect.FR,
+		);
+	}
+
+	it.each([
+		["a linked action", "g-action-0"],
+		["a linked step", "g-step-0"],
+	])("restores %s with its connections, and redo removes it", (_label, id) => {
+		const store = buildStoreWithActionOnStep();
+		const connectionIds = () =>
+			store
+				.getState()
+				.grafcet.connections.map((c) => c.id)
+				.sort();
+		const before = connectionIds();
+
+		store.getState().workflowManager.deleteNodesAndEdges([id], []);
+		const after = connectionIds();
+		expect(after.length).toBeLessThan(before.length);
+
+		store.getState().commandsStackManager.undoOperation();
+		expect(store.getState().grafcet.getElementById(id)).toBeDefined();
+		expect(connectionIds()).toEqual(before);
+		expect(store.getState().nodes.some((n) => n.id === id)).toBe(true);
+		expect(store.getState().edges).toHaveLength(before.length);
+
+		store.getState().commandsStackManager.redoOperation();
+		expect(store.getState().grafcet.getElementById(id)).toBeUndefined();
+		expect(connectionIds()).toEqual(after);
+	});
+});
+
 describe("GrafcetWorkflowManager.updateNodeData", () => {
 	it("ne dispatche rien quand nodeDataToUpdate est nul (nœud inconnu)", () => {
 		const store = buildStore();
@@ -580,6 +618,22 @@ describe("GrafcetWorkflowManager.updateNodeData", () => {
 			.workflowManager.updateNodeData("inexistant", { number: "5" } as any);
 
 		expect(executeSpy).not.toHaveBeenCalled();
+	});
+});
+
+describe("GrafcetWorkflowManager: initial step toggle", () => {
+	it("unchecks the only initial step, and undo restores it", () => {
+		const store = buildStore();
+		const isInitial = () =>
+			store.getState().grafcet.getInitialSteps().length === 1;
+
+		store.getState().workflowManager.updateNodeData("step-1", {
+			initial: false,
+		} as any);
+		expect(isInitial()).toBe(false);
+
+		store.getState().commandsStackManager.undoOperation();
+		expect(isInitial()).toBe(true);
 	});
 });
 
@@ -750,7 +804,7 @@ describe("GrafcetWorkflowManager.addDroppedNode", () => {
 		expect(store.getState().grafcet.connections).toHaveLength(0);
 	});
 
-	it("adds nothing when the node is refused (second initial step)", () => {
+	it("adds a second initial step", () => {
 		const grafcet = new GrafcetBuilder()
 			.addStep(
 				new StepBuilder().id("init").number(1).initial().position(0, 0).build(),
@@ -772,7 +826,7 @@ describe("GrafcetWorkflowManager.addDroppedNode", () => {
 
 		store.getState().workflowManager.addDroppedNode(secondInitial);
 
-		expect(store.getState().grafcet.getElementById("dropped")).toBeUndefined();
+		expect(store.getState().grafcet.getInitialSteps()).toHaveLength(2);
 	});
 });
 

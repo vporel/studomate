@@ -96,11 +96,6 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 			//If the node is a step, change the number to avoid duplicates with existing steps in the grafcet
 			if (newNode.type === "step") {
 				newNode.data.number = nextStepNumber++;
-				//For a copy, if the step was initial we should past a non-initial step,
-				//because there can be only one initial step in a grafcet
-				//We first check if an initial step already exists in the grafcet
-				const initialStepExists = grafcet.hasInitialStep();
-				newNode.data.initial = initialStepExists ? false : newNode.data.initial;
 			}
 			nodesIdsMap[node.id] = newNode.id;
 			return newNode;

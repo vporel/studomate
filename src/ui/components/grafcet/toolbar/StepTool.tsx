@@ -1,22 +1,11 @@
 "use client";
 
 import { Box } from "@mui/material";
-import { useGrafcetStore } from "../context/GrafcetContext";
-import StepHelper from "@/schemas/grafcet/helpers/step.helper";
 import GrafcetTool from "./GrafcetTool";
 
 const StepTool = ({ initial }: { initial?: boolean }) => {
-	const initialNodeExists = useGrafcetStore((state) =>
-		state.nodes.some(
-			(node) => node.type === "step" && StepHelper.isInitial(node.data),
-		),
-	);
-
 	return (
-		<GrafcetTool
-			element={{ type: "step", extraData: { initial } }}
-			disabled={initial && initialNodeExists}
-		>
+		<GrafcetTool element={{ type: "step", extraData: { initial } }}>
 			<Box
 				style={{
 					width: "30px",

@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "A grafcet is a functional diagram representing the sequential behaviour of an automated system. Studomate lets you create and edit grafcets with an interactive graphical editor.",
-		"scopeBody": "What Studomate handles: steps (a single initial step), transitions with a condition, a timer and edges, continuous, edge and stored actions (Set and Reset), AND and OR divergences and convergences, referrals, comments, and forcing a step in simulation. What it does not handle: macro-steps, encapsulation, forcing orders for partial grafcets, conditional or event actions (see the Limits section).",
+		"scopeBody": "What Studomate handles: steps, transitions with a condition, a timer and edges, continuous, edge and stored actions (Set and Reset), AND and OR divergences and convergences, referrals, comments, and forcing a step in simulation. What it does not handle: macro-steps, encapsulation, forcing orders for partial grafcets, conditional or event actions (see the Limits section).",
 		"canvasTitle": "Canvas",
 		"canvasIntro": "The canvas is the grafcet's main working area. It offers the following interactions:",
 		"canvasItems": [
@@ -371,8 +371,8 @@
 			"Name: the label shown on the step"
 		],
 		"stepsBody1": "To change a step's name or number, double-click the corresponding field. In simulation, active steps are highlighted.",
-		"stepsBody2": "Via right-click on a step, you can set it as the initial step: useful for changing the initial step of an existing grafcet without recreating the step.",
-		"stepsBody3": "Limitation: a grafcet can only have one initial step. The standard allows an initial situation made of several steps active at the same time (for example one per branch of a parallel construct); Studomate does not support this. To start several branches in parallel, use a single initial step followed by a \"TRUE\" transition leading to an AND divergence: the branches become active right after startup.",
+		"stepsBody2": "Right-click a step to check or uncheck \"Initial step\", without recreating the step.",
+		"stepsBody3": "A grafcet has one or more initial steps, for example one per branch of a parallel construct. It can also hold several independent sequences, each with its own initial step, which evolve separately. When no step of a sequence (referrals included) is active any more, Studomate activates its initial steps again. As long as at least one of its steps is active, nothing is reactivated.",
 		"stepsBody4": "Every numbered step n exposes a boolean variable Xn, true while the step is active. It is usable in any expression of the project (transition condition, action, ladder contact) to react to a step's activity. You may also define your own X0, X1… variables (for example to build cycle logic in ladder without a grafcet): the mnemonic Xn is not reserved. Analysis only flags the case where a grafcet actually contains a step n while a variable Xn also exists.",
 		"stepsBody5": "Forcing a step during simulation: right-click the step, then \"Force active\", \"Force inactive\" or \"Release the force\" (the checked entry shows the current forcing). Useful to start a student mid-cycle or to isolate a fault while debugging. The step keeps the imposed value for as long as the forcing lasts, even if a transition should change it; a padlock and a warning border mark it. Forcing never crosses a transition: forcing a step active does not deactivate its upstream steps. It is cleared when the simulation stops.",
 		"transitionsTitle": "Transitions",
@@ -772,7 +772,7 @@
 		"checksTitle": "Types of checks",
 		"checksItems": [
 			"Project consistency: Main ladder missing or duplicated, ladder not called by Main, duplicate step numbers across grafcets",
-			"Grafcet structure: initial step missing or multiple, unreachable steps or steps with no successor, invalid or missing links",
+			"Grafcet structure: initial step missing, unreachable steps or steps with no successor, invalid or missing links",
 			"Referrals (source / target): referenced step does not exist, referral with no connection, circular references",
 			"Ladder structure: networks with no coil, invalid connections",
 			"System blocks: name missing or duplicated, parameters (PT, PV, control, ET/CV) missing, of the wrong type or referencing a non-existent variable",
@@ -924,7 +924,6 @@
 			{
 				"title": "Grafcet",
 				"items": [
-					"a single initial step per grafcet: to start several branches, place one initial step followed by a \"TRUE\" transition and an AND divergence (Grafcet section, Steps);",
 					"no macro-step, no encapsulation, no forcing orders for partial grafcets: Studomate's \"force\" is a simulation tool that imposes a step's value;",
 					"no conditional or event action: an action carries no condition of its own, place it on a separate step behind a transition (Grafcet section, Actions)."
 				]

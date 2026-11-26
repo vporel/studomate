@@ -1,5 +1,5 @@
 import Grafcet from "../grafcet.schema";
-import {
+import StepReferralSource, {
 	STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 	StepReferralSourceHandleTargetPredecessorType,
 } from "../step-referral-source.schema";
@@ -9,6 +9,23 @@ import JunctionOrEndHelper from "./junction-or-end.helper";
 import TransitionHelper from "./transition.helper";
 
 export default class StepReferralSourceHelper {
+	/**
+	 * Returns the step of the grafcet the referral leads to, or undefined when the referral does
+	 * not exist or designates no existing step number.
+	 */
+	static getReferredStep(
+		stepReferralSourceId: string,
+		grafcet: Grafcet,
+	): Step | undefined {
+		const referralSource = grafcet.getElementByIdAndType<StepReferralSource>(
+			stepReferralSourceId,
+			"step-referral-source",
+		);
+		return referralSource
+			? grafcet.getStepByNumber(referralSource.data.targetStepNumber)
+			: undefined;
+	}
+
 	/**
 	 * Checks if the step referral source has a predecessor (no orphan step referral source)
 	 */

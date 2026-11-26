@@ -14,6 +14,7 @@ import { Dimensions, XYPosition } from "./shared-types";
 import StepReferralSource from "./step-referral-source.schema";
 import StepReferralTarget from "./step-referral-target.schema";
 import StepHelper from "./helpers/step.helper";
+import StepReferralSourceHelper from "./helpers/step-referral-source.helper";
 import Step from "./step.schema";
 import Transition from "./transition.schema";
 
@@ -114,8 +115,63 @@ export default class Grafcet extends Program {
 		return Object.values(this.steps).find((s) => s.data.number === number);
 	}
 
-	hasInitialStep(): boolean {
-		return this.getInitialSteps().length > 0;
+	/**
+	 * Directed adjacency of the grafcet elements: one arc per connection, plus one from each
+	 * source referral to the step it designates.
+	 */
+	getFlowGraph(): Map<string, Set<string>> {
+		const graph = new Map<string, Set<string>>();
+		const addArc = (from: string, to: string) => {
+			const successors = graph.get(from);
+			if (successors) successors.add(to);
+			else graph.set(from, new Set([to]));
+		};
+		for (const connection of this.connections)
+			addArc(connection.source.id, connection.target.id);
+		for (const referralId of Object.keys(this.stepsReferralsSources)) {
+			const step = StepReferralSourceHelper.getReferredStep(referralId, this);
+			if (step) addArc(referralId, step.id);
+		}
+		return graph;
+	}
+
+	/**
+	 * Steps grouped by connected network of the flow graph, whatever the direction of the arcs.
+	 * A step without any link forms its own network.
+	 */
+	getStepNetworks(): Step[][] {
+		const neighbors = new Map<string, string[]>();
+		const link = (from: string, to: string) => {
+			const list = neighbors.get(from);
+			if (list) list.push(to);
+			else neighbors.set(from, [to]);
+		};
+		for (const [from, successors] of this.getFlowGraph()) {
+			for (const to of successors) {
+				link(from, to);
+				link(to, from);
+			}
+		}
+
+		const visited = new Set<string>();
+		const networks: Step[][] = [];
+		for (const startId of Object.keys(this.steps)) {
+			if (visited.has(startId)) continue;
+			visited.add(startId);
+			const queue = [startId];
+			const network: Step[] = [];
+			for (let head = 0; head < queue.length; head++) {
+				const step = this.steps[queue[head]];
+				if (step) network.push(step);
+				for (const next of neighbors.get(queue[head]) ?? []) {
+					if (visited.has(next)) continue;
+					visited.add(next);
+					queue.push(next);
+				}
+			}
+			networks.push(network);
+		}
+		return networks;
 	}
 
 	/**

@@ -54,13 +54,13 @@ describe("StepTool", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("se désactive pour une étape initiale si une étape initiale existe déjà", () => {
+	it("reste activé pour une étape initiale quand il en existe déjà une", () => {
 		setup({
 			initial: true,
 			nodes: [{ type: "step", data: { initial: true } }],
 		});
 		expect(
 			document.querySelector(".grafcet-toolbar__tool--disabled"),
-		).toBeInTheDocument();
+		).not.toBeInTheDocument();
 	});
 });

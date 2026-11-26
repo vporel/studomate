@@ -18,8 +18,9 @@ import {
 } from "@xyflow/react";
 
 /** Champs de donnée dont la modification (menu contextuel) est structurelle et ne doit pas être
- * bloquée par le garde-fou d'analyse : le type et le mode d'exécution d'une action. */
-const STRUCTURAL_DATA_FIELDS = ["type", "executionMode"];
+ * bloquée par le garde-fou d'analyse : le type et le mode d'exécution d'une action, le caractère
+ * initial d'une étape. */
+const STRUCTURAL_DATA_FIELDS = ["type", "executionMode", "initial"];
 
 export default class ElementsCommandsFactory {
 	static onNodesAdd(
@@ -32,15 +33,7 @@ export default class ElementsCommandsFactory {
 	} {
 		let nextStepNumber: number | undefined;
 		const nodesToAdd = newNodes
-			.filter(
-				(n) =>
-					!existingNodes.find((en) => en.id === n.id) &&
-					(n.type !== "step" ||
-						!StepHelper.isInitial(n.data) ||
-						!existingNodes.find(
-							(en) => en.type === "step" && StepHelper.isInitial(en.data),
-						)),
-			)
+			.filter((n) => !existingNodes.find((en) => en.id === n.id))
 			.map((node) => {
 				if (node.type === "step") {
 					//If no number is provided for the step, we will assign it the next available number
@@ -102,10 +95,12 @@ export default class ElementsCommandsFactory {
 			}));
 
 		const commands: AbstractGrafcetCommand<any>[] = [];
-		if (nodesToRemove.length > 0)
-			commands.push(new ElementsRemoveCommand(nodesToRemove));
+		// Connections go first: undo runs in reverse order, and a connection can only be restored
+		// once both its elements exist again.
 		if (connections.length > 0)
 			commands.push(new ConnectionsRemoveCommand(connections));
+		if (nodesToRemove.length > 0)
+			commands.push(new ElementsRemoveCommand(nodesToRemove));
 		return {
 			commands,
 			nodesIdsToDelete: nodesToRemove.map((n) => n.id),

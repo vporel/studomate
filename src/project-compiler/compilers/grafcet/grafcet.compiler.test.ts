@@ -316,17 +316,55 @@ describe("GrafcetCompiler", () => {
 	});
 
 	describe("buildInitializationNodes", () => {
+		type Steps = [string, { node: any; initial: boolean }][];
+
+		function stepEntry(number: number, initial: boolean): Steps[number] {
+			return [
+				`step-${number}`,
+				{
+					node: IdentifiersBuilder.buildIdentifierNode(`X${number}`),
+					initial,
+				},
+			];
+		}
+
+		/** One network per list of step numbers, or a single network holding every step. */
 		function grafcetWith(
-			steps: [string, { node: any; initial: boolean }][],
+			steps: Steps,
+			networks: number[][] = [steps.map(([id]) => Number(id.slice(5)))],
 		): PreCompiledGrafcet {
+			const stepsMap = new Map(steps);
 			return {
 				type: "grafcet",
 				transitionObservations: new Map(),
-				steps: new Map(steps),
+				steps: stepsMap,
+				initializationNetworks: networks.flatMap((numbers) => {
+					const stepIds = numbers.map((n) => `step-${n}`);
+					const initialStepIds = stepIds.filter(
+						(id) => stepsMap.get(id)!.initial,
+					);
+					return initialStepIds.length > 0
+						? [{ stepIds, initialStepIds }]
+						: [];
+				}),
 				stepsMemos: new Map(),
 				transitions: new Map(),
 				actions: new Map(),
 				firedVariables: new Map(),
+			};
+		}
+
+		/** The guard and the activated steps of an initialization instruction. */
+		function describeInitialization(node: any) {
+			const negated = new FinderVisitor<any>("IDENTIFIER").visit(
+				node.condition,
+			);
+			return {
+				guard: negated.map((n) => n.value),
+				activated: node.trueBranch.map((n: any) => [
+					n.left.value,
+					n.right.value,
+				]),
 			};
 		}
 
@@ -361,43 +399,79 @@ describe("GrafcetCompiler", () => {
 			).toBe(true);
 		});
 
+		it("garde l'initiale d'un réseau sur toutes les étapes de ce réseau", () => {
+			const nodes = GrafcetCompiler.buildInitializationNodes(
+				grafcetWith([
+					stepEntry(0, true),
+					stepEntry(1, false),
+					stepEntry(2, false),
+				]),
+			);
+
+			expect(nodes.map(describeInitialization)).toEqual([
+				{ guard: ["X0", "X1", "X2"], activated: [["X0", true]] },
+			]);
+		});
+
+		it("active ensemble les initiales d'un même réseau", () => {
+			const nodes = GrafcetCompiler.buildInitializationNodes(
+				grafcetWith([
+					stepEntry(0, true),
+					stepEntry(1, false),
+					stepEntry(10, true),
+				]),
+			);
+
+			expect(nodes.map(describeInitialization)).toEqual([
+				{
+					guard: ["X0", "X1", "X10"],
+					activated: [
+						["X0", true],
+						["X10", true],
+					],
+				},
+			]);
+		});
+
+		it("réarme chaque réseau indépendamment", () => {
+			const nodes = GrafcetCompiler.buildInitializationNodes(
+				grafcetWith(
+					[
+						stepEntry(0, true),
+						stepEntry(1, false),
+						stepEntry(10, true),
+						stepEntry(11, false),
+					],
+					[
+						[0, 1],
+						[10, 11],
+					],
+				),
+			);
+
+			expect(nodes.map(describeInitialization)).toEqual([
+				{ guard: ["X0", "X1"], activated: [["X0", true]] },
+				{ guard: ["X10", "X11"], activated: [["X10", true]] },
+			]);
+		});
+
+		it("garde une étape initiale seule par un simple NOT", () => {
+			const nodes = GrafcetCompiler.buildInitializationNodes(
+				grafcetWith([stepEntry(0, true)]),
+			);
+
+			expect((nodes[0] as any).condition.type).toBe("UNARY_EXPRESSION");
+			expect(nodes.map(describeInitialization)).toEqual([
+				{ guard: ["X0"], activated: [["X0", true]] },
+			]);
+		});
+
 		it("lève si aucune étape initiale", () => {
 			expect(() =>
 				GrafcetCompiler.buildInitializationNodes(
-					grafcetWith([
-						[
-							"step-0",
-							{
-								node: IdentifiersBuilder.buildIdentifierNode("X0"),
-								initial: false,
-							},
-						],
-						[
-							"step-1",
-							{
-								node: IdentifiersBuilder.buildIdentifierNode("X1"),
-								initial: false,
-							},
-						],
-					]),
+					grafcetWith([stepEntry(0, false), stepEntry(1, false)]),
 				),
-			).toThrow("Grafcet must have exactly one initial step");
-		});
-
-		it("lève si moins de 2 étapes", () => {
-			expect(() =>
-				GrafcetCompiler.buildInitializationNodes(
-					grafcetWith([
-						[
-							"step-0",
-							{
-								node: IdentifiersBuilder.buildIdentifierNode("X0"),
-								initial: true,
-							},
-						],
-					]),
-				),
-			).toThrow("Grafcet must have at least 2 steps");
+			).toThrow("Grafcet must have at least one initial step");
 		});
 	});
 });

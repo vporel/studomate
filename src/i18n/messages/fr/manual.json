@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "Un grafcet est un diagramme fonctionnel représentant le comportement séquentiel d'un système automatisé. Studomate permet de créer et de modifier des grafcets à l'aide d'un éditeur graphique interactif.",
-		"scopeBody": "Ce que Studomate gère : étapes (une seule étape initiale), transitions avec réceptivité, temporisation et fronts, actions continues, sur front ou mémorisées (Set et Reset), divergences et convergences en ET et en OU, renvois, commentaires, et le forçage d'une étape en simulation. Ce qu'il ne gère pas : macro-étapes, encapsulation, ordres de forçage de grafcets partiels, actions conditionnelles ou sur événement (voir la section Limites).",
+		"scopeBody": "Ce que Studomate gère : étapes, transitions avec réceptivité, temporisation et fronts, actions continues, sur front ou mémorisées (Set et Reset), divergences et convergences en ET et en OU, renvois, commentaires, et le forçage d'une étape en simulation. Ce qu'il ne gère pas : macro-étapes, encapsulation, ordres de forçage de grafcets partiels, actions conditionnelles ou sur événement (voir la section Limites).",
 		"canvasTitle": "Canvas",
 		"canvasIntro": "Le canvas est la zone de travail principale du grafcet. Il offre les interactions suivantes :",
 		"canvasItems": [
@@ -371,8 +371,8 @@
 			"Nom : libellé affiché sur l'étape"
 		],
 		"stepsBody1": "Pour modifier le nom ou le numéro d'une étape, double-cliquez sur le champ correspondant. En simulation, les étapes actives sont mises en évidence visuellement.",
-		"stepsBody2": "Via le clic droit sur une étape, vous pouvez la définir comme étape initiale : utile pour changer l'étape initiale d'un grafcet existant sans recréer l'étape.",
-		"stepsBody3": "Limite : un grafcet ne peut avoir qu'une seule étape initiale. La norme autorise une situation initiale composée de plusieurs étapes actives simultanément (par exemple une par branche d'un parallélisme) ; Studomate ne le permet pas. Pour démarrer plusieurs branches en parallèle, placez une seule étape initiale, suivie d'une transition « VRAI » qui mène à une divergence en ET : les branches s'activent aussitôt après le démarrage.",
+		"stepsBody2": "Au clic droit sur une étape, l'entrée « Étape initiale » se coche ou se décoche, sans recréer l'étape.",
+		"stepsBody3": "Un grafcet a une ou plusieurs étapes initiales, par exemple une par branche d'un parallélisme. Il peut aussi contenir plusieurs séquences indépendantes, chacune avec son étape initiale, qui évoluent chacune de leur côté. Quand plus aucune étape d'une séquence (renvois compris) n'est active, Studomate réactive ses étapes initiales. Tant qu'au moins une de ses étapes est active, rien n'est réactivé.",
 		"stepsBody4": "Chaque étape numérotée n expose une variable booléenne Xn, vraie tant que l'étape est active. Elle est utilisable dans n'importe quelle expression du projet (réceptivité, action, contact de ladder) pour réagir à l'activité d'une étape. Vous pouvez aussi définir vos propres variables X0, X1… (par exemple pour construire une logique de cycle en ladder sans grafcet) : le mnémonique Xn n'est pas réservé. L'analyse signale uniquement le cas où un grafcet contient réellement une étape n alors qu'une variable Xn existe par ailleurs.",
 		"stepsBody5": "Forcer une étape en simulation : clic droit sur l'étape, puis « Forcer active », « Forcer inactive » ou « Relâcher le forçage » (l'entrée cochée indique le forçage en cours). Utile pour faire démarrer un élève au milieu du cycle ou isoler un défaut en déboguant. L'étape garde la valeur imposée tant que le forçage dure, même si une transition devrait la modifier ; un cadenas et une bordure d'avertissement la signalent. Le forçage ne fait franchir aucune transition : forcer une étape active ne désactive pas ses étapes amont. Il disparaît à l'arrêt de la simulation.",
 		"transitionsTitle": "Transitions",
@@ -772,7 +772,7 @@
 		"checksTitle": "Types de vérifications",
 		"checksItems": [
 			"Cohérence du projet : ladder Main absent ou en double, ladder non appelé par le Main, numéros d'étapes en doublon entre grafcets",
-			"Structure du grafcet : étape initiale absente ou multiple, étapes inaccessibles ou sans successeur, liaisons invalides ou manquantes",
+			"Structure du grafcet : étape initiale absente, étapes inaccessibles ou sans successeur, liaisons invalides ou manquantes",
 			"Renvois (tenant / aboutissant) : étape référencée inexistante, renvoi sans connexion, références circulaires",
 			"Structure du ladder : réseaux sans bobine, connexions invalides",
 			"Blocs système : nom manquant ou en doublon, paramètres (PT, PV, contrôle, ET/CV) absents, de type incorrect ou référençant une variable inexistante",
@@ -924,7 +924,6 @@
 			{
 				"title": "Grafcet",
 				"items": [
-					"une seule étape initiale par grafcet : pour démarrer plusieurs branches, placez une étape initiale suivie d'une transition « VRAI » et d'une divergence en ET (section Grafcet, Étapes) ;",
 					"pas de macro-étape, pas d'encapsulation, pas d'ordre de forçage de grafcets partiels : le « forçage » de Studomate est un outil de simulation qui impose la valeur d'une étape ;",
 					"pas d'action conditionnelle ni d'action sur événement : une action ne porte pas de condition propre, placez-la sur une étape distincte derrière une transition (section Grafcet, Actions)."
 				]

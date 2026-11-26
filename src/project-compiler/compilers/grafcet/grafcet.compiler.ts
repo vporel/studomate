@@ -75,46 +75,39 @@ export default class GrafcetCompiler {
 	}
 
 	/**
-	 * Instruction d'amorçage : active l'étape initiale si aucune autre étape n'est active.
-	 * `GrafcetsCompiler` la range dans une routine exécutée **après** la routine d'assignation des
-	 * mémos d'étape, pour que le front montant de l'étape initiale reste détectable au cycle
-	 * suivant (le mémo doit capturer la valeur *avant* cette activation au premier cycle).
+	 * Instructions d'amorçage : pour chaque réseau, active ses étapes initiales si aucune étape du
+	 * réseau n'est active. La condition porte sur toutes les étapes du réseau, initiales
+	 * comprises : une situation réduite à une partie des étapes initiales ne réactive pas les
+	 * autres. `GrafcetsCompiler` les range dans une routine exécutée **après** la routine
+	 * d'assignation des mémos d'étape, pour que le front montant d'une étape initiale reste
+	 * détectable au cycle suivant (le mémo doit capturer la valeur *avant* cette activation au
+	 * premier cycle).
 	 */
 	static buildInitializationNodes(
 		preCompiledGrafcet: PreCompiledGrafcet,
 	): ASTNode[] {
-		const initialSteps = Array.from(preCompiledGrafcet.steps.values()).filter(
-			(s) => s.initial,
-		);
-		if (initialSteps.length !== 1)
-			throw new Error("Grafcet must have exactly one initial step.");
-		const initialStep = initialSteps[0];
-		const otherSteps = Array.from(preCompiledGrafcet.steps.values()).filter(
-			(s) => s !== initialStep,
-		);
-		if (otherSteps.length === 0)
-			throw new Error("Grafcet must have at least 2 steps.");
-		return [
-			ControlsBuilder.buildIfControlNode(
-				otherSteps.length === 1
-					? ExpressionsBuilder.buildUnaryExpressionNode(
-							"NOT",
-							otherSteps[0].node,
-						)
+		const { steps, initializationNetworks } = preCompiledGrafcet;
+		if (initializationNetworks.length === 0)
+			throw new Error("Grafcet must have at least one initial step.");
+		return initializationNetworks.map(({ stepIds, initialStepIds }) => {
+			const inactiveNodes = stepIds.map((id) =>
+				ExpressionsBuilder.buildUnaryExpressionNode("NOT", steps.get(id)!.node),
+			);
+			return ControlsBuilder.buildIfControlNode(
+				inactiveNodes.length === 1
+					? inactiveNodes[0]
 					: ExpressionsBuilder.buildChainedLogicalExpressionNode(
 							"AND",
-							otherSteps.map((s) =>
-								ExpressionsBuilder.buildUnaryExpressionNode("NOT", s.node),
-							),
+							inactiveNodes,
 						),
-				[
+				initialStepIds.map((id) =>
 					StatementsBuilder.buildAssignStatementNode(
-						initialStep.node,
+						steps.get(id)!.node,
 						LiteralsBuilder.buildBooleanNode(true),
 					),
-				],
+				),
 				null,
-			),
-		];
+			);
+		});
 	}
 }

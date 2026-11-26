@@ -30,11 +30,9 @@
 
 	"GRAFCET_TOO_FEW_STEPS": "El grafcet debe contener al menos dos etapas.",
 	"GRAFCET_NO_INITIAL_STEP": "El grafcet no tiene etapa inicial.",
-	"GRAFCET_MULTIPLE_INITIAL_STEPS": "El grafcet tiene {count} etapas iniciales. Studomate solo admite una única etapa inicial (una limitación de la herramienta, no una regla de GRAFCET).",
-	"GRAFCET_DISCONNECTED_COMPONENTS": "El grafcet contiene varias redes desconectadas (varios ciclos separados).",
 	"GRAFCET_CONNECTION_DANGLING_ELEMENT": "Una conexión hace referencia a un elemento inexistente ({elementType} \"{elementId}\").",
 	"GRAFCET_CONNECTION_INVALID_TYPE": "Conexión no válida entre un elemento \"{sourceType}\" y un elemento \"{targetType}\".",
-	"GRAFCET_UNREACHABLE_STEPS": "Etapa(s) inalcanzable(s) desde la etapa inicial: {stepNumbers}. Esta parte del grafcet nunca se activará.",
+	"GRAFCET_UNREACHABLE_STEPS": "Etapa(s) inalcanzable(s) desde las etapas iniciales: {stepNumbers}. Esta parte del grafcet nunca se activará.",
 	"GRAFCET_DEAD_END_STEPS": "Etapa(s) sin camino de vuelta a un ciclo: {stepNumbers}. Una vez alcanzadas, el grafcet se queda bloqueado en ellas.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "La variable \"{variableName}\" entra en conflicto con la variable de etapa generada automáticamente con el mismo nombre.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "El identificador de temporizador \"{timerName}\" se usa en varios temporizadores de este grafcet. Cada temporizador debe tener un identificador único dentro del grafcet.",

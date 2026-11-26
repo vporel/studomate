@@ -297,7 +297,7 @@ describe("ProjectCompiler", () => {
 		it("handles compilation errors gracefully", () => {
 			const var1 = new PLCVariable("var-1", "X0", "memory", "boolean");
 
-			// Neither step is initial → initializeSteps throws, which is caught as a compilation error
+			// Neither step is initial → buildInitializationNodes throws, which is caught as a compilation error
 			const preCompiledGrafcet = withFiredVariables({
 				type: "grafcet",
 				transitionObservations: new Map(),

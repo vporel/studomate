@@ -30,11 +30,9 @@
 
 	"GRAFCET_TOO_FEW_STEPS": "The grafcet must contain at least two steps.",
 	"GRAFCET_NO_INITIAL_STEP": "The grafcet has no initial step.",
-	"GRAFCET_MULTIPLE_INITIAL_STEPS": "The grafcet has {count} initial steps. Studomate supports only a single initial step (a tool limitation, not a GRAFCET rule).",
-	"GRAFCET_DISCONNECTED_COMPONENTS": "The grafcet contains several disconnected networks (several separate cycles).",
 	"GRAFCET_CONNECTION_DANGLING_ELEMENT": "A connection references a non-existent element ({elementType} \"{elementId}\").",
 	"GRAFCET_CONNECTION_INVALID_TYPE": "Invalid connection between a \"{sourceType}\" element and a \"{targetType}\" element.",
-	"GRAFCET_UNREACHABLE_STEPS": "Step(s) unreachable from the initial step: {stepNumbers}. This part of the grafcet will never activate.",
+	"GRAFCET_UNREACHABLE_STEPS": "Step(s) unreachable from the initial steps: {stepNumbers}. This part of the grafcet will never activate.",
 	"GRAFCET_DEAD_END_STEPS": "Step(s) with no path back to a cycle: {stepNumbers}. Once reached, the grafcet stays stuck there.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "Variable \"{variableName}\" conflicts with the automatically generated step variable of the same name.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "Timer identifier \"{timerName}\" is used for several timers in this grafcet. Each timer must have a unique identifier within the grafcet.",

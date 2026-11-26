@@ -85,7 +85,6 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 		const issues = [
 			...this.checkAtLeastTwoSteps(grafcet),
 			...this.checkInitialStep(grafcet),
-			...this.checkConnectedComponents(grafcet),
 			...this.checkConnectionTypes(grafcet),
 			...this.checkDirectedReachability(grafcet),
 			...this.checkStepVariableNameConflicts(
@@ -258,37 +257,15 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 		return [];
 	}
 
-	/**
-	 * Grafcet-level rule: must contain exactly one initial step.
-	 *
-	 * La norme autorise une situation initiale composée de plusieurs étapes actives
-	 * simultanément (une par branche d'un parallélisme, typiquement) — la limite à une seule
-	 * étape initiale est une contrainte de cet outil, pas du GRAFCET : `GrafcetCompiler.
-	 * initializeSteps` ne sait initialiser qu'une seule étape. Documentée dans le manuel
-	 * utilisateur (section Grafcet › Étapes). Cette règle doit catcher les deux cas (zéro et
-	 * plusieurs) à l'analyse, pour que l'erreur ne fuite jamais jusqu'à la compilation.
-	 */
+	/** Grafcet-level rule: must contain at least one initial step. */
 	private checkInitialStep(grafcet: Grafcet): ProjectAnalyserIssue[] {
-		const initialStepsCount = grafcet.getInitialSteps().length;
-		if (initialStepsCount === 0) {
-			return [
-				new ProjectAnalyserIssue("error", "GRAFCET_NO_INITIAL_STEP", {
-					sourceType: "grafcet",
-					sourceId: grafcet.id,
-				}),
-			];
-		}
-		if (initialStepsCount > 1) {
-			return [
-				new ProjectAnalyserIssue(
-					"error",
-					"GRAFCET_MULTIPLE_INITIAL_STEPS",
-					{ sourceType: "grafcet", sourceId: grafcet.id },
-					{ count: initialStepsCount },
-				),
-			];
-		}
-		return [];
+		if (grafcet.getInitialSteps().length > 0) return [];
+		return [
+			new ProjectAnalyserIssue("error", "GRAFCET_NO_INITIAL_STEP", {
+				sourceType: "grafcet",
+				sourceId: grafcet.id,
+			}),
+		];
 	}
 
 	/**
@@ -334,51 +311,6 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 						{ timerName: name },
 					),
 			);
-	}
-
-	/**
-	 * Grafcet-level rule: the graph formed by all connections must be a single
-	 * connected component. Two disconnected sub-graphs mean two independent cycles
-	 * coexist inside the same grafcet, which is not allowed.
-	 * Elements with no connections are ignored (already reported by element analysers).
-	 */
-	private checkConnectedComponents(grafcet: Grafcet): ProjectAnalyserIssue[] {
-		if (grafcet.connections.length === 0) return [];
-
-		// Build undirected adjacency map from connections
-		const adjacency = new Map<string, Set<string>>();
-		for (const connection of grafcet.connections) {
-			const a = connection.source.id;
-			const b = connection.target.id;
-			if (!adjacency.has(a)) adjacency.set(a, new Set());
-			if (!adjacency.has(b)) adjacency.set(b, new Set());
-			adjacency.get(a)!.add(b);
-			adjacency.get(b)!.add(a);
-		}
-
-		// BFS from the first node
-		const allNodes = [...adjacency.keys()];
-		const visited = new Set<string>();
-		const queue: string[] = [allNodes[0]];
-		visited.add(allNodes[0]);
-		while (queue.length > 0) {
-			const current = queue.shift()!;
-			for (const neighbor of adjacency.get(current)!) {
-				if (!visited.has(neighbor)) {
-					visited.add(neighbor);
-					queue.push(neighbor);
-				}
-			}
-		}
-
-		if (visited.size === allNodes.length) return [];
-
-		return [
-			new ProjectAnalyserIssue("error", "GRAFCET_DISCONNECTED_COMPONENTS", {
-				sourceType: "grafcet",
-				sourceId: grafcet.id,
-			}),
-		];
 	}
 
 	/**
@@ -470,22 +402,15 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 	}
 
 	/**
-	 * Grafcet-level rule: `checkConnectedComponents` only sees an *undirected* graph, so a
-	 * grafcet can be "connexe" while still containing steps unreachable from the initial step,
-	 * or branches with no directed path back to any cycle (permanent dead end once entered).
-	 * Both need a directed traversal to detect.
+	 * Grafcet-level rule: every step must be reachable from the initial steps, and a reachable
+	 * step without any directed path back to a cycle is a permanent dead end once entered.
 	 */
 	private checkDirectedReachability(grafcet: Grafcet): ProjectAnalyserIssue[] {
 		if (grafcet.connections.length === 0) return [];
 		const initialStepIds = grafcet.getInitialSteps().map((s) => s.id);
 		if (initialStepIds.length === 0) return []; // Already reported by checkInitialStep
 
-		const forward = new Map<string, Set<string>>();
-		for (const connection of grafcet.connections) {
-			if (!forward.has(connection.source.id))
-				forward.set(connection.source.id, new Set());
-			forward.get(connection.source.id)!.add(connection.target.id);
-		}
+		const forward = grafcet.getFlowGraph();
 
 		const reachableFromInitial = this.bfs(initialStepIds, forward);
 
@@ -512,10 +437,11 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 
 		if (cyclicNodeIds.length > 0) {
 			const backward = new Map<string, Set<string>>();
-			for (const connection of grafcet.connections) {
-				if (!backward.has(connection.target.id))
-					backward.set(connection.target.id, new Set());
-				backward.get(connection.target.id)!.add(connection.source.id);
+			for (const [from, successors] of forward) {
+				for (const to of successors) {
+					if (!backward.has(to)) backward.set(to, new Set());
+					backward.get(to)!.add(from);
+				}
 			}
 			const canReachCycle = this.bfs(cyclicNodeIds, backward);
 
