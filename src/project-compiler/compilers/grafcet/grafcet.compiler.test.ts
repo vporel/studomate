@@ -43,6 +43,7 @@ describe("GrafcetCompiler", () => {
 							node: transitionNode,
 							pureNode: transitionNode,
 							timers: [],
+							edges: [],
 							timerElapsedVariables: [],
 							predecessorStepsIds: ["step-0"],
 							successorStepsIds: ["step-1"],
@@ -95,6 +96,7 @@ describe("GrafcetCompiler", () => {
 							node: LiteralsBuilder.buildBooleanNode(true),
 							pureNode: LiteralsBuilder.buildBooleanNode(true),
 							timers: [],
+							edges: [],
 							timerElapsedVariables: [],
 							predecessorStepsIds: ["step-0"],
 							successorStepsIds: ["step-1"],
@@ -154,6 +156,7 @@ describe("GrafcetCompiler", () => {
 							node: LiteralsBuilder.buildBooleanNode(true),
 							pureNode: LiteralsBuilder.buildBooleanNode(true),
 							timers: [],
+							edges: [],
 							timerElapsedVariables: [],
 							predecessorStepsIds: ["step-0"],
 							successorStepsIds: ["step-1"],
@@ -219,6 +222,7 @@ describe("GrafcetCompiler", () => {
 							node: LiteralsBuilder.buildBooleanNode(true),
 							pureNode: LiteralsBuilder.buildBooleanNode(true),
 							timers: [timer1],
+							edges: [],
 							timerElapsedVariables: [],
 							predecessorStepsIds: ["step-0"],
 							successorStepsIds: ["step-1"],
@@ -238,51 +242,69 @@ describe("GrafcetCompiler", () => {
 			expect(result.nodes[0]).toBe(timer1);
 		});
 
-		it("places the timers, then the fired assignments, all deactivations and all activations, before the actions", () => {
+		it("places the timers, the edges, then the fired assignments, all deactivations and all activations, before the actions", () => {
 			const timer1 = { type: "TIMER_BLOCK", timerType: "TON" } as any;
 			const memo = (name: string) => ({
 				variable: {} as any,
 				node: IdentifiersBuilder.buildIdentifierNode(name),
 			});
-			const transition = (pred: string, succ: string, timers: any[] = []) => ({
+			const transition = (
+				pred: string,
+				succ: string,
+				timers: any[] = [],
+				edges: any[] = [],
+			) => ({
 				node: LiteralsBuilder.buildBooleanNode(true),
 				pureNode: LiteralsBuilder.buildBooleanNode(true),
 				timers,
+				edges,
 				timerElapsedVariables: [],
 				predecessorStepsIds: [pred],
 				successorStepsIds: [succ],
 				orPriorityExclusionTransitionIds: [],
 			});
+			const edge1 = { type: "ASSIGN_STATEMENT", id: "edge-1" } as any;
+			const edge2 = { type: "ASSIGN_STATEMENT", id: "edge-2" } as any;
 			const preCompiledGrafcet = withFiredVariables({
 				type: "grafcet",
 				transitionObservations: new Map(),
 				steps: new Map(
 					["X0", "X1", "X2"].map((n, i) => [
 						`step-${i}`,
-						{ node: IdentifiersBuilder.buildIdentifierNode(n), initial: i === 0 },
+						{
+							node: IdentifiersBuilder.buildIdentifierNode(n),
+							initial: i === 0,
+						},
 					]),
 				),
 				stepsMemos: new Map(
 					["_m0", "_m1", "_m2"].map((n, i) => [`step-${i}`, memo(n)]),
 				),
 				transitions: new Map([
-					["t-1", transition("step-0", "step-1", [timer1])],
-					["t-2", transition("step-1", "step-2")],
+					["t-1", transition("step-0", "step-1", [], [edge1])],
+					["t-2", transition("step-1", "step-2", [timer1], [edge2])],
 				]),
 				actions: new Map(),
 			});
 
 			const { nodes } = GrafcetCompiler.compile(preCompiledGrafcet);
 
-			expect(nodes).toHaveLength(7);
-			expect(nodes[0]).toBe(timer1);
-			expect(nodes.slice(1, 3).map((n: any) => [n.type, n.left.value])).toEqual([
-				["ASSIGN_STATEMENT", "_fired_t-1"],
-				["ASSIGN_STATEMENT", "_fired_t-2"],
-			]);
-			const guarded = nodes.slice(3).map((n) => {
+			expect(nodes).toHaveLength(9);
+			//Every timer runs before any edge, whatever the transition each belongs to
+			expect(nodes.slice(0, 3)).toEqual([timer1, edge1, edge2]);
+			expect(nodes.slice(3, 5).map((n: any) => [n.type, n.left.value])).toEqual(
+				[
+					["ASSIGN_STATEMENT", "_fired_t-1"],
+					["ASSIGN_STATEMENT", "_fired_t-2"],
+				],
+			);
+			const guarded = nodes.slice(5).map((n) => {
 				const assign = (n as any).trueBranch[0];
-				return [(n as any).condition.value, assign.left.value, assign.right.value];
+				return [
+					(n as any).condition.value,
+					assign.left.value,
+					assign.right.value,
+				];
 			});
 			expect(guarded).toEqual([
 				["_fired_t-1", "X0", false],
@@ -311,8 +333,20 @@ describe("GrafcetCompiler", () => {
 		it("émet l'activation de l'étape initiale (X0 := TRUE) sous garde « aucune autre étape active »", () => {
 			const nodes = GrafcetCompiler.buildInitializationNodes(
 				grafcetWith([
-					["step-0", { node: IdentifiersBuilder.buildIdentifierNode("X0"), initial: true }],
-					["step-1", { node: IdentifiersBuilder.buildIdentifierNode("X1"), initial: false }],
+					[
+						"step-0",
+						{
+							node: IdentifiersBuilder.buildIdentifierNode("X0"),
+							initial: true,
+						},
+					],
+					[
+						"step-1",
+						{
+							node: IdentifiersBuilder.buildIdentifierNode("X1"),
+							initial: false,
+						},
+					],
 				]),
 			);
 
@@ -331,8 +365,20 @@ describe("GrafcetCompiler", () => {
 			expect(() =>
 				GrafcetCompiler.buildInitializationNodes(
 					grafcetWith([
-						["step-0", { node: IdentifiersBuilder.buildIdentifierNode("X0"), initial: false }],
-						["step-1", { node: IdentifiersBuilder.buildIdentifierNode("X1"), initial: false }],
+						[
+							"step-0",
+							{
+								node: IdentifiersBuilder.buildIdentifierNode("X0"),
+								initial: false,
+							},
+						],
+						[
+							"step-1",
+							{
+								node: IdentifiersBuilder.buildIdentifierNode("X1"),
+								initial: false,
+							},
+						],
 					]),
 				),
 			).toThrow("Grafcet must have exactly one initial step");
@@ -342,7 +388,13 @@ describe("GrafcetCompiler", () => {
 			expect(() =>
 				GrafcetCompiler.buildInitializationNodes(
 					grafcetWith([
-						["step-0", { node: IdentifiersBuilder.buildIdentifierNode("X0"), initial: true }],
+						[
+							"step-0",
+							{
+								node: IdentifiersBuilder.buildIdentifierNode("X0"),
+								initial: true,
+							},
+						],
 					]),
 				),
 			).toThrow("Grafcet must have at least 2 steps");

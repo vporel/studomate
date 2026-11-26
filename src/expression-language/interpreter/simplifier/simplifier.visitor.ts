@@ -14,6 +14,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "@/expression-language/ast/nodes/expressions";
@@ -69,6 +70,15 @@ export default class SimplifierVisitor extends BaseVisitor<ASTNode> {
 				}
 				return { ...node, expr: simplifiedExpr };
 		}
+	}
+
+	/** The edge itself is never folded, even over a constant operand. */
+	protected visitEdgeExpressionNode(node: EdgeExpressionNode): ASTNode {
+		return ExpressionsBuilder.buildEdgeExpressionNode(
+			node.edge,
+			this.visit(node.expr),
+			node.position,
+		);
 	}
 
 	protected visitArithmeticExpressionNode(

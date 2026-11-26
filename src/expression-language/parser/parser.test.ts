@@ -6,6 +6,7 @@ import MissingPrimaryOrLeftParentheseException from "./exceptions/missing-primar
 import MissingRightParentheseException from "./exceptions/missing-right-parenthese.exception";
 import ParsingEndedBeforeEOFException from "./exceptions/parsing-ended-before-eof.exception";
 import Parser from "./parser";
+import MalformedEdgeException from "./exceptions/malformed-edge.exception";
 import UnknownFunctionException from "./exceptions/unknown-function.exception";
 import MalformedTimerException from "./exceptions/malformed-timer.exception";
 
@@ -681,6 +682,99 @@ describe("Parser", () => {
 
 		it("accepte un mot de l'autre dialecte employé comme identifiant valide", () => {
 			expect(() => parseExpression("AND")).not.toThrow();
+		});
+	});
+
+	describe("edges", () => {
+		const edge = (type: "rising" | "falling", expr: object) => ({
+			type: "EDGE_EXPRESSION",
+			edge: type,
+			expr,
+		});
+		const identifier = (value: string) => ({ type: "IDENTIFIER", value });
+
+		it("parses a rising and a falling edge", () => {
+			expect(parseExpression("↑a")).toMatchObject(
+				edge("rising", identifier("a")),
+			);
+			expect(parseExpression("↓X3")).toMatchObject(
+				edge("falling", identifier("X3")),
+			);
+		});
+
+		it("binds tighter than ET and OU", () => {
+			expect(parseExpression("↑a ET b OU ↓c")).toMatchObject({
+				operator: "OR",
+				left: {
+					operator: "AND",
+					left: edge("rising", identifier("a")),
+					right: identifier("b"),
+				},
+				right: edge("falling", identifier("c")),
+			});
+		});
+
+		it("binds like NON: a comparison is part of the operand", () => {
+			expect(parseExpression("↑x > 10")).toMatchObject(
+				edge("rising", { type: "COMPARISON_EXPRESSION", operator: ">" }),
+			);
+		});
+
+		it("applies to a parenthesized expression and to a timer", () => {
+			expect(parseExpression("↑(a ET b)")).toMatchObject(
+				edge("rising", { operator: "AND" }),
+			);
+			expect(parseExpression("↑5s/X1")).toMatchObject(
+				edge("rising", { type: "TIMER_STRING_DECLARATION", name: null }),
+			);
+			expect(parseExpression("↓t1/X1/5s")).toMatchObject(
+				edge("falling", { type: "TIMER_STRING_DECLARATION", name: "t1" }),
+			);
+		});
+
+		it("combines with NON and with another edge", () => {
+			expect(parseExpression("NON ↑a")).toMatchObject({
+				operator: "NOT",
+				expr: edge("rising", identifier("a")),
+			});
+			expect(parseExpression("↑NON a")).toMatchObject(
+				edge("rising", { operator: "NOT" }),
+			);
+			expect(parseExpression("↑↓a")).toMatchObject(
+				edge("rising", edge("falling", identifier("a"))),
+			);
+		});
+
+		it("keeps the position of the symbol", () => {
+			expect(parseExpression("a ET ↑b")).toMatchObject({
+				right: { position: 5 },
+			});
+		});
+
+		it.each(["↑", "a ET ↓", "↑ ET a", "(↑)", "↑ := a", "↑*2"])(
+			"rejects an edge without operand: %s",
+			(input) => {
+				expect(() => parseExpression(input)).toThrow(MalformedEdgeException);
+			},
+		);
+
+		it("reports an error inside the operand as such", () => {
+			expect(() => parseExpression("↑(a ET )")).toThrow(
+				MissingPrimaryOrLeftParentheseException,
+			);
+			expect(() => parseExpression("↑(a")).toThrow(
+				MissingRightParentheseException,
+			);
+		});
+
+		it("does not accept an edge as the operand of an arithmetic or a comparison", () => {
+			expect(() => parseExpression("a > ↑b")).toThrow(
+				MissingPrimaryOrLeftParentheseException,
+			);
+		});
+
+		it("does not accept an edge as a bare timer input", () => {
+			expect(() => parseExpression("5s/↑a")).toThrow(MalformedTimerException);
 		});
 	});
 });

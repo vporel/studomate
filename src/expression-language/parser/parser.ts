@@ -22,6 +22,7 @@ import UnknownFunctionException from "./exceptions/unknown-function.exception";
 import MalformedTimerException from "./exceptions/malformed-timer.exception";
 import { parseConversionFunctionName } from "../conversions";
 import { UNIT_TO_MS } from "../literals/time";
+import MalformedEdgeException from "./exceptions/malformed-edge.exception";
 
 export default class Parser {
 	private tokens: Token[];
@@ -123,8 +124,40 @@ export default class Parser {
 				tok.position,
 			);
 		}
+		if (this.at(TokenType.RISING_EDGE) || this.at(TokenType.FALLING_EDGE)) {
+			return this.parseEdgeExpr();
+		}
 		return this.parseComparisonExpr();
 	}
+
+	/** Binds like `NOT`: `↑x > 10` reads as `↑(x > 10)`. */
+	private parseEdgeExpr(): ASTNode {
+		const token = this.consume(this.current().type);
+		const expr = this.parseEdgeOperand(token);
+		return ExpressionsBuilder.buildEdgeExpressionNode(
+			token.type === TokenType.RISING_EDGE ? "rising" : "falling",
+			expr,
+			token.position,
+		);
+	}
+
+	/** A failure on the very first token after the symbol means the edge has no operand; a
+	 * failure further on is an error of the operand itself, reported as such. */
+	private parseEdgeOperand(edgeToken: Token): ASTNode {
+		const operandStart = this.current();
+		try {
+			return this.parseNotExpr();
+		} catch (error) {
+			if (
+				error instanceof MissingPrimaryOrLeftParentheseException &&
+				error.getPosition() === operandStart.position
+			) {
+				throw new MalformedEdgeException(edgeToken.value, edgeToken.position);
+			}
+			throw error;
+		}
+	}
+
 	private parseComparisonExpr(): ASTNode {
 		const left = this.parseAddSubExpr();
 		if (this.atAnyComparisonOperator()) {

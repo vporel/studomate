@@ -35,6 +35,12 @@ describe("ShortcutsModal", () => {
 		expect(screen.getByText("Nouveau grafcet")).toBeInTheDocument();
 	});
 
+	it("liste les raccourcis d'insertion des fronts", () => {
+		renderWithI18n(<ShortcutsModal open onClose={jest.fn()} />);
+		expect(screen.getByText(/Insérer un front montant/)).toBeInTheDocument();
+		expect(screen.getByText(/Insérer un front descendant/)).toBeInTheDocument();
+	});
+
 	it("appelle onClose au clic sur la croix de fermeture", () => {
 		const onClose = jest.fn();
 		renderWithI18n(<ShortcutsModal open onClose={onClose} />);

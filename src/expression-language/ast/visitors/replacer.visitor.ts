@@ -9,6 +9,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "../nodes/expressions";
@@ -59,6 +60,15 @@ export default class ReplacerVisitor extends BaseVisitor<ASTNode> {
 	}
 
 	protected visitUnaryExpressionNode(node: UnaryExpressionNode): ASTNode {
+		const replacement = this.replacements.find((r) => r.predicate(node));
+		if (replacement) return replacement.replacement;
+		return {
+			...node,
+			expr: this.visit(node.expr),
+		};
+	}
+
+	protected visitEdgeExpressionNode(node: EdgeExpressionNode): ASTNode {
 		const replacement = this.replacements.find((r) => r.predicate(node));
 		if (replacement) return replacement.replacement;
 		return {

@@ -6,6 +6,10 @@ import {
 	TimerNode,
 	TimerStringDeclarationNode,
 } from "@/expression-language/ast/nodes/blocks";
+import ExpressionsBuilder from "@/expression-language/ast/builders/expressions.builder";
+import StatementsBuilder from "@/expression-language/ast/builders/statements.builder";
+import { EdgeExpressionNode } from "@/expression-language/ast/nodes/expressions";
+import { SYSTEM_FIRST_SCAN } from "@/schemas/variable/system-variables";
 import FinderVisitor from "@/expression-language/ast/visitors/finder.visitor";
 import ReplacerVisitor, {
 	ReplacerVisitorReplacement,
@@ -43,6 +47,12 @@ export type PreCompiledTransition = {
 	pureNode: ASTNode;
 	timers: TimerNode[];
 	timerElapsedVariables: TimerElapsedVariableRef[];
+	/**
+	 * Pulse and memory assignments of the receptivity's edges, to run in this order once per
+	 * cycle, after `timers` and before any read of the receptivity: `node` and `pureNode` only
+	 * read the pulse variables.
+	 */
+	edges: ASTNode[];
 	/**
 	 * Ids of the steps that must be active (checked via memos) for this transition to fire,
 	 * and that are deactivated when it does.
@@ -87,7 +97,7 @@ export default class TransitionPreCompiler {
 		const replacer = new ReplacerVisitor(replacements);
 		node = replacer.visit(node);
 
-		const pureNode =
+		let pureNode =
 			timers.length > 0
 				? new ReplacerVisitor(
 						timers.map((timer) => ({
@@ -96,6 +106,18 @@ export default class TransitionPreCompiler {
 						})),
 					).visit(node)
 				: node;
+
+		//Searched in `pureNode`, so that a timer inside an operand is read through its output.
+		//Edges are never nested (see `SemanticAnalyserVisitor`).
+		const { edges, edgeReplacements } = this.preCompileEdges(
+			new FinderVisitor<EdgeExpressionNode>("EDGE_EXPRESSION").visit(pureNode),
+			variables,
+		);
+		if (edges.length > 0) {
+			const edgeReplacer = new ReplacerVisitor(edgeReplacements);
+			node = edgeReplacer.visit(node);
+			pureNode = edgeReplacer.visit(pureNode);
+		}
 
 		const predecessorStepsIds = TransitionHelper.getPredecessorSteps(
 			transition.id,
@@ -115,6 +137,7 @@ export default class TransitionPreCompiler {
 			pureNode,
 			timers,
 			timerElapsedVariables,
+			edges,
 			predecessorStepsIds,
 			successorStepsIds,
 			orPriorityExclusionTransitionIds,
@@ -190,5 +213,52 @@ export default class TransitionPreCompiler {
 			);
 		}
 		return { timers, timerElapsedVariables };
+	}
+
+	/**
+	 * `pulse := op AND NOT memo AND NOT _SYS_FIRST_SCAN` (rising, mirrored when falling), then
+	 * `memo := op`. The memory is written from the first cycle on, but the pulse is held false
+	 * during it: a variable already true at start-up gives no edge.
+	 */
+	private static preCompileEdges(
+		declarations: EdgeExpressionNode[],
+		variables: PLCVariable[],
+	): { edges: ASTNode[]; edgeReplacements: ReplacerVisitorReplacement[] } {
+		const edges: ASTNode[] = [];
+		const edgeReplacements: ReplacerVisitorReplacement[] = [];
+		const takenVariablesNames = new Set(variables.map((v) => v.getName()));
+		const createMemo = () => {
+			const variable = MemoVariableGenerator.generate(
+				"boolean",
+				takenVariablesNames,
+			);
+			takenVariablesNames.add(variable.getName());
+			variables.push(variable);
+			return IdentifiersBuilder.buildIdentifierNode(variable.getName());
+		};
+		const not = (expr: ASTNode) =>
+			ExpressionsBuilder.buildUnaryExpressionNode("NOT", expr);
+
+		for (const { id, edge, expr } of declarations) {
+			const pulse = createMemo();
+			const memory = createMemo();
+			const isRising = edge === "rising";
+			edges.push(
+				StatementsBuilder.buildAssignStatementNode(
+					pulse,
+					ExpressionsBuilder.buildChainedLogicalExpressionNode("AND", [
+						isRising ? expr : not(expr),
+						isRising ? not(memory) : memory,
+						not(IdentifiersBuilder.buildIdentifierNode(SYSTEM_FIRST_SCAN.name)),
+					]),
+				),
+				StatementsBuilder.buildAssignStatementNode(memory, expr),
+			);
+			edgeReplacements.push({
+				predicate: (n) => n.id === id,
+				replacement: pulse,
+			});
+		}
+		return { edges, edgeReplacements };
 	}
 }

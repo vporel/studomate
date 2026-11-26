@@ -1,4 +1,8 @@
-import Action from "@/schemas/grafcet/action.schema";
+import { EDGE_SYMBOLS, EdgeType } from "@/expression-language/edges";
+import Action, {
+	ActionExecutionMode,
+	STORED_ACTION_LETTERS,
+} from "@/schemas/grafcet/action.schema";
 import Element from "@/schemas/grafcet/element.schema";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { JunctionData } from "@/schemas/grafcet/junction.schema";
@@ -10,15 +14,94 @@ import { DrawOp, Scene } from "@/ui/lib/drawing/draw-op";
 import getEdgeArrowPolygon from "@/ui/utils/grafcet/grafcet-edge-arrow";
 import grafcetHandlePosition from "./grafcet-handle-position";
 import { framePage } from "@/ui/lib/drawing/scene-geometry";
-import { wrapText } from "@/ui/lib/drawing/text-layout";
+import { estimateTextWidth, wrapText } from "@/ui/lib/drawing/text-layout";
 
 const MARGIN = 12;
 const STROKE = 2;
 const NODE_STROKE = 1.5;
 const CONNECTION_STROKE = 2;
 const TEXT_SIZE = 13;
+const EDGE_SYMBOLS_PATTERN = new RegExp(
+	`([${EDGE_SYMBOLS.rising}${EDGE_SYMBOLS.falling}])`,
+);
 /** Demi-largeur de la barre d'une transition (cf. `TransitionNode` : 25px centrés). */
 const TRANSITION_BAR_HALF = 12.5;
+
+/** Arrows are drawn as lines: the PDF standard fonts have no `↑` nor `↓` glyph. */
+function edgeArrowOps(
+	x: number,
+	top: number,
+	height: number,
+	edge: EdgeType,
+	strokeWidth: number,
+): DrawOp[] {
+	const headWidth = height * 0.3;
+	const headHeight = height * 0.43;
+	const tipY = edge === "rising" ? top : top + height;
+	const headBaseY = edge === "rising" ? tipY + headHeight : tipY - headHeight;
+	return [
+		{ op: "line", x1: x, y1: top, x2: x, y2: top + height, strokeWidth },
+		{
+			op: "polyline",
+			points: [
+				[x - headWidth, headBaseY],
+				[x, tipY],
+				[x + headWidth, headBaseY],
+			],
+			strokeWidth,
+		},
+	];
+}
+
+/** Width reserved for an edge arrow within a text, and its height, relative to the font size. */
+const TEXT_ARROW_WIDTH_RATIO = 0.65;
+const TEXT_ARROW_HEIGHT_RATIO = 0.8;
+const TEXT_ARROW_STROKE = 1.1;
+
+/** A line of text vertically centered on `y`, in which the edge symbols are drawn as arrows. */
+function receptivityTextOps(text: string, x: number, y: number): DrawOp[] {
+	const ops: DrawOp[] = [];
+	let cursor = x;
+	for (const part of text.split(EDGE_SYMBOLS_PATTERN)) {
+		const edge = (Object.keys(EDGE_SYMBOLS) as EdgeType[]).find(
+			(key) => EDGE_SYMBOLS[key] === part,
+		);
+		if (edge) {
+			const width = TEXT_SIZE * TEXT_ARROW_WIDTH_RATIO;
+			const height = TEXT_SIZE * TEXT_ARROW_HEIGHT_RATIO;
+			ops.push(
+				...edgeArrowOps(
+					cursor + width / 2,
+					y - height / 2,
+					height,
+					edge,
+					TEXT_ARROW_STROKE,
+				),
+			);
+			cursor += width;
+			continue;
+		}
+		//SVG strips the leading spaces of a text: they only move the cursor
+		const content = part.trimStart();
+		cursor += estimateTextWidth(
+			part.slice(0, part.length - content.length),
+			TEXT_SIZE,
+		);
+		if (content) {
+			ops.push({
+				op: "text",
+				x: cursor,
+				y,
+				text: content,
+				fontSize: TEXT_SIZE,
+				align: "left",
+				baseline: "middle",
+			});
+			cursor += estimateTextWidth(content, TEXT_SIZE);
+		}
+	}
+	return ops;
+}
 
 /** Coordonnées absolues du tracé d'une connexion (extrémités = handles, coudes = `data.points`). */
 function connectionVertices(
@@ -108,15 +191,9 @@ function transitionOps(transition: Element<{ expression: string }>): DrawOp[] {
 	];
 	const expression = transition.data.expression.split("\n").join(" ");
 	if (expression) {
-		ops.push({
-			op: "text",
-			x: cx + TRANSITION_BAR_HALF + 6,
-			y: midY,
-			text: expression,
-			fontSize: TEXT_SIZE,
-			align: "left",
-			baseline: "middle",
-		});
+		ops.push(
+			...receptivityTextOps(expression, cx + TRANSITION_BAR_HALF + 6, midY),
+		);
 	}
 	return ops;
 }
@@ -143,7 +220,48 @@ function actionOps(action: Action): DrawOp[] {
 			baseline: "middle",
 		});
 	});
+	ops.push(...actionModeOps(action));
 	return ops;
+}
+
+/** IEC 60848 markers of an action: arrow of an action on activation or deactivation, letter of
+ * a stored one. Placed as in `ActionNode`. */
+function actionModeOps(action: Action): DrawOp[] {
+	const { x, y } = action.position;
+	const { width: w } = action.size;
+	switch (action.data.executionMode) {
+		case ActionExecutionMode.RISING_EDGE:
+			return edgeArrowOps(x + 15, y - 15, 15, "rising", 1);
+		case ActionExecutionMode.FALLING_EDGE:
+			return edgeArrowOps(x + 15, y - 15, 15, "falling", 1);
+		case ActionExecutionMode.SET:
+		case ActionExecutionMode.RESET: {
+			const letter = STORED_ACTION_LETTERS[action.data.executionMode]!;
+			return [
+				{
+					op: "rect",
+					x: x + w - 25,
+					y: y - 15,
+					w: 20,
+					h: 20,
+					rx: 4,
+					fill: "#ffffff",
+					strokeWidth: 1,
+				},
+				{
+					op: "text",
+					x: x + w - 15,
+					y: y - 5,
+					text: letter,
+					fontSize: TEXT_SIZE,
+					align: "center",
+					baseline: "middle",
+				},
+			];
+		}
+		default:
+			return [];
+	}
 }
 
 function commentOps(comment: Element<{ text: string }>): DrawOp[] {

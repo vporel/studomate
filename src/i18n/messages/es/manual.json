@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "Un grafcet es un diagrama funcional que representa el comportamiento secuencial de un sistema automatizado. Studomate te permite crear y editar grafcets con un editor gráfico interactivo.",
-		"scopeBody": "Lo que Studomate gestiona: etapas (una única etapa inicial), transiciones con una receptividad y una temporización, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales (consulta la sección Límites).",
+		"scopeBody": "Lo que Studomate gestiona: etapas (una única etapa inicial), transiciones con una receptividad, una temporización y flancos, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales o por evento (consulta la sección Límites).",
 		"canvasTitle": "Lienzo",
 		"canvasIntro": "El lienzo es la zona de trabajo principal del grafcet. Ofrece las siguientes interacciones:",
 		"canvasItems": [
@@ -400,14 +400,22 @@
 			"Las variantes \"5s/X10/2s\" (retardo a la desactivación) y \"X10/5s\" no se aceptan: el análisis notifica una temporización mal formada"
 		],
 		"transitionsTimerOutro": "La temporización es verdadera cuando su entrada ha permanecido verdadera durante toda la duración, y vuelve a ser falsa en cuanto la entrada cae: la cuenta atrás se reinicia por tanto desde cero cada vez que se activa la etapa. Durante la simulación, el tiempo transcurrido de cada temporización se muestra junto a su transición. Cuando una transición contiene varias, cada una se etiqueta con su identificador o, si no lo tiene, con su duración.",
+		"transitionsEdgeTitle": "Flancos ascendente y descendente",
+		"transitionsEdgeBody": "Para reaccionar a un cambio de valor en lugar de a su nivel, la receptividad usa los flancos de la norma IEC 60848: \"↑\" (flanco ascendente, de falso a verdadero) y \"↓\" (flanco descendente, de verdadero a falso). Un flanco solo es verdadero durante un ciclo del autómata. Los símbolos son los mismos en los dos lenguajes de expresiones.",
+		"transitionsEdgeItems": [
+			"El flanco se aplica a una variable booleana (\"↑start\"), a la actividad de una etapa (\"↑X3\") o a una expresión booleana entre paréntesis (\"↑(a AND b)\", \"↓(level > 80)\", \"↑(5s/X1)\")",
+			"Se combina con el resto de la receptividad: \"↑start AND ready\", \"↑a OR ↑b\", \"NOT ↑a\"",
+			"Escritura: mientras modificas la receptividad, Alt+↑ y Alt+↓ (⌥ en Mac) insertan el símbolo en la posición del cursor. El menú \"Flanco en la receptividad\", al hacer clic derecho en la transición, aplica un flanco a toda la receptividad o lo quita",
+			"Los flancos solo se aceptan en las receptividades. Un flanco no puede contener otro, ni aparecer en la condición de una temporización. En Ladder, usa los contactos P y N"
+		],
+		"transitionsEdgeOutro": "La transición solo se franquea si el cambio se produce mientras sus etapas anteriores están activas: un cambio anterior a su activación se ignora, y un mismo cambio no franquea dos transiciones sucesivas. No hay flanco en el primer ciclo: una variable ya verdadera al iniciar la simulación no produce ninguno, a diferencia de un contacto P de Ladder.",
 		"transitionsSyntaxTitle": "Sintaxis de las expresiones (receptividades y acciones)",
 		"transitionsSyntaxItems": [
-			"Precedencia, de menor a mayor: OR, AND, NOT, comparaciones, + y −, * y /, menos unario. Así, \"a AND b OR c\" se lee \"(a AND b) OR c\" y \"NOT a = b\" se lee \"NOT (a = b)\". Se pueden usar paréntesis para forzar otra agrupación.",
+			"Precedencia, de menor a mayor: OR, AND, NOT y los flancos ↑ ↓, comparaciones, + y −, * y /, menos unario. Así, \"a AND b OR c\" se lee \"(a AND b) OR c\" y \"NOT a = b\" se lee \"NOT (a = b)\". Del mismo modo, \"↑level > 80\" se lee \"↑(level > 80)\". Se pueden usar paréntesis para forzar otra agrupación.",
 			"Mayúsculas y minúsculas: las palabras clave no distinguen entre ellas (\"and\" equivale a \"AND\"), pero los nombres de variables sí (\"Sensor1\" y \"sensor1\" son dos variables distintas).",
 			"Booleanos: TRUE y FALSE (VRAI y FAUX en el lenguaje francés). Cadenas: entre comillas simples o dobles (\"'Ready'\" o \"\\\"Ready\\\"\"), sin carácter de escape: una cadena no puede contener la comilla que la delimita.",
 			"Funciones: solo existen las conversiones de tipo de la norma (\"DINT_TO_INT(x)\", \"INT_TO_REAL(x)\"..., entre INT, DINT, WORD, DWORD y REAL), y sus nombres permanecen en inglés en cualquier lenguaje de expresiones. No hay ABS, MIN, MAX ni ninguna otra función.",
-			"No existen en el lenguaje: la O exclusiva (XOR) y el módulo (MOD).",
-			"Flancos en una receptividad: no hay sintaxis de flanco (no existe \"↑a\"). Para reaccionar a un cambio de valor, haz que una marca de memoria sea escrita por una bobina de flanco ascendente o descendente en un ladder (verdadera durante un solo ciclo), o por una acción por flanco en una etapa, y luego usa esa variable en la receptividad."
+			"No existen en el lenguaje: la O exclusiva (XOR) y el módulo (MOD)."
 		],
 		"actionsTitle": "Acciones",
 		"actionsIntro": "Las acciones son bloques asociados a las etapas que describen lo que hace el sistema mientras una etapa está activa. Una etapa puede tener varias acciones: se encadenan entre sí (etapa → acción → acción…), y cada acción tiene un punto de conexión a su derecha hacia la siguiente. Una etapa también puede enlazarse directamente con hasta 4 acciones. Una acción soltada a la derecha de otra se encadena con ella y se ajusta contra ella; si ese lugar está ocupado, va al final de la cadena. Eliminar la etapa mantiene la cadena unida: basta con enlazar su primera acción con otra etapa.",
@@ -815,7 +823,11 @@
 			"Supr: Eliminar el grafcet, ladder o página HMI seleccionado (se pide confirmación, no se activa con Retroceso)"
 		],
 		"inlineTitle": "Edición en línea",
-		"inlineItems": ["Intro: Confirmar el cambio", "Esc: Cancelar el cambio"]
+		"inlineItems": [
+			"Intro: Confirmar el cambio",
+			"Esc: Cancelar el cambio",
+			"Alt+↑ / Alt+↓ (⌥ en Mac): Insertar un flanco ascendente o descendente en una receptividad"
+		]
 	},
 	"hardware": {
 		"title": "Hardware: el Arduino Uno R3",
@@ -914,8 +926,7 @@
 				"items": [
 					"una sola etapa inicial por grafcet: para iniciar varias ramas, coloca una etapa inicial seguida de una transición \"TRUE\" y una divergencia en Y (sección Grafcet, Etapas);",
 					"sin macroetapas, sin encapsulación, sin órdenes de forzado para grafcets parciales: el \"forzado\" de Studomate es una herramienta de simulación que impone el valor de una etapa;",
-					"sin acción condicional: una acción no lleva condición propia, colócala en una etapa aparte tras una transición (sección Grafcet, Acciones);",
-					"sin detección de flancos en una condición: usa una variable de memoria escrita por una bobina de flanco o una acción de flanco (sección Grafcet, Transiciones)."
+					"sin acción condicional ni por evento: una acción no lleva condición propia, colócala en una etapa aparte tras una transición (sección Grafcet, Acciones)."
 				]
 			},
 			{

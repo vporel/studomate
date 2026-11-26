@@ -258,6 +258,50 @@ describe("JunctionOrStartAnalyser", () => {
 			expect(exclusivityIssue?.severity).toBe("error");
 		});
 
+		it.each([
+			["↑a", "↑a", true],
+			["↑a", "↓a", false],
+		])("compares edge receptivities: %s / %s", (first, second, flagged) => {
+			const junction = new JunctionOrStartBuilder()
+				.id("junction-1")
+				.nBranches(2)
+				.build();
+			const [branchA, branchB] = junction.data.branchesOrder;
+			const grafcet = new GrafcetBuilder()
+				.id("grafcet-1")
+				.addJunctionOrStart(junction)
+				.addTransitions(
+					new TransitionBuilder().id("trans-2").expression(first).build(),
+					new TransitionBuilder().id("trans-3").expression(second).build(),
+				)
+				.addConnections(
+					new ConnectionBuilder()
+						.id("c1")
+						.source("step", "step-0", "source:successor")
+						.target("junction-or-start", "junction-1", "pivot")
+						.build(),
+					new ConnectionBuilder()
+						.id("c2")
+						.source("junction-or-start", "junction-1", branchA)
+						.target("transition", "trans-2", "target:predecessor")
+						.build(),
+					new ConnectionBuilder()
+						.id("c3")
+						.source("junction-or-start", "junction-1", branchB)
+						.target("transition", "trans-3", "target:predecessor")
+						.build(),
+				)
+				.build();
+
+			const codes = analyser
+				.analyseInContext(junction, grafcet, analyserEnvironment(), Dialect.FR)
+				.map((issue) => issue.code);
+
+			expect(codes.includes("JUNCTION_OR_START_BRANCHES_NOT_EXCLUSIVE")).toBe(
+				flagged,
+			);
+		});
+
 		it("detects a branch with a receptivity that is always true", () => {
 			const junction = new JunctionOrStartBuilder()
 				.id("junction-1")

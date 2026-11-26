@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "A grafcet is a functional diagram representing the sequential behaviour of an automated system. Studomate lets you create and edit grafcets with an interactive graphical editor.",
-		"scopeBody": "What Studomate handles: steps (a single initial step), transitions with a condition and a timer, continuous, edge and stored actions (Set and Reset), AND and OR divergences and convergences, referrals, comments, and forcing a step in simulation. What it does not handle: macro-steps, encapsulation, forcing orders for partial grafcets, conditional actions (see the Limits section).",
+		"scopeBody": "What Studomate handles: steps (a single initial step), transitions with a condition, a timer and edges, continuous, edge and stored actions (Set and Reset), AND and OR divergences and convergences, referrals, comments, and forcing a step in simulation. What it does not handle: macro-steps, encapsulation, forcing orders for partial grafcets, conditional or event actions (see the Limits section).",
 		"canvasTitle": "Canvas",
 		"canvasIntro": "The canvas is the grafcet's main working area. It offers the following interactions:",
 		"canvasItems": [
@@ -400,14 +400,22 @@
 			"The variants \"5s/X10/2s\" (delay on deactivation) and \"X10/5s\" are not accepted: the analysis reports a malformed timer"
 		],
 		"transitionsTimerOutro": "The timer is true once its input has stayed true for the whole duration, and becomes false again as soon as the input drops: the countdown therefore restarts from zero each time the step is activated. During simulation, each timer's elapsed time is shown with its transition. When a transition contains several, each one is labelled with its identifier, or with its duration if it has none.",
+		"transitionsEdgeTitle": "Rising and falling edges",
+		"transitionsEdgeBody": "To react to a change of value rather than to its level, a condition uses the edges of the IEC 60848 standard: \"↑\" (rising edge, from false to true) and \"↓\" (falling edge, from true to false). An edge is true for a single PLC cycle only. The symbols are the same in both dialects.",
+		"transitionsEdgeItems": [
+			"An edge applies to a Boolean variable (\"↑start\"), to a step's activity (\"↑X3\") or to a Boolean expression in parentheses (\"↑(a AND b)\", \"↓(level > 80)\", \"↑(5s/X1)\")",
+			"It combines with the rest of the condition: \"↑start AND ready\", \"↑a OR ↑b\", \"NOT ↑a\"",
+			"Typing: while editing the condition, Alt+↑ and Alt+↓ (⌥ on Mac) insert the symbol at the cursor. The \"Edge on the condition\" menu, on right-click on the transition, applies an edge to the whole condition or removes it",
+			"Edges are only accepted in transition conditions. An edge cannot contain another one, nor appear in a timer's condition. In Ladder, use the P and N contacts"
+		],
+		"transitionsEdgeOutro": "The transition is crossed only if the change happens while its upstream steps are active: a change that happened before they were activated is ignored, and a single change does not cross two successive transitions. There is no edge on the first cycle: a variable already true when the simulation starts produces none, unlike a Ladder P contact.",
 		"transitionsSyntaxTitle": "Expression syntax (conditions and actions)",
 		"transitionsSyntaxItems": [
-			"Precedence, from lowest to highest: OR, AND, NOT, comparisons, + and −, * and /, unary minus. So \"a AND b OR c\" reads \"(a AND b) OR c\" and \"NOT a = b\" reads \"NOT (a = b)\". Parentheses can be used to force another grouping.",
+			"Precedence, from lowest to highest: OR, AND, NOT and the edges ↑ ↓, comparisons, + and −, * and /, unary minus. So \"a AND b OR c\" reads \"(a AND b) OR c\" and \"NOT a = b\" reads \"NOT (a = b)\". Likewise, \"↑level > 80\" reads \"↑(level > 80)\". Parentheses can be used to force another grouping.",
 			"Case: keywords are case-insensitive (\"and\" equals \"AND\"), but variable names are case-sensitive (\"Sensor1\" and \"sensor1\" are two different variables).",
 			"Booleans: TRUE and FALSE (VRAI and FAUX in the French dialect). Strings: in single or double quotes (\"'Ready'\" or \"\\\"Ready\\\"\"), with no escape character: a string cannot contain its own delimiting quote.",
 			"Functions: only the standard's type conversions exist (\"DINT_TO_INT(x)\", \"INT_TO_REAL(x)\"..., between INT, DINT, WORD, DWORD and REAL), and their names stay in English in every dialect. There is no ABS, MIN, MAX or any other function.",
-			"Not in the language: exclusive OR (XOR) and modulo (MOD).",
-			"Edges in a condition: there is no edge syntax (no \"↑a\"). To react to a change of value, have a memory variable written by a rising or falling edge coil in a ladder (true for a single cycle), or by an edge action on a step, then use that variable in the condition."
+			"Not in the language: exclusive OR (XOR) and modulo (MOD)."
 		],
 		"actionsTitle": "Actions",
 		"actionsIntro": "Actions are blocks attached to steps that describe what the system does while a step is active. A step can have several actions: they are chained to one another (step → action → action…), each action having a connection point on its right toward the next one. A step can also be linked directly to up to 4 actions. An action dropped to the right of another one is chained to it and snaps against it; if that spot is taken, it goes to the end of the chain. Deleting the step keeps the chain together: just link its first action to another step.",
@@ -815,7 +823,11 @@
 			"Delete: Delete the selected grafcet, ladder or HMI page (confirmation requested, not triggered by Backspace)"
 		],
 		"inlineTitle": "Inline editing",
-		"inlineItems": ["Enter: Confirm the change", "Esc: Cancel the change"]
+		"inlineItems": [
+			"Enter: Confirm the change",
+			"Esc: Cancel the change",
+			"Alt+↑ / Alt+↓ (⌥ on Mac): Insert a rising or falling edge in a transition condition"
+		]
 	},
 	"hardware": {
 		"title": "Hardware: the Arduino Uno R3",
@@ -914,8 +926,7 @@
 				"items": [
 					"a single initial step per grafcet: to start several branches, place one initial step followed by a \"TRUE\" transition and an AND divergence (Grafcet section, Steps);",
 					"no macro-step, no encapsulation, no forcing orders for partial grafcets: Studomate's \"force\" is a simulation tool that imposes a step's value;",
-					"no conditional action: an action carries no condition of its own, place it on a separate step behind a transition (Grafcet section, Actions);",
-					"no edge detection in a condition: use a memory variable written by an edge coil or edge action (Grafcet section, Transitions)."
+					"no conditional or event action: an action carries no condition of its own, place it on a separate step behind a transition (Grafcet section, Actions)."
 				]
 			},
 			{

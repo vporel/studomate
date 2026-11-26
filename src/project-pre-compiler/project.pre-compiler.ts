@@ -140,12 +140,12 @@ export default class ProjectPreCompiler {
 
 		for (const program of Object.values(programs)) {
 			if (!isPreCompiledGrafcet(program)) continue;
-			//A timer is evaluated at the head of its own grafcet's routine, where the live value
-			//of the grafcet's own steps already is the situation of the cycle start.
+			//Timers and edges are evaluated at the head of their own grafcet's routine, where the
+			//live value of the grafcet's own steps already is the situation of the cycle start.
 			const ownMnemonics = new Set(
 				Array.from(program.steps.values(), (step) => step.node.value),
 			);
-			const timerReplacer = new ReplacerVisitor(
+			const headReplacer = new ReplacerVisitor(
 				Array.from(replacementByStepMnemonic)
 					.filter(([stepMnemonic]) => !ownMnemonics.has(stepMnemonic))
 					.map(([, replacement]) => replacement),
@@ -154,7 +154,10 @@ export default class ProjectPreCompiler {
 				transition.node = replacer.visit(transition.node);
 				transition.pureNode = replacer.visit(transition.pureNode);
 				transition.timers = transition.timers.map(
-					(timer) => timerReplacer.visit(timer) as TimerNode,
+					(timer) => headReplacer.visit(timer) as TimerNode,
+				);
+				transition.edges = transition.edges.map((assignment) =>
+					headReplacer.visit(assignment),
 				);
 			}
 		}

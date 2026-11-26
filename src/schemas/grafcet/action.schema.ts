@@ -40,6 +40,14 @@ export enum ActionExecutionMode {
 	RESET = "reset", //Set a boolean variable to false
 }
 
+/** Letter marking a stored action on the diagram, the same in every language. */
+export const STORED_ACTION_LETTERS: Partial<
+	Record<ActionExecutionMode, string>
+> = {
+	[ActionExecutionMode.SET]: "S",
+	[ActionExecutionMode.RESET]: "R",
+};
+
 /**
  * Defines which execution modes are compatible with each action type. For example, SET and RESET modes are only compatible with BOOLEAN actions.
  */

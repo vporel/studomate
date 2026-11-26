@@ -6,6 +6,10 @@
 	"menu": {
 		"addStep": "Añadir una etapa",
 		"addAction": "Añadir una acción",
+		"edge": "Flanco en la receptividad",
+		"edgeNone": "Ninguno",
+		"edgeRising": "Ascendente ↑",
+		"edgeFalling": "Descendente ↓",
 		"addTransition": "Añadir una transición",
 		"forceActive": "Forzar activa",
 		"forceInactive": "Forzar inactiva",

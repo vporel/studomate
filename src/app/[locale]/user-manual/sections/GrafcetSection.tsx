@@ -83,6 +83,12 @@ export default function GrafcetSection({ selected }: { selected: string }) {
 					<ManualList items={t.raw("transitionsTimerItems") as string[]} />
 					<Typography mb={2}>{t("transitionsTimerOutro")}</Typography>
 					<Typography variant="h5" component={ManualH4} mb={1}>
+						{t("transitionsEdgeTitle")}
+					</Typography>
+					<Typography mb={2}>{t("transitionsEdgeBody")}</Typography>
+					<ManualList items={t.raw("transitionsEdgeItems") as string[]} />
+					<Typography mb={2}>{t("transitionsEdgeOutro")}</Typography>
+					<Typography variant="h5" component={ManualH4} mb={1}>
 						{t("transitionsSyntaxTitle")}
 					</Typography>
 					<ManualList items={t.raw("transitionsSyntaxItems") as string[]} />

@@ -62,6 +62,7 @@ const GrafcetContextMenu = ({
 	const canPaste = useProjectClipboard((s) => s.entry?.scope === "grafcet");
 	const grafcet = useGrafcetStore((state) => state.grafcet);
 	const grafcetId = grafcet.id;
+	const getDialect = useGrafcetStore((state) => state.getDialect);
 	const getExportConfig = useCallback(
 		(): PdfExportProgramConfig => ({ type: "grafcet", program: grafcet }),
 		[grafcet],
@@ -129,6 +130,7 @@ const GrafcetContextMenu = ({
 						grafcet,
 						workflowManager,
 						tMenu,
+						{ dialect: getDialect(), canEdit },
 					),
 				);
 			}
@@ -179,6 +181,8 @@ const GrafcetContextMenu = ({
 		inSimulation,
 		grafcet,
 		grafcetId,
+		getDialect,
+		canEdit,
 		simulationManager,
 		forcedVariables,
 		tMenu,

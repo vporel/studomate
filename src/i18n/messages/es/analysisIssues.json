@@ -59,6 +59,7 @@
 	"TRANSITION_TIMER_NAME_CONFLICT": "El identificador de temporizador \"{timerName}\" entra en conflicto con una variable existente.",
 
 	"ACTION_EMPTY_EXPRESSION": "La acción no tiene expresión.",
+	"ACTION_EDGE_NOT_ALLOWED": "Los flancos (↑ o ↓) solo se permiten en las receptividades.",
 	"ACTION_BOOLEAN_MUST_BE_IDENTIFIER": "Una acción booleana debe ser una simple referencia a una variable.",
 	"ACTION_NUMERIC_MUST_BE_ASSIGNMENT": "Una acción sobre una variable numérica debe ser una asignación (p. ej. Var := X + Y).",
 	"ACTION_STRING_MUST_BE_ASSIGNMENT": "Una acción sobre una variable de texto debe ser una asignación (p. ej. Var := \"Text\").",

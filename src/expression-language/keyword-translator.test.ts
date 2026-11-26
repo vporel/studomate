@@ -87,4 +87,11 @@ describe("KeywordTranslator", () => {
 			expect(frToEn("a ET t > T#5s")).toBe("a AND t > T#5s");
 		});
 	});
+
+	describe("fronts", () => {
+		it("garde les symboles de front en changeant de dialecte", () => {
+			expect(frToEn("↑a ET NON ↓(b OU VRAI)")).toBe("↑a AND NOT ↓(b OR TRUE)");
+			expect(enToFr("↑a AND ↓b")).toBe("↑a ET ↓b");
+		});
+	});
 });

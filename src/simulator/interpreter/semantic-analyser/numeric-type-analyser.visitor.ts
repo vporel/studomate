@@ -8,6 +8,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "@/expression-language/ast/nodes/expressions";
@@ -79,6 +80,10 @@ export default class NumericTypeAnalyserVisitor extends BaseVisitor<TypedNumber>
 			: { type: operand.type, value: -operand.value };
 	}
 
+	protected visitEdgeExpressionNode(_node: EdgeExpressionNode): TypedNumber {
+		return UNTYPED;
+	}
+
 	protected visitArithmeticExpressionNode(
 		node: ArithmeticExpressionNode,
 	): TypedNumber {
@@ -93,8 +98,14 @@ export default class NumericTypeAnalyserVisitor extends BaseVisitor<TypedNumber>
 			return { type };
 		const folded = foldNumberLiterals(
 			node.operator,
-			{ value: left.value, kind: left.type === "ANY_REAL" ? "real" : "integer" },
-			{ value: right.value, kind: right.type === "ANY_REAL" ? "real" : "integer" },
+			{
+				value: left.value,
+				kind: left.type === "ANY_REAL" ? "real" : "integer",
+			},
+			{
+				value: right.value,
+				kind: right.type === "ANY_REAL" ? "real" : "integer",
+			},
 		);
 		return folded ? { type, value: folded.value } : { type };
 	}
@@ -105,7 +116,9 @@ export default class NumericTypeAnalyserVisitor extends BaseVisitor<TypedNumber>
 		return UNTYPED;
 	}
 
-	protected visitLogicalExpressionNode(_node: LogicalExpressionNode): TypedNumber {
+	protected visitLogicalExpressionNode(
+		_node: LogicalExpressionNode,
+	): TypedNumber {
 		return UNTYPED;
 	}
 

@@ -19,6 +19,12 @@ describe("identifierName", () => {
 });
 
 describe("expressionRefs", () => {
+	it("compte l'opérande d'un front comme une lecture", () => {
+		const { reads, writes } = expressionRefs("↑a ET ↓(b OU X3)", Dialect.FR);
+		expect(new Set(reads)).toEqual(new Set(["a", "b", "X3"]));
+		expect(writes).toEqual([]);
+	});
+
 	it("liste les identifiants lus d'une réceptivité booléenne", () => {
 		const { reads, writes } = expressionRefs("Dcy ET NON Arret", Dialect.FR);
 		expect(new Set(reads)).toEqual(new Set(["Dcy", "Arret"]));
@@ -55,6 +61,9 @@ describe("expressionRefs", () => {
 	});
 
 	it("ne lève pas et ne produit rien sur une expression invalide", () => {
-		expect(expressionRefs("a ET ET", Dialect.FR)).toEqual({ reads: [], writes: [] });
+		expect(expressionRefs("a ET ET", Dialect.FR)).toEqual({
+			reads: [],
+			writes: [],
+		});
 	});
 });

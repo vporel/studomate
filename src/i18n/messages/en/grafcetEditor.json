@@ -6,6 +6,10 @@
 	"menu": {
 		"addStep": "Add a step",
 		"addAction": "Add an action",
+		"edge": "Edge on the condition",
+		"edgeNone": "None",
+		"edgeRising": "Rising ↑",
+		"edgeFalling": "Falling ↓",
 		"addTransition": "Add a transition",
 		"forceActive": "Force active",
 		"forceInactive": "Force inactive",

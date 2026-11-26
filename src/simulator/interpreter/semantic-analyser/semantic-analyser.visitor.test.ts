@@ -24,6 +24,9 @@ import InvalidUnaryExprOperandTypeException from "./exceptions/invalid-unary-exp
 import UnauthorizedNodeException from "./exceptions/unauthorized-node.exception";
 import UnknownIdentifierException from "./exceptions/unknown-identifier.exception";
 import SemanticAnalyserVisitor from "./semantic-analyser.visitor";
+import InvalidEdgeOperandTypeException from "./exceptions/invalid-edge-operand-type.exception";
+import EdgeInTimerInputException from "./exceptions/edge-in-timer-input.exception";
+import NestedEdgeException from "./exceptions/nested-edge.exception";
 import BitStringArithmeticException from "./exceptions/bit-string-arithmetic.exception";
 import BitStringBlockOperandException from "./exceptions/bit-string-block-operand.exception";
 import ConstantOutOfRangeException from "./exceptions/constant-out-of-range.exception";
@@ -312,6 +315,61 @@ describe("SemanticAnalyserVisitor", () => {
 			const tokens = lexer.tokenize("42");
 			const parser = new Parser(tokens);
 			const ast = parser.parse();
+			expect(() => restrictedAnalyser.visit(ast)).toThrow(
+				UnauthorizedNodeException,
+			);
+		});
+	});
+
+	describe("edges", () => {
+		it.each([
+			"↑flag",
+			"↓flag ET boolResult",
+			"↑(x > 10)",
+			"↑x > 10",
+			"NON ↑flag",
+			"↑NON flag",
+			"↑(t1/flag/5s)",
+			"↑VRAI",
+		])("accepts a boolean operand: %s", (expression) => {
+			expect(() => parseAndCheck(expression)).not.toThrow();
+		});
+
+		it.each(["↑x", "↓(x + 1)", "↑'abc'"])(
+			"rejects a non-boolean operand: %s",
+			(expression) => {
+				expect(() => parseAndCheck(expression)).toThrow(
+					InvalidEdgeOperandTypeException,
+				);
+			},
+		);
+
+		it.each(["↑↑flag", "↑(flag ET ↓boolResult)", "↓NON ↑flag"])(
+			"rejects nested edges: %s",
+			(expression) => {
+				expect(() => parseAndCheck(expression)).toThrow(NestedEdgeException);
+			},
+		);
+
+		it.each(["5s/(↑flag)", "t1/(flag ET ↓boolResult)/5s"])(
+			"rejects an edge in a timer input: %s",
+			(expression) => {
+				expect(() => parseAndCheck(expression)).toThrow(
+					EdgeInTimerInputException,
+				);
+			},
+		);
+
+		it("checks the identifiers of the operand", () => {
+			expect(() => parseAndCheck("↑missing")).toThrow(/missing/);
+			expect(() => parseAndCheck("↑(missing ET flag)")).toThrow(/missing/);
+		});
+
+		it("rejects an edge listed as unauthorized, even deep in the expression", () => {
+			const restrictedAnalyser = new SemanticAnalyserVisitor(env, {
+				unauthorizedNodes: ["EDGE_EXPRESSION"],
+			});
+			const ast = new Parser(lexer.tokenize("flag ET ↑flag")).parse();
 			expect(() => restrictedAnalyser.visit(ast)).toThrow(
 				UnauthorizedNodeException,
 			);

@@ -10,6 +10,10 @@ import {
 	UNO_PIN_RANGE,
 } from "@tests/utils/bytecode-program";
 import checkAdmissibility from "./bytecode.admissibility";
+import { GrafcetFactory } from "@tests/utils/grafcet-factory";
+import { ProjectFactory } from "@tests/utils/project-factory";
+import { compileProject } from "@tests/utils/test-helpers";
+import { VariableFactory } from "@tests/utils/variable-factory";
 import { IO_ROLE } from "./bytecode-format";
 import generateBytecode from "./bytecode.generator";
 
@@ -205,5 +209,47 @@ describe("checkAdmissibility", () => {
 				checkAdmissibility(imageOnPin3(), withPinRange({ min: 4, max: 6 })),
 			).toThrow(/invalid image: invalid or duplicated pin/);
 		});
+	});
+});
+
+describe("checkAdmissibility edges", () => {
+	/** Four grafcets, each with six occurrences per receptivity, written by `write`. */
+	const reportOf = (write: (name: string) => string) => {
+		const receptivity = ["a", "b", "c", "a", "b", "c"].map(write).join(" ET ");
+		const compiled = compileProject(
+			ProjectFactory.create(
+				["a", "b", "c"].map((name) => VariableFactory.createLogicInput(name)),
+				[0, 1, 2, 3].map((i) =>
+					GrafcetFactory.createSimpleCycle(
+						`g${i}`,
+						receptivity,
+						receptivity,
+						i * 10,
+					),
+				),
+			),
+		)!;
+		return checkAdmissibility(
+			generateBytecode({
+				compiled,
+				ioBindings: [],
+				cyclePeriodMs: 100,
+				pinRange: UNO_PIN_RANGE,
+			}),
+			arduinoUnoR3.limits,
+		);
+	};
+
+	it("keeps a project with many edges admissible, at two bytes of memory each", () => {
+		const withEdges = reportOf((name) => `↑${name}`);
+		const withoutEdges = reportOf((name) => name);
+
+		expect(withEdges.issues).toEqual([]);
+		const occurrences = 4 * 2 * 6;
+		//_SYS_FIRST_SCAN takes memory only in a program that reads it
+		const firstScanBytes = 1;
+		expect(
+			withEdges.metrics.variableBytes - withoutEdges.metrics.variableBytes,
+		).toBe(2 * occurrences + firstScanBytes);
 	});
 });

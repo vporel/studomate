@@ -23,6 +23,9 @@
 	"moveToCloudFailed": "Le projet n'a pas pu être envoyé dans le cloud. Vérifiez votre connexion.",
 	"shareRevokeFailed": "Impossible de révoquer le partage.",
 	"shareLoginPrompt": "Connectez-vous pour partager ce projet.",
+	"edgeOnEmptyReceptivity": "Front non appliqué : la réceptivité est vide.",
+	"edgeOnUnreadableReceptivity": "Front non appliqué : la réceptivité contient une erreur de syntaxe.",
+	"nestedEdge": "Front non appliqué : la réceptivité en contient déjà un, et les fronts ne peuvent pas être imbriqués.",
 	"pasteWrongScope": "Impossible de coller ici : le presse-papiers contient des éléments d'un autre type de page.",
 	"programCallRefused": {
 		"main": "Le Main ne peut pas être appelé par un autre ladder.",

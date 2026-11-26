@@ -150,7 +150,7 @@ export default class GrafcetPreCompiler {
 		const transitionObservations: PreCompiledGrafcet["transitionObservations"] =
 			new Map();
 		//Reconstruit l'ensemble des noms pris : `TransitionPreCompiler` a poussé ses propres
-		//mémos de tempo dans `variables` sans les ajouter à `takenVariablesNames`.
+		//mémos de tempo et de front dans `variables` sans les ajouter à `takenVariablesNames`.
 		const takenObservationNames = new Set(variables.map((v) => v.getName()));
 		for (const [transitionId, preCompiledTransition] of transitions) {
 			const observationVar = MemoVariableGenerator.generate(

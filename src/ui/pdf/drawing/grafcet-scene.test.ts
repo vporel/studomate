@@ -13,6 +13,9 @@ import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-
 import StepReferralTargetBuilder from "@/schemas/grafcet/builders/step-referral-target.builder";
 import { DrawOp } from "@/ui/lib/drawing/draw-op";
 import grafcetToScene from "./grafcet-scene";
+import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
+import { ActionExecutionMode } from "@/schemas/grafcet/action.schema";
+import { estimateTextWidth } from "@/ui/lib/drawing/text-layout";
 
 function firstGrafcet() {
 	const project = createTrafficLightSolution();
@@ -315,4 +318,117 @@ describe("grafcetToScene: commentaires, renvois et divergences", () => {
 			]);
 		});
 	});
+});
+
+describe("grafcetToScene: fronts et modes d'action", () => {
+	type TextOp = Extract<DrawOp, { op: "text" }>;
+	type PolylineOp = Extract<DrawOp, { op: "polyline" }>;
+	type LineOp = Extract<DrawOp, { op: "line" }>;
+
+	const receptivityScene = (expression: string) =>
+		grafcetToScene(
+			new GrafcetBuilder()
+				.addTransition(
+					new TransitionBuilder()
+						.id("t")
+						.expression(expression)
+						.position(100, 100)
+						.build(),
+				)
+				.build(),
+		);
+	const texts = (ops: DrawOp[]) =>
+		ops.filter((o): o is TextOp => o.op === "text");
+	const arrowHeads = (ops: DrawOp[]) =>
+		ops.filter((o): o is PolylineOp => o.op === "polyline");
+
+	it("dessine les fronts en primitives, aucun texte ne contient de flèche", () => {
+		const { ops } = receptivityScene("↑a ET ↓(b OU c)");
+
+		expect(texts(ops).map((t) => t.text.trim())).toEqual(["a ET", "(b OU c)"]);
+		const [rising, falling] = arrowHeads(ops);
+		//La pointe est au-dessus de la base pour un front montant, en dessous sinon
+		expect(rising.points[1][1]).toBeLessThan(rising.points[0][1]);
+		expect(falling.points[1][1]).toBeGreaterThan(falling.points[0][1]);
+	});
+
+	it("décale chaque segment après le précédent", () => {
+		const { ops } = receptivityScene("↑a ET ↓b");
+		const [rising, falling] = arrowHeads(ops);
+		const [first, second] = texts(ops);
+
+		expect(first.x).toBeGreaterThan(rising.points[2][0]);
+		expect(falling.points[0][0]).toBeGreaterThan(
+			first.x + estimateTextWidth(first.text, first.fontSize) - 0.001,
+		);
+		expect(second.x).toBeGreaterThan(falling.points[2][0]);
+	});
+
+	it("compte les espaces qui suivent un symbole sans les écrire", () => {
+		const spaced = texts(receptivityScene("↑ a").ops)[0];
+		const tight = texts(receptivityScene("↑a").ops)[0];
+
+		expect(spaced.text).toBe("a");
+		expect(spaced.x - tight.x).toBeCloseTo(
+			estimateTextWidth(" ", tight.fontSize),
+		);
+	});
+
+	it("laisse une réceptivité sans front en un seul texte", () => {
+		const { ops } = receptivityScene("a ET b");
+		expect(texts(ops).map((t) => t.text)).toEqual(["a ET b"]);
+		expect(arrowHeads(ops)).toHaveLength(0);
+	});
+
+	it("sérialise une réceptivité à fronts (snapshot)", () => {
+		expect(sceneToSvg(receptivityScene("↑a ET ↓b"))).toMatchSnapshot();
+	});
+
+	const actionScene = (mode: ActionExecutionMode) =>
+		grafcetToScene(
+			new GrafcetBuilder()
+				.addAction(
+					new ActionBuilder()
+						.id("a")
+						.expression("moteur")
+						.executionMode(mode)
+						.position(100, 100)
+						.build(),
+				)
+				.build(),
+		);
+
+	it("ne marque pas une action continue", () => {
+		const { ops } = actionScene(ActionExecutionMode.CONTINUOUS);
+		expect(texts(ops).map((t) => t.text)).toEqual(["moteur"]);
+		expect(ops.filter((o) => o.op === "line")).toHaveLength(0);
+		expect(arrowHeads(ops)).toHaveLength(0);
+	});
+
+	it.each([
+		[ActionExecutionMode.RISING_EDGE, 85],
+		[ActionExecutionMode.FALLING_EDGE, 100],
+	])("dessine la flèche d'une action %s au-dessus du cadre", (mode, tipY) => {
+		const { ops } = actionScene(mode);
+		const stem = ops.find((o): o is LineOp => o.op === "line")!;
+
+		expect(stem).toMatchObject({ x1: 115, y1: 85, x2: 115, y2: 100 });
+		expect(arrowHeads(ops)[0].points[1]).toEqual([115, tipY]);
+	});
+
+	it.each([
+		[ActionExecutionMode.SET, "S"],
+		[ActionExecutionMode.RESET, "R"],
+	])("écrit la lettre d'une action %s", (mode, letter) => {
+		const { ops } = actionScene(mode);
+		expect(texts(ops).map((t) => t.text)).toEqual(["moteur", letter]);
+		expect(ops.filter((o) => o.op === "rect")).toHaveLength(2);
+	});
+
+	it.each(Object.values(ActionExecutionMode))(
+		"sérialise une action %s (snapshot)",
+		(mode) => {
+			expect(sceneToSvg(actionScene(mode))).toMatchSnapshot();
+		},
+	);
 });

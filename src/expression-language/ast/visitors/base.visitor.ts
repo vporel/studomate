@@ -9,6 +9,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "../nodes/expressions";
@@ -29,6 +30,8 @@ export abstract class BaseVisitor<T> {
 				return this.visitStringNode(node);
 			case "UNARY_EXPRESSION":
 				return this.visitUnaryExpressionNode(node);
+			case "EDGE_EXPRESSION":
+				return this.visitEdgeExpressionNode(node);
 			case "ARITHMETIC_EXPRESSION":
 				return this.visitArithmeticExpressionNode(node);
 			case "COMPARISON_EXPRESSION":
@@ -60,6 +63,7 @@ export abstract class BaseVisitor<T> {
 
 	// Expressions
 	protected abstract visitUnaryExpressionNode(node: UnaryExpressionNode): T;
+	protected abstract visitEdgeExpressionNode(node: EdgeExpressionNode): T;
 	protected abstract visitArithmeticExpressionNode(
 		node: ArithmeticExpressionNode,
 	): T;

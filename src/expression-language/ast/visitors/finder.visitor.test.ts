@@ -8,6 +8,8 @@ import { ArithmeticExpressionNode } from "../nodes/expressions";
 import { IdentifierNode } from "../nodes/identifiers";
 import { NumberNode } from "../nodes/literals";
 import FinderVisitor from "./finder.visitor";
+import { parseExpressionCached } from "@/expression-language/parse-expression-cached";
+import { Dialect } from "@/expression-language/dialect.enum";
 
 describe("FinderVisitor", () => {
 	describe("finding identifier nodes", () => {
@@ -310,12 +312,27 @@ describe("FinderVisitor", () => {
 	describe("conversion expressions", () => {
 		it("finds identifiers inside a conversion, and the conversion itself", () => {
 			const x = IdentifiersBuilder.buildIdentifierNode("x");
-			const node = ExpressionsBuilder.buildConversionExpressionNode("DINT", "INT", x);
+			const node = ExpressionsBuilder.buildConversionExpressionNode(
+				"DINT",
+				"INT",
+				x,
+			);
 
 			expect(new FinderVisitor("IDENTIFIER").visit(node)).toEqual([x]);
 			expect(new FinderVisitor("CONVERSION_EXPRESSION").visit(node)).toEqual([
 				node,
 			]);
+		});
+	});
+
+	describe("edge expressions", () => {
+		it("looks into the operand of an edge", () => {
+			const ast = parseExpressionCached("↑(a ET b)", Dialect.FR).ast;
+			expect(new FinderVisitor("IDENTIFIER").visit(ast)).toMatchObject([
+				{ value: "a" },
+				{ value: "b" },
+			]);
+			expect(new FinderVisitor("EDGE_EXPRESSION").visit(ast)).toHaveLength(1);
 		});
 	});
 });

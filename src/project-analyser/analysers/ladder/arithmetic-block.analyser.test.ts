@@ -122,4 +122,21 @@ describe("ArithmeticBlockAnalyser", () => {
 			),
 		).toEqual(["BLOCK_ARITHMETIC_INVALID"]);
 	});
+
+	it.each([
+		[
+			{ in1: "↑A", in2: "B", out: "C", operator: "+" as const },
+			"BLOCK_ARITHMETIC_INPUT_NOT_ALLOWED",
+		],
+		[
+			{ in1: "A", in2: "↓B", out: "C", operator: "+" as const },
+			"BLOCK_ARITHMETIC_INPUT_NOT_ALLOWED",
+		],
+		[
+			{ in1: "A", in2: "B", out: "↑C", operator: "+" as const },
+			"BLOCK_ARITHMETIC_OUT_NOT_A_VARIABLE",
+		],
+	])("refuse un front sur une pinoche : %o", (params, code) => {
+		expect(analyse(params, ...ints("A", "B", "C"))).toEqual([code]);
+	});
 });

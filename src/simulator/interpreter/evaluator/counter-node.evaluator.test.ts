@@ -37,6 +37,10 @@ class MockVisitor extends BaseVisitor<EnvVariableValue> {
 		return false;
 	}
 
+	protected visitEdgeExpressionNode(): EnvVariableValue {
+		return false;
+	}
+
 	protected visitArithmeticExpressionNode(): EnvVariableValue {
 		return 0;
 	}

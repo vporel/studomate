@@ -1,5 +1,7 @@
 import ActionHelper from "@/schemas/grafcet/helpers/action.helper";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import { ASTNode } from "@/expression-language/ast/nodes/ast-node";
+import FinderVisitor from "@/expression-language/ast/visitors/finder.visitor";
 import { Dialect } from "@/expression-language/dialect.enum";
 import { parseExpressionCached } from "@/expression-language/parse-expression-cached";
 import { Environment } from "@/simulator/interpreter/environment/environment";
@@ -44,6 +46,17 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 			this.collectInvalidExpression(issues, source, () => {
 				action.getExpressionLines().forEach((line) => {
 					const { ast: node } = parseExpressionCached(line, dialect);
+					//An edge is the only thing reported about the line that holds it
+					if (ActionAnalyser.containsEdge(node)) {
+						issues.push(
+							new ProjectAnalyserIssue(
+								"error",
+								"ACTION_EDGE_NOT_ALLOWED",
+								source,
+							),
+						);
+						return;
+					}
 					if (
 						action.data.type === ActionType.BOOLEAN_VARIABLE &&
 						node.type !== "IDENTIFIER"
@@ -104,6 +117,10 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 		}
 
 		return issues;
+	}
+
+	private static containsEdge(node: ASTNode): boolean {
+		return new FinderVisitor("EDGE_EXPRESSION").visit(node).length > 0;
 	}
 
 	/**
@@ -172,6 +189,8 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 			this.collectInvalidExpression(issues, source, () => {
 				action.getExpressionLines().forEach((line) => {
 					const { ast: node } = parseExpressionCached(line, dialect);
+					//Already reported by `analyseIsolated`
+					if (ActionAnalyser.containsEdge(node)) return;
 					const semanticAnalyser = new SemanticAnalyserVisitor(env, {
 						unauthorizedNodes: ["TIMER_BLOCK", "TIMER_STRING_DECLARATION"],
 					});

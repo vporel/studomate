@@ -59,6 +59,7 @@
 	"TRANSITION_TIMER_NAME_CONFLICT": "Timer identifier \"{timerName}\" conflicts with an existing variable.",
 
 	"ACTION_EMPTY_EXPRESSION": "The action has no expression.",
+	"ACTION_EDGE_NOT_ALLOWED": "Edges (↑ or ↓) are only allowed in transition conditions.",
 	"ACTION_BOOLEAN_MUST_BE_IDENTIFIER": "A boolean action must be a plain reference to a variable.",
 	"ACTION_NUMERIC_MUST_BE_ASSIGNMENT": "An action on a numeric variable must be an assignment (e.g. Var := X + Y).",
 	"ACTION_STRING_MUST_BE_ASSIGNMENT": "An action on a string variable must be an assignment (e.g. Var := \"Text\").",

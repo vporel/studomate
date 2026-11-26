@@ -40,6 +40,12 @@ export default class GrafcetCompiler {
 			...Array.from(preCompiledGrafcet.transitions.values()).flatMap(
 				(preCompiledTransition) => preCompiledTransition.timers,
 			),
+			//Edges come next, as their operand may read a timer output. Each pulse is computed
+			//once per cycle, whether the transition's upstream steps are active or not, and every
+			//later read of the receptivity only sees the pulse variable.
+			...Array.from(preCompiledGrafcet.transitions.values()).flatMap(
+				(preCompiledTransition) => preCompiledTransition.edges,
+			),
 			//Every firing condition is evaluated before any step changes. All deactivations then
 			//precede all activations: the outcome of a step that one transition deactivates and
 			//another activates in the same cycle (activation wins) does not depend on the order

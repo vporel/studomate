@@ -340,7 +340,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "Un grafcet est un diagramme fonctionnel représentant le comportement séquentiel d'un système automatisé. Studomate permet de créer et de modifier des grafcets à l'aide d'un éditeur graphique interactif.",
-		"scopeBody": "Ce que Studomate gère : étapes (une seule étape initiale), transitions avec réceptivité et temporisation, actions continues, sur front ou mémorisées (Set et Reset), divergences et convergences en ET et en OU, renvois, commentaires, et le forçage d'une étape en simulation. Ce qu'il ne gère pas : macro-étapes, encapsulation, ordres de forçage de grafcets partiels, actions conditionnelles (voir la section Limites).",
+		"scopeBody": "Ce que Studomate gère : étapes (une seule étape initiale), transitions avec réceptivité, temporisation et fronts, actions continues, sur front ou mémorisées (Set et Reset), divergences et convergences en ET et en OU, renvois, commentaires, et le forçage d'une étape en simulation. Ce qu'il ne gère pas : macro-étapes, encapsulation, ordres de forçage de grafcets partiels, actions conditionnelles ou sur événement (voir la section Limites).",
 		"canvasTitle": "Canvas",
 		"canvasIntro": "Le canvas est la zone de travail principale du grafcet. Il offre les interactions suivantes :",
 		"canvasItems": [
@@ -400,14 +400,22 @@
 			"Les variantes « 5s/X10/2s » (retard à la désactivation) et « X10/5s » ne sont pas acceptées : l'analyse signale une temporisation mal écrite"
 		],
 		"transitionsTimerOutro": "La temporisation est vraie lorsque son entrée est restée vraie pendant toute la durée, et redevient fausse dès que l'entrée tombe : le décompte repart donc de zéro à chaque nouvelle activation de l'étape. En simulation, le temps écoulé de chaque temporisation est affiché avec la transition concernée. Quand une transition en contient plusieurs, chacune est désignée par son identifiant, ou par sa durée si elle n'en a pas.",
+		"transitionsEdgeTitle": "Fronts montant et descendant",
+		"transitionsEdgeBody": "Pour réagir au changement d'une valeur plutôt qu'à son niveau, la réceptivité utilise les fronts de la norme IEC 60848 : « ↑ » (front montant, passage de faux à vrai) et « ↓ » (front descendant, passage de vrai à faux). Un front n'est vrai que pendant un seul cycle automate. Les symboles sont les mêmes dans les deux dialectes.",
+		"transitionsEdgeItems": [
+			"Le front porte sur une variable booléenne (« ↑dcy »), sur l'activité d'une étape (« ↑X3 ») ou sur une expression booléenne entre parenthèses (« ↑(a ET b) », « ↓(niveau > 80) », « ↑(5s/X1) »)",
+			"Il se combine avec le reste de la réceptivité : « ↑dcy ET CI », « ↑a OU ↑b », « NON ↑a »",
+			"Saisie : pendant la modification de la réceptivité, Alt+↑ et Alt+↓ (⌥ sur Mac) insèrent le symbole à la position du curseur. Le menu « Front sur la réceptivité », au clic droit sur la transition, applique un front à la réceptivité entière ou le retire",
+			"Les fronts ne sont acceptés que dans les réceptivités. Un front ne peut pas en contenir un autre, ni figurer dans la condition d'une temporisation. En Ladder, utilisez les contacts P et N"
+		],
+		"transitionsEdgeOutro": "La transition n'est franchie que si le changement se produit pendant que ses étapes amont sont actives : un changement antérieur à leur activation est ignoré, et un même changement ne franchit pas deux transitions successives. Il n'y a pas de front au premier cycle : une variable déjà vraie au démarrage de la simulation n'en produit pas, à la différence d'un contact P du Ladder.",
 		"transitionsSyntaxTitle": "Syntaxe des expressions (réceptivités et actions)",
 		"transitionsSyntaxItems": [
-			"Précédence, du plus faible au plus fort : OU, ET, NON, comparaisons, + et −, * et /, moins unaire. Ainsi « a ET b OU c » se lit « (a ET b) OU c » et « NON a = b » se lit « NON (a = b) ». Les parenthèses sont acceptées pour imposer un autre groupement.",
+			"Précédence, du plus faible au plus fort : OU, ET, NON et les fronts ↑ ↓, comparaisons, + et −, * et /, moins unaire. Ainsi « a ET b OU c » se lit « (a ET b) OU c » et « NON a = b » se lit « NON (a = b) ». De même, « ↑niveau > 80 » se lit « ↑(niveau > 80) ». Les parenthèses sont acceptées pour imposer un autre groupement.",
 			"Casse : les mots-clés ne tiennent pas compte de la casse (« et » équivaut à « ET »), mais les noms de variables y sont sensibles (« Capteur1 » et « capteur1 » sont deux variables différentes).",
 			"Booléens : VRAI et FAUX (TRUE et FALSE en dialecte anglais). Chaînes : entre guillemets simples ou doubles (« 'Prêt' » ou « \"Prêt\" »), sans caractère d'échappement : une chaîne ne peut pas contenir son propre guillemet.",
 			"Fonctions : seules les conversions de type du standard existent (« DINT_TO_INT(x) », « INT_TO_REAL(x) »…, entre INT, DINT, WORD, DWORD et REAL), leurs noms restent en anglais dans tous les dialectes. Il n'y a pas d'ABS, MIN, MAX ni d'autre fonction.",
-			"Absents du langage : OU exclusif (XOR) et modulo (MOD).",
-			"Front dans une réceptivité : il n'existe pas de syntaxe de front (pas de « ↑a »). Pour réagir à un changement de valeur, faites écrire une variable mémoire par une bobine de front montant ou descendant d'un ladder (vraie pendant un seul cycle), ou par une action de front sur une étape, puis utilisez cette variable dans la réceptivité."
+			"Absents du langage : OU exclusif (XOR) et modulo (MOD)."
 		],
 		"actionsTitle": "Actions",
 		"actionsIntro": "Les actions sont des blocs liés aux étapes qui décrivent ce que fait le système lorsqu'une étape est active. Une étape peut avoir plusieurs actions : elles se chaînent les unes aux autres (étape → action → action…), chaque action ayant un point de connexion à droite vers la suivante. Une étape peut aussi être reliée directement à 4 actions au plus. Une action déposée à droite d'une autre s'y chaîne et s'y colle ; si la place est prise, elle va au bout de la chaîne. Supprimer l'étape laisse la chaîne soudée : il suffit de relier sa première action à une autre étape.",
@@ -817,7 +825,8 @@
 		"inlineTitle": "Édition sur place",
 		"inlineItems": [
 			"Entrée : Valider la modification",
-			"Échap : Annuler la modification"
+			"Échap : Annuler la modification",
+			"Alt+↑ / Alt+↓ (⌥ sur Mac) : Insérer un front montant ou descendant dans une réceptivité"
 		]
 	},
 	"hardware": {
@@ -917,8 +926,7 @@
 				"items": [
 					"une seule étape initiale par grafcet : pour démarrer plusieurs branches, placez une étape initiale suivie d'une transition « VRAI » et d'une divergence en ET (section Grafcet, Étapes) ;",
 					"pas de macro-étape, pas d'encapsulation, pas d'ordre de forçage de grafcets partiels : le « forçage » de Studomate est un outil de simulation qui impose la valeur d'une étape ;",
-					"pas d'action conditionnelle : une action ne porte pas de condition propre, placez-la sur une étape distincte derrière une transition (section Grafcet, Actions) ;",
-					"pas de détection de front dans une réceptivité : passez par une variable mémoire écrite par une bobine ou une action de front (section Grafcet, Transitions)."
+					"pas d'action conditionnelle ni d'action sur événement : une action ne porte pas de condition propre, placez-la sur une étape distincte derrière une transition (section Grafcet, Actions)."
 				]
 			},
 			{

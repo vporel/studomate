@@ -4,10 +4,12 @@ import {
 	ComparisonOperator,
 } from "@/expression-language/operators";
 import { ConvertibleType } from "@/expression-language/conversions";
+import { EdgeType } from "@/expression-language/edges";
 import { ASTNode } from "../nodes/ast-node";
 import {
 	ArithmeticExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	ComparisonExpressionNode,
 	LogicalExpressionNode,
 	LogicalOperator,
@@ -25,6 +27,20 @@ export default class ExpressionsBuilder {
 			id: createRandomId(),
 			type: "UNARY_EXPRESSION",
 			operator,
+			expr,
+			position,
+		};
+	}
+
+	static buildEdgeExpressionNode(
+		edge: EdgeType,
+		expr: ASTNode,
+		position?: number,
+	): EdgeExpressionNode {
+		return {
+			id: createRandomId(),
+			type: "EDGE_EXPRESSION",
+			edge,
 			expr,
 			position,
 		};

@@ -346,6 +346,12 @@ particular attention to SEO, and the end-of-task report says what was checked:
   JavaScript loaded eagerly above the fold (three.js, data grids...), images sized and in a
   modern format, no layout shift from content appearing late.
 
+## Analysis errors and warnings
+
+Avoid proposing new error or warning codes for unusual usage. A construct that is valid but odd,
+or that probably does not do what its author expects (a receptivity that can never fire in a
+given situation, for instance), is left to the user's judgement: the analyser does not report it.
+
 ## Schema changes and migrations
 
 Two independent versioning levels:

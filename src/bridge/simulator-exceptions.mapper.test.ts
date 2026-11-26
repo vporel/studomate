@@ -39,6 +39,10 @@ import enExpressionErrors from "@/i18n/messages/en/expressionErrors.json";
 import InvalidCounterLastInputNodeException from "@/simulator/interpreter/semantic-analyser/exceptions/invalid-counter-last-input-node.exception";
 import InvalidCounterLastInputTypeException from "@/simulator/interpreter/semantic-analyser/exceptions/invalid-counter-last-input-type.exception";
 import SimulatorExceptionsMapper from "./simulator-exceptions.mapper";
+import MalformedEdgeException from "@/expression-language/parser/exceptions/malformed-edge.exception";
+import InvalidEdgeOperandTypeException from "@/simulator/interpreter/semantic-analyser/exceptions/invalid-edge-operand-type.exception";
+import EdgeInTimerInputException from "@/simulator/interpreter/semantic-analyser/exceptions/edge-in-timer-input.exception";
+import NestedEdgeException from "@/simulator/interpreter/semantic-analyser/exceptions/nested-edge.exception";
 import BitStringArithmeticException from "@/simulator/interpreter/semantic-analyser/exceptions/bit-string-arithmetic.exception";
 import BitStringBlockOperandException from "@/simulator/interpreter/semantic-analyser/exceptions/bit-string-block-operand.exception";
 import ConstantOutOfRangeException from "@/simulator/interpreter/semantic-analyser/exceptions/constant-out-of-range.exception";
@@ -81,6 +85,50 @@ describe("SimulatorExceptionsMapper", () => {
 			const e = new UnknownVariableNameException("Foo");
 			expect(message(e, "fr")).toBe("Variable inconnue : Foo");
 			expect(message(e, "en")).toBe("Unknown variable name: Foo");
+		});
+	});
+
+	describe("edge exceptions", () => {
+		const node = () =>
+			ExpressionsBuilder.buildEdgeExpressionNode(
+				"rising",
+				IdentifiersBuilder.buildIdentifierNode("x", 0),
+				0,
+			);
+
+		it("maps MalformedEdgeException", () => {
+			const e = new MalformedEdgeException("↓", 3);
+			expect(message(e, "fr")).toBe(
+				"Expression attendue après « ↓ » à la position 3 (par exemple ↑a ou ↑(a ET b)).",
+			);
+			expect(message(e, "en")).toBe(
+				'Expression expected after "↓" at position 3 (for example ↑a or ↑(a AND b)).',
+			);
+		});
+
+		it("maps InvalidEdgeOperandTypeException", () => {
+			const e = new InvalidEdgeOperandTypeException("↑", "number", node());
+			expect(message(e, "fr")).toBe(
+				"Le front « ↑ » s'applique à un booléen (trouvé nombre).",
+			);
+		});
+
+		it("maps EdgeInTimerInputException", () => {
+			const timer = BlocksBuilder.buildTimerStringDeclarationNode(
+				null,
+				node(),
+				5000,
+			);
+			expect(message(new EdgeInTimerInputException(timer, node()), "fr")).toBe(
+				"La condition d'une temporisation ne peut pas contenir de front (↑ ou ↓).",
+			);
+		});
+
+		it("maps NestedEdgeException", () => {
+			const e = new NestedEdgeException(node(), node());
+			expect(message(e, "fr")).toBe(
+				"Les fronts ne peuvent pas être imbriqués : l'opérande d'un front ne doit pas contenir ↑ ou ↓.",
+			);
 		});
 	});
 

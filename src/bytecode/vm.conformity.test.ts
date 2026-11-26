@@ -6,6 +6,9 @@ import { compiledProject, plcVariable } from "@tests/utils/bytecode-program";
 import { compileProject } from "@tests/utils/test-helpers";
 import { compareSimulatorAndVm } from "@tests/utils/vm-conformity";
 import BytecodeGenerationError from "./bytecode.error";
+import { GrafcetFactory } from "@tests/utils/grafcet-factory";
+import { ProjectFactory } from "@tests/utils/project-factory";
+import { VariableFactory } from "@tests/utils/variable-factory";
 
 jest.useFakeTimers();
 
@@ -276,4 +279,57 @@ describe("simulator ↔ VM conformity on timer blocks", () => {
 			expect(report.distinctStates).toBeGreaterThan(5);
 		},
 	);
+});
+
+describe("simulator ↔ VM conformity on edge receptivities", () => {
+	const edgeProgram = () =>
+		compileProject(
+			ProjectFactory.create(
+				["a", "b"].map((name) => VariableFactory.createLogicInput(name)),
+				[
+					GrafcetFactory.createSimpleCycle(
+						"g1",
+						"↑a ET NON b OU ↑(a ET b)",
+						"↓a OU ↑(300ms/b)",
+						0,
+					),
+					//Edges on a step of its own grafcet and on steps of the other one
+					GrafcetFactory.createSimpleCycle("g2", "↑X1", "↓X0 OU ↓X11", 10),
+				],
+			),
+		)!;
+
+	it.each([
+		[1, 0.05],
+		[2, 0.3],
+		[3, 0.8],
+	])(
+		"matches on rising and falling edges (seed %i)",
+		(seed, changeProbability) => {
+			const report = compareSimulatorAndVm(edgeProgram(), {
+				cycles: 600,
+				seed,
+				changeProbability,
+			});
+			expect(report.mismatches).toEqual([]);
+			expect(report.simulatorFaultCycle).toBeNull();
+			expect(report.vmFaultCycle).toBeNull();
+			expect(report.distinctStates).toBeGreaterThan(5);
+		},
+	);
+
+	it("sees the forced value of an edge operand like the simulator", () => {
+		const report = compareSimulatorAndVm(edgeProgram(), {
+			cycles: 100,
+			seed: 4,
+			changeProbability: 0.2,
+			forces: [
+				{ cycle: 10, name: "a", value: false },
+				{ cycle: 20, name: "a", value: true },
+				{ cycle: 40, name: "a" },
+			],
+		});
+		expect(report.mismatches).toEqual([]);
+		expect(report.distinctStates).toBeGreaterThan(5);
+	});
 });

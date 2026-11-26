@@ -46,6 +46,10 @@ import InvalidTimeLiteralException from "@/expression-language/lexer/exceptions/
 import ForeignKeywordException from "@/expression-language/parser/exceptions/foreign-keyword.exception";
 import UnknownFunctionException from "@/expression-language/parser/exceptions/unknown-function.exception";
 import MalformedTimerException from "@/expression-language/parser/exceptions/malformed-timer.exception";
+import MalformedEdgeException from "@/expression-language/parser/exceptions/malformed-edge.exception";
+import InvalidEdgeOperandTypeException from "@/simulator/interpreter/semantic-analyser/exceptions/invalid-edge-operand-type.exception";
+import EdgeInTimerInputException from "@/simulator/interpreter/semantic-analyser/exceptions/edge-in-timer-input.exception";
+import NestedEdgeException from "@/simulator/interpreter/semantic-analyser/exceptions/nested-edge.exception";
 import {
 	getConversionFunctionName,
 	isConversionSupported,
@@ -292,6 +296,24 @@ export default class SimulatorExceptionsMapper {
 			);
 		}
 
+		if (exception instanceof InvalidEdgeOperandTypeException) {
+			return {
+				code: "INVALID_EDGE_OPERAND_TYPE",
+				params: {
+					symbol: exception.getSymbol(),
+					actual: typeLabel(exception.getActualType()),
+				},
+			};
+		}
+
+		if (exception instanceof EdgeInTimerInputException) {
+			return { code: "EDGE_IN_TIMER_INPUT", params: {} };
+		}
+
+		if (exception instanceof NestedEdgeException) {
+			return { code: "NESTED_EDGE", params: {} };
+		}
+
 		if (exception instanceof InvalidUnaryExprOperandTypeException) {
 			return {
 				code: "INVALID_UNARY_OPERAND_TYPE",
@@ -503,6 +525,16 @@ export default class SimulatorExceptionsMapper {
 				code: "UNKNOWN_FUNCTION",
 				params: {
 					name: exception.getFunctionName(),
+					position: exception.getPosition(),
+				},
+			};
+		}
+
+		if (exception instanceof MalformedEdgeException) {
+			return {
+				code: "MALFORMED_EDGE",
+				params: {
+					symbol: exception.getSymbol(),
 					position: exception.getPosition(),
 				},
 			};

@@ -726,4 +726,113 @@ describe("TransitionPreCompiler", () => {
 			expect(result.orPriorityExclusionTransitionIds).toEqual([]);
 		});
 	});
+
+	describe("edges", () => {
+		const preCompile = (expression: string) => {
+			const transition = new TransitionBuilder()
+				.id("trans-1")
+				.expression(expression)
+				.build();
+			return TransitionPreCompiler.preCompile(
+				transition,
+				new GrafcetBuilder().addTransition(transition).build(),
+				variables,
+				Dialect.FR,
+			);
+		};
+		const read = (value: string) => ({ type: "IDENTIFIER", value });
+		const not = (expr: object) => ({
+			type: "UNARY_EXPRESSION",
+			operator: "NOT",
+			expr,
+		});
+		const and = (left: object, right: object) => ({
+			type: "LOGICAL_EXPRESSION",
+			operator: "AND",
+			left,
+			right,
+		});
+		const assign = (target: string, right: object) => ({
+			type: "ASSIGN_STATEMENT",
+			left: read(target),
+			right,
+		});
+		const memos = () => variables.slice(3).map((v) => v.getName());
+
+		it("has no edge assignment without an edge", () => {
+			expect(preCompile("E1").edges).toEqual([]);
+		});
+
+		it("rewrites a rising edge into a pulse and a memory", () => {
+			const result = preCompile("↑E1");
+			const [pulse, memory] = memos();
+
+			expect(result.edges).toMatchObject([
+				assign(
+					pulse,
+					and(and(read("E1"), not(read(memory))), not(read("_SYS_FIRST_SCAN"))),
+				),
+				assign(memory, read("E1")),
+			]);
+			expect(result.node).toMatchObject(read(pulse));
+			expect(result.pureNode).toMatchObject(read(pulse));
+		});
+
+		it("mirrors the condition for a falling edge", () => {
+			const result = preCompile("↓E1");
+			const [pulse, memory] = memos();
+
+			expect(result.edges).toMatchObject([
+				assign(
+					pulse,
+					and(and(not(read("E1")), read(memory)), not(read("_SYS_FIRST_SCAN"))),
+				),
+				assign(memory, read("E1")),
+			]);
+		});
+
+		it("gives each occurrence its own pair of internal boolean variables", () => {
+			const result = preCompile("↑E1 ET M1 OU ↑E1");
+			const names = memos();
+
+			expect(new Set(names).size).toBe(4);
+			expect(
+				variables
+					.slice(3)
+					.every((v) => v.isInternal() && v.getType() === "boolean"),
+			).toBe(true);
+			expect(result.edges).toHaveLength(4);
+			expect(result.pureNode).toMatchObject({
+				operator: "OR",
+				left: { left: read(names[0]), right: read("M1") },
+				right: read(names[2]),
+			});
+		});
+
+		it("reads a timer of the operand through its output", () => {
+			const result = preCompile("↑(5s/E1)");
+			const timerOutput = (result.timers[0].output as { value: string }).value;
+
+			expect(result.edges[1]).toMatchObject({ right: read(timerOutput) });
+			expect(JSON.stringify(result.edges)).not.toContain("TIMER_BLOCK");
+			expect(result.node.type).toBe("IDENTIFIER");
+		});
+
+		it("keeps the timer of the rest of the expression in node only", () => {
+			const result = preCompile("↑M1 ET 5s/E1");
+
+			expect(result.node).toMatchObject({ right: { type: "TIMER_BLOCK" } });
+			expect(result.pureNode).toMatchObject({
+				left: { type: "IDENTIFIER" },
+				right: result.timers[0].output,
+			});
+		});
+
+		it("simplifies the operand and drops an edge that cannot matter", () => {
+			expect(preCompile("↑(E1 ET VRAI)").edges[1]).toMatchObject({
+				right: read("E1"),
+			});
+			expect(preCompile("↑E1 ET FAUX").edges).toEqual([]);
+		});
+	});
 });

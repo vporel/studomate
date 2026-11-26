@@ -8,6 +8,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "@/expression-language/ast/nodes/expressions";
@@ -106,6 +107,15 @@ export default class EvaluatorVisitor extends BaseVisitor<EnvVariableValue> {
 					this.resultTypeOf(node),
 				);
 		}
+	}
+
+	protected visitEdgeExpressionNode(
+		node: EdgeExpressionNode,
+	): EnvVariableValue {
+		throw new EvaluatorException(
+			"Edge expression nodes should not be evaluated directly",
+			node,
+		);
 	}
 
 	protected visitArithmeticExpressionNode(
