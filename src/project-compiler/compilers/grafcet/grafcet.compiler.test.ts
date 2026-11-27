@@ -45,8 +45,8 @@ describe("GrafcetCompiler", () => {
 							timers: [],
 							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -98,8 +98,8 @@ describe("GrafcetCompiler", () => {
 							timers: [],
 							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -158,8 +158,8 @@ describe("GrafcetCompiler", () => {
 							timers: [],
 							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -224,8 +224,8 @@ describe("GrafcetCompiler", () => {
 							timers: [timer1],
 							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -259,8 +259,8 @@ describe("GrafcetCompiler", () => {
 				timers,
 				edges,
 				timerElapsedVariables: [],
-				predecessorStepsIds: [pred],
-				successorStepsIds: [succ],
+				predecessorStepsMnemonics: [pred],
+				successorStepsMnemonics: [succ],
 				orPriorityExclusionTransitionIds: [],
 			});
 			const edge1 = { type: "ASSIGN_STATEMENT", id: "edge-1" } as any;
@@ -281,8 +281,8 @@ describe("GrafcetCompiler", () => {
 					["_m0", "_m1", "_m2"].map((n, i) => [`step-${i}`, memo(n)]),
 				),
 				transitions: new Map([
-					["t-1", transition("step-0", "step-1", [], [edge1])],
-					["t-2", transition("step-1", "step-2", [timer1], [edge2])],
+					["t-1", transition("X0", "X1", [], [edge1])],
+					["t-2", transition("X1", "X2", [timer1], [edge2])],
 				]),
 				actions: new Map(),
 			});
@@ -338,13 +338,15 @@ describe("GrafcetCompiler", () => {
 				type: "grafcet",
 				transitionObservations: new Map(),
 				steps: stepsMap,
+				macroSteps: new Map(),
+				macroExpansion: null,
 				initializationNetworks: networks.flatMap((numbers) => {
 					const stepIds = numbers.map((n) => `step-${n}`);
 					const initialStepIds = stepIds.filter(
 						(id) => stepsMap.get(id)!.initial,
 					);
 					return initialStepIds.length > 0
-						? [{ stepIds, initialStepIds }]
+						? [{ stepIds, initialStepIds, macroActivityNodes: [] }]
 						: [];
 				}),
 				stepsMemos: new Map(),

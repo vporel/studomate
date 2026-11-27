@@ -382,12 +382,14 @@ describe("Grafcet : graphe et réseaux", () => {
 	}
 
 	const toArcs = (grafcet: Grafcet) =>
-		[...grafcet.getFlowGraph()]
+		[...grafcet.getFlowGraph({})]
 			.flatMap(([from, tos]) => [...tos].map((to) => `${from}>${to}`))
 			.sort();
 
 	const toNetworks = (grafcet: Grafcet) =>
-		grafcet.getStepNetworks().map((network) => network.map((s) => s.id).sort());
+		grafcet
+			.getStepNetworks({})
+			.map((network) => network.map((s) => s.id).sort());
 
 	const twoColumns = () =>
 		build(

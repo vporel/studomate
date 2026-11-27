@@ -57,6 +57,7 @@ describe("GrafcetToolbar", () => {
 
 		const expectedClasses = [
 			"step",
+			"macro-step",
 			"action",
 			"transition",
 			"junction-or-start",

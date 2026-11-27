@@ -26,6 +26,7 @@ export default function grafcetHandlePosition(
 
 	switch (element.type) {
 		case "step":
+		case "macro-step":
 			if (handle === STEP_HANDLE_TARGET_PREDECESSOR) return [x + w / 2, y];
 			if (handle === STEP_HANDLE_SOURCE_ACTION) return [x + w, y + h / 2];
 			return [x + w / 2, y + h]; // successor

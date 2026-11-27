@@ -140,7 +140,7 @@ describe("crossroads.template", () => {
 			]) {
 				const [page] = Object.values(project.hmiPages);
 				const widgetNames = Object.values(page.widgets).map((w) => w.name);
-				expect(project.name).toBe("Carrefour de feux tricolores — solution");
+				expect(project.name).toBe("Carrefour de feux tricolores : solution");
 				expect(page.name).toBe("Carrefour");
 				expect(widgetNames).toEqual(
 					expect.arrayContaining([

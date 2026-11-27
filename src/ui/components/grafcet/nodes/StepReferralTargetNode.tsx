@@ -13,6 +13,10 @@ import GrafcetNode from "./GrafcetNode";
 import ReferralArrow from "./ReferralArrow";
 import StepNumberInput from "./StepNumberInput";
 import useWithTextNodeValue from "./useWithTextNodeValue";
+import {
+	TARGET_REFERRAL_CODEC,
+	REFERRAL_CHARACTERS,
+} from "./referral-value-codec";
 
 export type StepReferralTargetNodeType = Node<StepReferralTargetData> & {
 	type: "step-referral-target";
@@ -41,6 +45,7 @@ const StepReferralTargetNode: FC<StepReferralTargetNodeProps> = ({
 		data,
 		"sourceStepNumber",
 		true,
+		TARGET_REFERRAL_CODEC,
 	);
 
 	return (
@@ -74,6 +79,7 @@ const StepReferralTargetNode: FC<StepReferralTargetNodeProps> = ({
 					className="step_referral_target_node__input"
 					value={editingSourceStepNumber}
 					editing={editing}
+					allowedCharacters={REFERRAL_CHARACTERS}
 					onChange={setEditingSourceStepNumber}
 					onCommit={() => {
 						setEditing(false);

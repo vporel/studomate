@@ -115,6 +115,8 @@ describe("StepReferralSourceAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const notExistIssue = issues.find(
@@ -181,6 +183,8 @@ describe("StepReferralSourceAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			expect(issues).toHaveLength(0);
@@ -218,6 +222,8 @@ describe("StepReferralSourceAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const notExistIssues = issues.filter(
@@ -242,6 +248,8 @@ describe("StepReferralSourceAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const missing = issues.find(
@@ -283,6 +291,8 @@ describe("StepReferralSourceAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const selfRefIssue = issues.find(

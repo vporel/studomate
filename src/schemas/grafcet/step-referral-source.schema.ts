@@ -1,5 +1,5 @@
 import { ElementType } from "./element.schema";
-import StepReferral from "./step-referral.schema";
+import StepReferral, { StepReferralKind } from "./step-referral.schema";
 
 export const STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR =
 	"target:predecessor";
@@ -25,12 +25,14 @@ export const STEP_REFERRAL_SOURCE_HANDLES_TO_TYPES: Record<
 
 export type StepReferralSourceData = {
 	targetStepNumber: number | "";
+	targetKind: StepReferralKind;
 };
 
 export default class StepReferralSource extends StepReferral<StepReferralSourceData> {
 	static generateDefaultData(): StepReferralSourceData {
 		return {
 			targetStepNumber: "",
+			targetKind: "step",
 		};
 	}
 

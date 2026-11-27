@@ -1,10 +1,13 @@
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
 import { EDGE_INTERACTION_WIDTH } from "@/ui/constants";
 import { getStraightPathFromPoints } from "@/ui/lib/svg";
-import getEdgeArrowPolygon from "@/ui/utils/grafcet/grafcet-edge-arrow";
+import { ElementType } from "@/schemas/grafcet/element.schema";
+import getEdgeArrowPolygon, {
+	canCarryEdgeArrow,
+} from "@/ui/utils/grafcet/grafcet-edge-arrow";
 import { getHandleConnectionLinePoints } from "@/ui/utils/grafcet/grafcet-utils";
 import { Box, SxProps, Theme, useTheme } from "@mui/material";
-import { Edge, type EdgeProps } from "@xyflow/react";
+import { Edge, useNodesData, type EdgeProps } from "@xyflow/react";
 import { useEffect, useMemo, useState } from "react";
 import GrafcetConnectionEdgePoint from "./GrafcetConnectionEdgePoint";
 import useAddPointHandler from "./useAddPointHandler";
@@ -22,6 +25,8 @@ const samePoints = (a: [number, number][], b: [number, number][]) =>
 
 const GrafcetConnectionEdge = ({
 	id,
+	source,
+	target,
 	sourceX,
 	sourceY,
 	targetX,
@@ -57,7 +62,15 @@ const GrafcetConnectionEdge = ({
 		() => getStraightPathFromPoints(vertices),
 		[vertices],
 	);
-	const arrow = useMemo(() => getEdgeArrowPolygon(vertices), [vertices]);
+	const sourceType = useNodesData(source)?.type as ElementType | undefined;
+	const targetType = useNodesData(target)?.type as ElementType | undefined;
+	const arrow = useMemo(
+		() =>
+			sourceType && targetType && canCarryEdgeArrow(sourceType, targetType)
+				? getEdgeArrowPolygon(vertices)
+				: null,
+		[sourceType, targetType, vertices],
+	);
 	const color = useMemo(
 		() => (!selected ? "black" : th.palette.primary.main),
 		[selected, th],

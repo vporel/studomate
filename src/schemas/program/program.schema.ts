@@ -41,6 +41,12 @@ export default abstract class Program {
 		return true;
 	}
 
+	/** Whether the program takes part in analysis, compilation and simulation among those of the
+	 * project. */
+	isExecutedAmong(_programs: Record<string, Program>): boolean {
+		return !this.excludedFromExecution;
+	}
+
 	/**
 	 * Traduit les mots-clés des expressions de la notation d'un dialecte vers l'autre (voir
 	 * `Project.setDialect`). Abstraite, pas optionnelle : chaque notation doit se prononcer —

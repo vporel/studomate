@@ -6,7 +6,8 @@ import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import ProjectBuilder from "@/schemas/project/builders/project.builder";
 import VariableBuilder from "@/schemas/variable/builders/variable.builder";
-import GrafcetAnalyser, { getStepVariableId } from "./grafcet.analyser";
+import GrafcetAnalyser from "./grafcet.analyser";
+import { getStepVariableId } from "./grafcet-variable-ids";
 
 describe("GrafcetAnalyser", () => {
 	const grafcetAnalyser = new GrafcetAnalyser();
@@ -1046,9 +1047,9 @@ describe("GrafcetAnalyser", () => {
 				],
 			);
 
-			expect(
-				issues.filter((i) => i.source.sourceType === "grafcet"),
-			).toEqual([]);
+			expect(issues.filter((i) => i.source.sourceType === "grafcet")).toEqual(
+				[],
+			);
 		});
 
 		it("accepts two independent sequences, each with its initial step", () => {
@@ -1067,9 +1068,9 @@ describe("GrafcetAnalyser", () => {
 				],
 			);
 
-			expect(
-				issues.filter((i) => i.source.sourceType === "grafcet"),
-			).toEqual([]);
+			expect(issues.filter((i) => i.source.sourceType === "grafcet")).toEqual(
+				[],
+			);
 		});
 
 		it("reports the steps of an independent sequence without an initial step", () => {

@@ -1,6 +1,8 @@
 import JunctionHelper from "@/schemas/grafcet/helpers/junction.helper";
 import { clamp } from "@/lib/number";
-import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import Grafcet, {
+	GRAFCET_ELEMENT_CLASSES,
+} from "@/schemas/grafcet/grafcet.schema";
 import EdgesFactory from "../factories/edges.factory";
 import NodesFactory from "../factories/nodes.factory";
 import ConnectionsAddCommand from "@/schemas/grafcet/commands/connections-add.command";
@@ -12,12 +14,12 @@ import computeAutoConnections, {
 } from "@/ui/utils/grafcet/grafcet-auto-connect";
 import { bottom } from "@/ui/utils/grafcet/grafcet-geometry";
 import getFollowers from "@/ui/utils/grafcet/grafcet-followers";
-import { GRAFCET_ELEMENT_CLASSES } from "@/ui/utils/grafcet/grafcet-element-classes";
 import Connection from "@/schemas/grafcet/connection.schema";
 import Action, {
 	ACTION_HANDLE_TARGET_PREDECESSOR,
 } from "@/schemas/grafcet/action.schema";
 import Step, {
+	type StepData,
 	STEP_HANDLE_SOURCE_SUCCESSOR,
 	STEP_HANDLE_TARGET_PREDECESSOR,
 } from "@/schemas/grafcet/step.schema";
@@ -27,6 +29,12 @@ import Transition, {
 } from "@/schemas/grafcet/transition.schema";
 import ConnectionBuilder from "@/schemas/grafcet/builders/connection.builder";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import MacroNumberSetCommand from "../commands/macro-number-set.command";
+import StepNumberChangeCommand from "../commands/step-number-change.command";
+import StepNumberChangeHelper, {
+	type StepNumberChange,
+} from "@/schemas/grafcet/helpers/step-number-change.helper";
 import TransitionHelper from "@/schemas/grafcet/helpers/transition.helper";
 import GrafcetElement, {
 	JUNCTION_TYPES,
@@ -225,10 +233,64 @@ export default class GrafcetWorkflowManager {
 	}
 
 	/**
+	 * A new macro-step comes with its expansion.
+	 *
+	 * @returns The node to add, null when its expansion cannot be created.
+	 */
+	private withMacroExpansion(node: GrafcetNodeType): GrafcetNodeType | null {
+		if (node.type !== "macro-step" || node.data.expansionId) return node;
+		const expansionId = this.getStoreState().macroExpansions.create();
+		return expansionId
+			? { ...node, data: { ...node.data, expansionId } }
+			: null;
+	}
+
+	/** Without any effect when the project has no such expansion. */
+	setMacroNumber(expansionId: string, macroNumber: number | ""): void {
+		const { macroExpansions, commandsStackManager } = this.getStoreState();
+		const expansion = MacroStepHelper.getExpansion(
+			{ expansionId },
+			macroExpansions.getPrograms(),
+		);
+		if (!expansion) return;
+		commandsStackManager.executeOperation([
+			new MacroNumberSetCommand({
+				expansionId,
+				previousNumber: expansion.macroNumber,
+				number: macroNumber,
+				write: macroExpansions.setMacroNumber,
+			}),
+			...this.renumberCommands(
+				StepNumberChangeHelper.forMacro(
+					expansion,
+					macroNumber,
+					macroExpansions.getPrograms(),
+				),
+			),
+		]);
+	}
+
+	private renumberCommands(
+		changes: StepNumberChange[],
+	): StepNumberChangeCommand[] {
+		if (changes.length === 0) return [];
+		const { macroExpansions, getDialect } = this.getStoreState();
+		return [
+			new StepNumberChangeCommand({
+				changes,
+				dialect: getDialect(),
+				write: macroExpansions.followStepNumberChanges,
+			}),
+		];
+	}
+
+	/**
 	 * Adds an element dropped from the toolbar, together with the links to its adjacent elements,
 	 * as a single undoable operation.
 	 */
-	addDroppedNode(node: GrafcetNodeType): void {
+	addDroppedNode(droppedNode: GrafcetNodeType): void {
+		const node = this.withMacroExpansion(droppedNode);
+		if (!node) return;
 		const state = this.getStoreState();
 		const defaultSize = GRAFCET_ELEMENT_CLASSES[node.type].DEFAULT_DIMENSIONS;
 		const placement = computeAutoConnections(
@@ -247,6 +309,7 @@ export default class GrafcetWorkflowManager {
 			[{ ...node, position: placement.position }],
 			state.grafcet,
 			state.nodes,
+			state.macroExpansions.getPrograms(),
 		);
 		if (nodesToAdd.length === 0) return;
 		const connections = this.buildConnections(placement.connections);
@@ -300,7 +363,7 @@ export default class GrafcetWorkflowManager {
 		const step = grafcet.getElementById(stepId);
 		if (
 			!step ||
-			step.type !== "step" ||
+			(step.type !== "step" && step.type !== "macro-step") ||
 			StepHelper.hasSuccessor(stepId, grafcet)
 		)
 			return;
@@ -322,7 +385,7 @@ export default class GrafcetWorkflowManager {
 			new ConnectionsAddCommand([
 				new ConnectionBuilder()
 					.id(createRandomId())
-					.source("step", stepId, STEP_HANDLE_SOURCE_SUCCESSOR)
+					.source(step.type, stepId, STEP_HANDLE_SOURCE_SUCCESSOR)
 					.target(
 						"transition",
 						transitionId,
@@ -355,7 +418,10 @@ export default class GrafcetWorkflowManager {
 					id: stepId,
 					data: {
 						...Step.generateDefaultData(),
-						number: StepHelper.getNextAvailableNumber(grafcet),
+						number: StepHelper.getNextAvailableNumber(
+							grafcet,
+							this.getStoreState().macroExpansions.getPrograms(),
+						),
 					},
 					position: {
 						x: transition.position.x,
@@ -403,6 +469,19 @@ export default class GrafcetWorkflowManager {
 				this.getStoreState().getDialect(),
 			);
 		if (!nodeDataToUpdate) return;
+		const element = grafcet.getElementById(nodeId);
+		if (element?.type === "step" && "number" in nodeDataToUpdate) {
+			commands.push(
+				...this.renumberCommands(
+					StepNumberChangeHelper.forStep(
+						element.data as StepData,
+						nodeDataToUpdate as StepData,
+						grafcet,
+						this.getStoreState().macroExpansions.getPrograms(),
+					),
+				),
+			);
+		}
 		if (options?.edgesToDelete) {
 			commands.push(
 				...ConnectionsCommandsFactory.onEdgesRemove(
@@ -473,12 +552,16 @@ export default class GrafcetWorkflowManager {
 		newNodes: GrafcetNodeType[],
 		newEdges: GrafcetEdgeType[],
 	): void {
+		const nodes = newNodes.flatMap(
+			(node) => this.withMacroExpansion(node) ?? [],
+		);
 		const grafcet = this.getStoreState().grafcet;
 		const { commands: nodesCommands, nodesToAdd } =
 			ElementsCommandsFactory.onNodesAdd(
-				newNodes,
+				nodes,
 				grafcet,
 				this.getStoreState().nodes,
+				this.getStoreState().macroExpansions.getPrograms(),
 			);
 		const { commands: edgesCommands } = ConnectionsCommandsFactory.onEdgesAdd(
 			newEdges,
@@ -494,11 +577,15 @@ export default class GrafcetWorkflowManager {
 
 	deleteNodesAndEdges(nodesIds: string[], edgesIds: string[]): void {
 		const grafcet = this.getStoreState().grafcet;
+		//The entry and exit steps of an expansion stay as long as it does
+		const removableIds = nodesIds.filter(
+			(id) => !grafcet.isEntryOrExitStep(id),
+		);
 		const {
 			commands: commandsFromNodes,
 			edgesIdsToDelete: list1EdgesIdsToDelete,
 		} = ElementsCommandsFactory.onNodesRemove(
-			nodesIds,
+			removableIds,
 			grafcet,
 			this.getStoreState().nodes,
 		);

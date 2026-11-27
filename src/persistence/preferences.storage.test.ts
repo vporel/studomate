@@ -9,6 +9,7 @@ import {
 	getPreferredSaveLocation,
 	getEditorTourSeen,
 	getProductTourSeen,
+	getSimulationViewAutoOpenHintSeen,
 	getProjectEverSaved,
 	getStoredScene3dDisplayMode,
 	getStoredSimulationMode,
@@ -19,6 +20,7 @@ import {
 	setPreferredSaveLocation,
 	setEditorTourSeen,
 	setProductTourSeen,
+	setSimulationViewAutoOpenHintSeen,
 	setProjectEverSaved,
 	setStoredScene3dDisplayMode,
 	setStoredSimulationMode,
@@ -106,6 +108,16 @@ describe("preferences.storage", () => {
 
 			setAutoOpenHmiSimulationOnStart(true);
 			expect(getAutoOpenHmiSimulationOnStart()).toBe(true);
+		});
+	});
+	describe("simulation view auto-open hint", () => {
+		it("is not seen until it has been marked", () => {
+			expect(getSimulationViewAutoOpenHintSeen()).toBe(false);
+		});
+
+		it("remembers that the hint was seen", () => {
+			setSimulationViewAutoOpenHintSeen();
+			expect(getSimulationViewAutoOpenHintSeen()).toBe(true);
 		});
 	});
 	describe("product tour", () => {

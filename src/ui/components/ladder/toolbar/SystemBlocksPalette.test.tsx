@@ -6,7 +6,7 @@ import { renderWithI18n } from "@tests/utils/i18n";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { SYSTEM_BLOCK_CATALOG } from "@/ui/components/ladder/system-blocks/system-block-catalog";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 import { selectorImplementation } from "@tests/utils/store-mocks";
 import type { EditorTools } from "@/ui/stores/project/editor-tools";
 import SystemBlocksPalette from "./SystemBlocksPalette";

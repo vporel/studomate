@@ -29,8 +29,10 @@ import {
 	GRID_CELL_WIDTH,
 	rowToY,
 } from "@/ui/utils/ladder/ladder-flow-builder";
-import { LADDER_PROGRAM_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-program-drag";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import {
+	LADDER_PROGRAM_DRAG_MIME_TYPE,
+	LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE,
+} from "@/ui/drag-mime-types";
 
 jest.mock("../context/LadderContext", () => ({
 	useLadderStore: jest.fn(),

@@ -3,7 +3,7 @@ import ToastSimulationNotifier from "./toast.simulation.notifier";
 const toastCalls: {
 	level: string;
 	message: string;
-	options?: { autoClose?: boolean; onClick?: () => void };
+	options?: { autoClose?: boolean | number; onClick?: () => void };
 }[] = [];
 jest.mock("react-toastify", () => ({
 	toast: {
@@ -11,6 +11,8 @@ jest.mock("react-toastify", () => ({
 		warn: (m: string, options?: object) =>
 			toastCalls.push({ level: "warn", message: m, options }),
 		error: (m: string) => toastCalls.push({ level: "error", message: m }),
+		info: (m: string, options?: object) =>
+			toastCalls.push({ level: "info", message: m, options }),
 	},
 }));
 
@@ -135,5 +137,12 @@ describe("ToastSimulationNotifier", () => {
 			toastCalls[0].options?.onClick?.();
 			expect(open).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it("indique où désactiver l'ouverture automatique de la vue de simulation", () => {
+		notifier.simulationViewAutoOpened();
+
+		expect(toastCalls[0].level).toBe("info");
+		expect(toastCalls[0].message).toContain("Fichier → Préférences");
 	});
 });

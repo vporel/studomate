@@ -1,3 +1,4 @@
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
 import { createRandomId } from "@/ids";
 import type {
@@ -65,7 +66,6 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 		addedEdges: GrafcetEdgeType[];
 	} {
 		const rfInstance = this.getStoreState().viewManager.rfInstance;
-		const grafcet = this.getStoreState().grafcet;
 		const existingNodes = this.getStoreState().nodes;
 		const copiedElements = this.readClipboard();
 		if (!rfInstance || !copiedElements) {
@@ -83,8 +83,9 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 			mousePosition,
 		);
 		const nodesIdsMap: Record<string, string> = {}; //Map to keep track of the old node ids and the new node ids, to update the edges source and target
-		let nextStepNumber = StepHelper.getNextAvailableNumber(grafcet);
-		const newNodes = structuredClone(copiedElements.nodes).map((node) => {
+		//The project only sees the pasted macro-steps once they are all added
+		const relinkedExpansionIds = new Set<string>();
+		const newNodes = structuredClone(copiedElements.nodes).flatMap((node) => {
 			const newNode = {
 				...node,
 				id: createRandomId(),
@@ -92,21 +93,27 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 					x: node.position!.x + delta.x,
 					y: node.position!.y + delta.y,
 				},
-			};
-			//If the node is a step, change the number to avoid duplicates with existing steps in the grafcet
+			} as GrafcetNodeType;
 			if (newNode.type === "step") {
-				newNode.data.number = nextStepNumber++;
+				//A pasted entry or exit step is an ordinary one
+				delete newNode.data.macroRole;
+				delete newNode.deletable;
+			}
+			if (newNode.type === "macro-step") {
+				const expansionId = this.resolvePastedExpansion(
+					newNode.data.expansionId,
+					relinkedExpansionIds,
+				);
+				if (!expansionId) return [];
+				newNode.data.expansionId = expansionId;
 			}
 			nodesIdsMap[node.id] = newNode.id;
-			return newNode;
+			return [newNode];
 		});
+		this.renumberPastedSteps(newNodes);
 		//An edge can not be pasted if its source or target node is not pasted, so we filter the edges to paste
 		const newEdges = structuredClone(copiedElements.edges)
-			.filter(
-				(edge) =>
-					copiedElements!.nodes.find((node) => node.id === edge.source) &&
-					copiedElements!.nodes.find((node) => node.id === edge.target),
-			)
+			.filter((edge) => nodesIdsMap[edge.source] && nodesIdsMap[edge.target])
 			.map((edge) => {
 				const newSource = nodesIdsMap[edge.source];
 				const newTarget = nodesIdsMap[edge.target];
@@ -136,6 +143,47 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 			addedNodes: newNodes,
 			addedEdges: newEdges,
 		};
+	}
+
+	/** Run once every pasted expansion exists, so that its step numbers are seen as taken. */
+	private renumberPastedSteps(pastedNodes: GrafcetNodeType[]): void {
+		const { grafcet, macroExpansions } = this.getStoreState();
+		const programs = macroExpansions.getPrograms();
+		let number: number | undefined;
+		for (const node of pastedNodes) {
+			if (node.type !== "step") continue;
+			number = StepHelper.getNextAvailableNumber(grafcet, programs, number);
+			node.data.number = number;
+		}
+	}
+
+	/**
+	 * A macro-step is drawn once: the pasted one takes back its expansion when it can be linked
+	 * to it, and otherwise is a new macro with a copy of that expansion.
+	 *
+	 * @returns The expansion of the pasted macro-step, null when none can be created.
+	 */
+	private resolvePastedExpansion(
+		copiedExpansionId: string,
+		relinkedExpansionIds: Set<string>,
+	): string | null {
+		const { grafcet, macroExpansions } = this.getStoreState();
+		const programs = macroExpansions.getPrograms();
+		const expansion = MacroStepHelper.getExpansion(
+			{ expansionId: copiedExpansionId },
+			programs,
+		);
+		if (
+			expansion &&
+			!relinkedExpansionIds.has(expansion.id) &&
+			MacroStepHelper.getLinkRefusal(expansion, grafcet, programs) === null
+		) {
+			relinkedExpansionIds.add(expansion.id);
+			return expansion.id;
+		}
+		return (
+			macroExpansions.duplicate(copiedExpansionId) ?? macroExpansions.create()
+		);
 	}
 
 	/**

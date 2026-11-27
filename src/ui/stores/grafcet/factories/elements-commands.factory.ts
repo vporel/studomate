@@ -1,3 +1,4 @@
+import type Program from "@/schemas/program/program.schema";
 import { deepObjectsComparison } from "@/lib/object";
 import GrafcetElementAnalyserFactory from "@/project-analyser/analysers/grafcet/element-analyser.factory";
 import Connection from "@/schemas/grafcet//connection.schema";
@@ -7,9 +8,10 @@ import ElementsAddCommand from "@/schemas/grafcet/commands/elements-add.command"
 import ElementsRemoveCommand from "@/schemas/grafcet/commands/elements-remove.command";
 import ElementsUpdateCommand from "@/schemas/grafcet/commands/elements-update.command";
 import { Dialect } from "@/expression-language/dialect.enum";
-import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import Grafcet, {
+	GRAFCET_ELEMENT_CLASSES,
+} from "@/schemas/grafcet/grafcet.schema";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
-import { GRAFCET_ELEMENT_CLASSES } from "@/ui/utils/grafcet/grafcet-element-classes";
 import type { GrafcetNodeType } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
 import {
 	NodeChange,
@@ -17,9 +19,8 @@ import {
 	NodePositionChange,
 } from "@xyflow/react";
 
-/** Champs de donnée dont la modification (menu contextuel) est structurelle et ne doit pas être
- * bloquée par le garde-fou d'analyse : le type et le mode d'exécution d'une action, le caractère
- * initial d'une étape. */
+/** Data fields whose change (from the context menu) is structural and must not be blocked by
+ * the analysis guard: the type and execution mode of an action, the initial flag of a step. */
 const STRUCTURAL_DATA_FIELDS = ["type", "executionMode", "initial"];
 
 export default class ElementsCommandsFactory {
@@ -27,6 +28,7 @@ export default class ElementsCommandsFactory {
 		newNodes: GrafcetNodeType[],
 		grafcet: Grafcet,
 		existingNodes: GrafcetNodeType[],
+		programs: Record<string, Program>,
 	): {
 		commands: AbstractGrafcetCommand<any>[];
 		nodesToAdd: GrafcetNodeType[];
@@ -38,8 +40,12 @@ export default class ElementsCommandsFactory {
 				if (node.type === "step") {
 					//If no number is provided for the step, we will assign it the next available number
 					if (!StepHelper.hasNumber(node.data)) {
-						nextStepNumber ??= StepHelper.getNextAvailableNumber(grafcet);
-						node.data.number = nextStepNumber++;
+						nextStepNumber = StepHelper.getNextAvailableNumber(
+							grafcet,
+							programs,
+							nextStepNumber,
+						);
+						node.data.number = nextStepNumber;
 					}
 				}
 				return node;

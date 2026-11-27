@@ -107,6 +107,7 @@ describe("StepReferralTargetHelper", () => {
 				StepReferralTargetHelper.getStepReferralSource(
 					"nope",
 					new GrafcetBuilder().build(),
+					{},
 				),
 			).toBeNull();
 		});
@@ -121,7 +122,7 @@ describe("StepReferralTargetHelper", () => {
 				.addStepReferralSource(source)
 				.build();
 			expect(
-				StepReferralTargetHelper.getStepReferralSource("r", grafcet),
+				StepReferralTargetHelper.getStepReferralSource("r", grafcet, {}),
 			).toBeNull();
 		});
 
@@ -131,7 +132,7 @@ describe("StepReferralTargetHelper", () => {
 				.addStepReferralSource(source)
 				.build();
 			expect(
-				StepReferralTargetHelper.getStepReferralSource("r", grafcet),
+				StepReferralTargetHelper.getStepReferralSource("r", grafcet, {}),
 			).toBeNull();
 		});
 
@@ -142,9 +143,9 @@ describe("StepReferralTargetHelper", () => {
 				.addStepReferralSource(source)
 				.addConnection(toNode("c", "step", "s9"))
 				.build();
-			expect(StepReferralTargetHelper.getStepReferralSource("r", grafcet)).toBe(
-				source,
-			);
+			expect(
+				StepReferralTargetHelper.getStepReferralSource("r", grafcet, {}),
+			).toBe(source);
 		});
 
 		it("returns null when no source aims at the successor step", () => {
@@ -159,7 +160,7 @@ describe("StepReferralTargetHelper", () => {
 				.addConnection(toNode("c", "step", "s9"))
 				.build();
 			expect(
-				StepReferralTargetHelper.getStepReferralSource("r", grafcet),
+				StepReferralTargetHelper.getStepReferralSource("r", grafcet, {}),
 			).toBeNull();
 		});
 	});

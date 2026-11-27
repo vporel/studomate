@@ -10,6 +10,7 @@ export type TransitionHandle =
 
 export const TRANSITION_HANDLE_TARGET_PREDECESSOR_TYPES = [
 	"step",
+	"macro-step",
 	"junction-and-end",
 	"junction-or-start",
 ] as const satisfies readonly ElementType[];
@@ -19,6 +20,7 @@ export type TransitionHandleTargetPredecessorType =
 
 export const TRANSITION_HANDLE_SOURCE_SUCCESSOR_TYPES = [
 	"step",
+	"macro-step",
 	"step-referral-source",
 	"junction-and-start",
 	"junction-or-end",

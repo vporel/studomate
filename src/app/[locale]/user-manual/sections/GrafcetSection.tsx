@@ -160,6 +160,29 @@ export default function GrafcetSection({ selected }: { selected: string }) {
 				</article>
 			)}
 
+			{show("grafcet-macro-steps") && (
+				<article id="grafcet-macro-steps">
+					<Typography variant="h3" component={ManualH3} mb={2}>
+						{t("macroStepsTitle")}
+					</Typography>
+					<Typography mb={2}>{t("macroStepsIntro")}</Typography>
+					<Typography variant="h5" component={ManualH4} mb={1}>
+						{t("macroStepsCreateTitle")}
+					</Typography>
+					<ManualList items={t.raw("macroStepsCreateItems") as string[]} />
+					<Typography variant="h5" component={ManualH4} mb={1}>
+						{t("macroStepsVariablesTitle")}
+					</Typography>
+					<ManualList items={t.raw("macroStepsVariablesItems") as string[]} />
+					<Typography variant="h5" component={ManualH4} mb={1}>
+						{t("macroStepsBehaviourTitle")}
+					</Typography>
+					<ManualList items={t.raw("macroStepsBehaviourItems") as string[]} />
+					<Typography mb={2}>{t("macroStepsOrphanBody")}</Typography>
+					<Divider sx={{ my: 2 }} />
+				</article>
+			)}
+
 			{show("grafcet-comments") && (
 				<article id="grafcet-comments">
 					<Typography variant="h3" component={ManualH3} mb={2}>

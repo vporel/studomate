@@ -54,13 +54,19 @@ describe("checkReferredStepExists", () => {
 		.build();
 
 	it("ne signale rien quand l'étape existe", () => {
-		expect(checkReferredStepExists(3, grafcet, source)).toEqual([]);
+		expect(checkReferredStepExists("step", 3, grafcet, {}, source)).toEqual([]);
 	});
 
 	it.each(["", null, undefined] as const)(
 		"signale l'étape introuvable quand le numéro est vide (%p)",
 		(value) => {
-			const issues = checkReferredStepExists(value, grafcet, source);
+			const issues = checkReferredStepExists(
+				"step",
+				value,
+				grafcet,
+				{},
+				source,
+			);
 
 			expect(issues).toHaveLength(1);
 			expect(issues[0]!.code).toBe("STEP_REFERRAL_REFERENCED_STEP_NOT_FOUND");
@@ -68,10 +74,10 @@ describe("checkReferredStepExists", () => {
 	);
 
 	it("signale l'étape introuvable avec son numéro", () => {
-		const issues = checkReferredStepExists(9, grafcet, source);
+		const issues = checkReferredStepExists("step", 9, grafcet, {}, source);
 
 		expect(issues).toHaveLength(1);
 		expect(issues[0]!.code).toBe("STEP_REFERRAL_REFERENCED_STEP_NOT_FOUND");
-		expect(issues[0]!.params).toEqual({ stepNumber: 9 });
+		expect(issues[0]!.params).toEqual({ stepNumber: "9" });
 	});
 });

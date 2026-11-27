@@ -1,6 +1,6 @@
 "use client";
 
-import { RefObject } from "react";
+import { CSSProperties, RefObject } from "react";
 
 type StepNumberInputProps = {
 	inputRef: RefObject<HTMLInputElement | null>;
@@ -9,11 +9,14 @@ type StepNumberInputProps = {
 	editing: boolean;
 	onChange: (value: string) => void;
 	onCommit: () => void;
+	allowedCharacters?: RegExp;
+	/** Completes or overrides the base style of the field. */
+	style?: CSSProperties;
 };
 
-/** Champ texte restreint aux chiffres par `keydown` (`type="number"` pose problème à l'export
- * image des nœuds). La sauvegarde n'a lieu qu'au `blur`, pour éviter les sauvegardes multiples
- * quand on appuie sur Entrée. */
+/** Text field restricted to digits (by default) through `keydown` (`type="number"` causes
+ * issues when exporting the nodes to image). The value is only saved on `blur`, to avoid
+ * saving several times when Enter is pressed. */
 const StepNumberInput = ({
 	inputRef,
 	className,
@@ -21,6 +24,8 @@ const StepNumberInput = ({
 	editing,
 	onChange,
 	onCommit,
+	allowedCharacters = /^\d$/,
+	style,
 }: StepNumberInputProps) => (
 	<input
 		ref={inputRef}
@@ -31,7 +36,7 @@ const StepNumberInput = ({
 		onKeyDown={(e) => {
 			if (e.key === "Enter" || e.key === "Escape") {
 				inputRef.current?.blur();
-			} else if (e.key.length == 1 && !/^\d$/.test(e.key)) {
+			} else if (e.key.length == 1 && !allowedCharacters.test(e.key)) {
 				e.preventDefault();
 			}
 		}}
@@ -44,6 +49,7 @@ const StepNumberInput = ({
 			border: "none",
 			outline: "none",
 			pointerEvents: !editing ? "none" : "all",
+			...style,
 		}}
 	/>
 );

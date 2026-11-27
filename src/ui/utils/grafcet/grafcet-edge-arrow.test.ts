@@ -1,4 +1,17 @@
-import getEdgeArrowPolygon from "./grafcet-edge-arrow";
+import getEdgeArrowPolygon, { canCarryEdgeArrow } from "./grafcet-edge-arrow";
+
+describe("canCarryEdgeArrow", () => {
+	it("accepts a link from a transition to a step or a macro-step", () => {
+		expect(canCarryEdgeArrow("transition", "step")).toBe(true);
+		expect(canCarryEdgeArrow("transition", "macro-step")).toBe(true);
+	});
+
+	it("rejects any other link", () => {
+		expect(canCarryEdgeArrow("step", "transition")).toBe(false);
+		expect(canCarryEdgeArrow("transition", "junction-or-end")).toBe(false);
+		expect(canCarryEdgeArrow("junction-or-end", "step")).toBe(false);
+	});
+});
 
 describe("getEdgeArrowPolygon", () => {
 	it("returns null for a link going down", () => {

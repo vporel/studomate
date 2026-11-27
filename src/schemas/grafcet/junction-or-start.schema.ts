@@ -6,6 +6,7 @@ import Junction, {
 
 export const JUNCTION_OR_START_HANDLE_PIVOT_TYPES = [
 	"step",
+	"macro-step",
 ] as const satisfies readonly ElementType[];
 
 export const JUNCTION_OR_START_HANDLES_TO_TYPES: Record<

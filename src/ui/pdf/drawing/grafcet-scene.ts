@@ -6,12 +6,21 @@ import Action, {
 import Element from "@/schemas/grafcet/element.schema";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { JunctionData } from "@/schemas/grafcet/junction.schema";
+import MacroStep from "@/schemas/grafcet/macro-step.schema";
+import { StepData } from "@/schemas/grafcet/step.schema";
+import { StepReferralSourceData } from "@/schemas/grafcet/step-referral-source.schema";
+import { StepReferralTargetData } from "@/schemas/grafcet/step-referral-target.schema";
+import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import StepReferralHelper from "@/schemas/grafcet/helpers/step-referral.helper";
+import { GrafcetRenderContext } from "./grafcet-render-context";
 import {
 	GRAFCET_PAGE_DIMENSIONS,
 	getHandleConnectionLinePoints,
 } from "@/ui/utils/grafcet/grafcet-utils";
 import { DrawOp, Scene } from "@/ui/lib/drawing/draw-op";
-import getEdgeArrowPolygon from "@/ui/utils/grafcet/grafcet-edge-arrow";
+import getEdgeArrowPolygon, {
+	canCarryEdgeArrow,
+} from "@/ui/utils/grafcet/grafcet-edge-arrow";
 import grafcetHandlePosition from "./grafcet-handle-position";
 import { framePage } from "@/ui/lib/drawing/scene-geometry";
 import { estimateTextWidth, wrapText } from "@/ui/lib/drawing/text-layout";
@@ -125,8 +134,51 @@ function connectionVertices(
 	);
 }
 
+/** Inset, in px, of the two horizontal lines of a macro-step. */
+const MACRO_STEP_LINE_OFFSET = 7;
+
+function macroStepOps(
+	macroStep: MacroStep,
+	{ macroNumber }: GrafcetRenderContext,
+): DrawOp[] {
+	const { x, y } = macroStep.position;
+	const { width: w, height: h } = macroStep.size;
+	const line = (lineY: number): DrawOp => ({
+		op: "line",
+		x1: x,
+		y1: lineY,
+		x2: x + w,
+		y2: lineY,
+		strokeWidth: 1,
+	});
+	return [
+		{
+			op: "rect",
+			x,
+			y,
+			w,
+			h,
+			rx: 5,
+			fill: "#ffffff",
+			strokeWidth: NODE_STROKE,
+		},
+		line(y + MACRO_STEP_LINE_OFFSET),
+		line(y + h - MACRO_STEP_LINE_OFFSET),
+		{
+			op: "text",
+			x: x + w / 2,
+			y: y + h / 2,
+			text: `M${macroNumber?.(macroStep.data.expansionId) ?? ""}`,
+			fontSize: 14,
+			align: "center",
+			baseline: "middle",
+		},
+	];
+}
+
 function stepOps(
-	step: Element<{ number: number | ""; initial?: boolean }>,
+	step: Element<StepData>,
+	expansionNumber: number | "",
 ): DrawOp[] {
 	const { x, y } = step.position;
 	const { width: w, height: h } = step.size;
@@ -157,7 +209,7 @@ function stepOps(
 		op: "text",
 		x: x + w / 2,
 		y: y + h / 2,
-		text: String(step.data.number),
+		text: StepHelper.getLabel(step.data, expansionNumber),
 		fontSize: 16,
 		align: "center",
 		baseline: "middle",
@@ -296,10 +348,7 @@ function commentOps(comment: Element<{ text: string }>): DrawOp[] {
 }
 
 function referralOps(
-	element: Element<{
-		targetStepNumber?: number | "";
-		sourceStepNumber?: number | "";
-	}>,
+	element: Element<Partial<StepReferralSourceData & StepReferralTargetData>>,
 	direction: "source" | "target",
 ): DrawOp[] {
 	const { x, y } = element.position;
@@ -318,10 +367,16 @@ function referralOps(
 		],
 		strokeWidth: 1.5,
 	};
-	const number =
+	const label =
 		direction === "source"
-			? element.data.targetStepNumber
-			: element.data.sourceStepNumber;
+			? StepReferralHelper.formatLabel(
+					element.data.targetKind ?? "step",
+					element.data.targetStepNumber,
+				)
+			: StepReferralHelper.formatLabel(
+					element.data.sourceKind ?? "step",
+					element.data.sourceStepNumber,
+				);
 	if (direction === "source") {
 		return [
 			{ op: "line", x1: cx, y1: y, x2: cx, y2: chevronY, strokeWidth: 1.5 },
@@ -330,7 +385,7 @@ function referralOps(
 				op: "text",
 				x: cx,
 				y: y + h - 2,
-				text: String(number ?? ""),
+				text: label,
 				fontSize: 14,
 				align: "center",
 				baseline: "alphabetic",
@@ -342,7 +397,7 @@ function referralOps(
 			op: "text",
 			x: cx,
 			y: y + 10,
-			text: String(number ?? ""),
+			text: label,
 			fontSize: 14,
 			align: "center",
 			baseline: "middle",
@@ -406,11 +461,20 @@ function junctionOps(
 	return ops;
 }
 
-/** Drawing of a single element, at its position in the grafcet. */
-export function elementOps(element: Element<unknown>): DrawOp[] {
+/**
+ * Drawing of a single element, at its position in the grafcet. `expansionNumber` labels the entry
+ * and exit steps of a macro expansion.
+ */
+export function elementOps(
+	element: Element<unknown>,
+	context: GrafcetRenderContext = {},
+	expansionNumber: number | "" = "",
+): DrawOp[] {
 	switch (element.type) {
 		case "step":
-			return stepOps(element as never);
+			return stepOps(element as never, expansionNumber);
+		case "macro-step":
+			return macroStepOps(element as MacroStep, context);
 		case "transition":
 			return transitionOps(element as never);
 		case "action":
@@ -434,7 +498,10 @@ export function elementOps(element: Element<unknown>): DrawOp[] {
 }
 
 /** Scène de dessin d'un grafcet, recadrée sur son contenu (voir `frameScene`). */
-export default function grafcetToScene(grafcet: Grafcet): Scene {
+export default function grafcetToScene(
+	grafcet: Grafcet,
+	context: GrafcetRenderContext = {},
+): Scene {
 	const ops: DrawOp[] = [];
 
 	for (const connection of grafcet.connections) {
@@ -445,7 +512,12 @@ export default function grafcetToScene(grafcet: Grafcet): Scene {
 				points: vertices.map(([x, y]) => [x, y]),
 				strokeWidth: CONNECTION_STROKE,
 			});
-			const arrow = getEdgeArrowPolygon(vertices);
+			const arrow = canCarryEdgeArrow(
+				connection.source.type,
+				connection.target.type,
+			)
+				? getEdgeArrowPolygon(vertices)
+				: null;
 			if (arrow)
 				ops.push({
 					op: "path",
@@ -458,7 +530,7 @@ export default function grafcetToScene(grafcet: Grafcet): Scene {
 	}
 
 	for (const element of grafcet.getAllElements()) {
-		ops.push(...elementOps(element));
+		ops.push(...elementOps(element, context, grafcet.macroNumber));
 	}
 
 	return framePage(

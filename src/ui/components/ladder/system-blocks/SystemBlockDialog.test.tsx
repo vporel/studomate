@@ -10,7 +10,7 @@ import { ThemeProvider as AppThemeProvider } from "@/ui/theme/ThemeContext";
 import {
 	PendingSystemBlockCreation,
 	PendingSystemBlockEdit,
-} from "@/ui/utils/ladder/ladder-system-block-drag";
+} from "@/ui/utils/ladder/pending-system-block";
 import { CounterBlockParams } from "@/schemas/ladder/block.schema";
 import { CounterType } from "@/schemas/ladder/function-blocks/counter.schema";
 import SystemBlockDialog from "./SystemBlockDialog";

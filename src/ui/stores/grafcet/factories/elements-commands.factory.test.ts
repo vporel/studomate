@@ -128,6 +128,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				],
 				grafcet,
 				NodesFactory.getInitialNodes(grafcet) as GrafcetNodeType[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => n.id)).toEqual(["step-2"]);
@@ -194,6 +195,24 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 			} as unknown as GrafcetNodeType;
 		}
 
+		it("numbers several steps around the numbers of other grafcets", () => {
+			const other = new GrafcetBuilder()
+				.id("other")
+				.addStep(new StepBuilder().id("other-step").number(3).build())
+				.build();
+
+			const { nodesToAdd } = ElementsCommandsFactory.onNodesAdd(
+				[stepNode("a", ""), stepNode("b", "")],
+				grafcetWithStep(1),
+				[],
+				{ other },
+			);
+
+			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
+				2, 4,
+			]);
+		});
+
 		it.each([
 			["undefined", undefined],
 			["une chaîne vide", ""],
@@ -207,6 +226,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 					[stepNode("step-2", number)],
 					grafcet,
 					[],
+					{},
 				);
 
 				expect((nodesToAdd[0].data as StepData).number).toBe(4);
@@ -222,6 +242,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -234,6 +255,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				[stepNode("a", 9), stepNode("b", undefined), stepNode("c", "")],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -250,6 +272,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				],
 				new GrafcetBuilder().build(),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -262,6 +285,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				[stepNode("step-2", 0)],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect((nodesToAdd[0].data as StepData).number).toBe(0);

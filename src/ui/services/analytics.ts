@@ -1,8 +1,8 @@
 /**
- * Mesure d'audience via Umami. Le script n'est chargé que si
- * `NEXT_PUBLIC_UMAMI_SRC` et `NEXT_PUBLIC_UMAMI_WEBSITE_ID` sont définis et que
- * l'application tourne en `prod` (voir `AnalyticsScript`) ; tant qu'il n'est pas
- * chargé, `trackEvent` met les événements en attente.
+ * Audience measurement through Umami. The tracker is only enabled in `prod` with
+ * `NEXT_PUBLIC_UMAMI_SRC` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` set, and loaded on the first
+ * visitor gesture (see `AnalyticsScript`). Until it is loaded, `trackEvent` keeps the events
+ * pending.
  */
 
 import { isProdEnv } from "@/app-env";

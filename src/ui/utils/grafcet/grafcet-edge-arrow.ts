@@ -1,7 +1,20 @@
+import { ElementType } from "@/schemas/grafcet/element.schema";
+
 type Point = [number, number];
 
 const ARROW_LENGTH = 10;
 const ARROW_HALF_WIDTH = 4;
+
+/** Only a link going from a transition to a step or a macro-step can carry a direction arrow. */
+export function canCarryEdgeArrow(
+	sourceType: ElementType,
+	targetType: ElementType,
+): boolean {
+	return (
+		sourceType === "transition" &&
+		(targetType === "step" || targetType === "macro-step")
+	);
+}
 
 /**
  * Triangle marking the direction of a link that runs upward, or null for a link that does not.

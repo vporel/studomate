@@ -10,8 +10,21 @@ import {
 	findCellCrossings,
 	initialConnectionPoints,
 } from "./ladder-connection-path";
-import { resolveDropTarget } from "./ladder-drop-target";
 import { PositionedLeaf } from "./ladder-flow-builder";
+
+/** The closest leaf on the left of the cell, on its row, adjacent or not. */
+function findClosestLeftLeaf(
+	leaves: PositionedLeaf[],
+	row: number,
+	col: number,
+): PositionedLeaf | undefined {
+	let closest: PositionedLeaf | undefined;
+	for (const leaf of leaves) {
+		if (leaf.row !== row || leaf.col >= col) continue;
+		if (!closest || leaf.col > closest.col) closest = leaf;
+	}
+	return closest;
+}
 
 export function computeAutoConnectionsForElements(
 	section: Section,
@@ -122,9 +135,9 @@ export function computeAutoConnectionsForElements(
 			} else {
 				if (!isPaste) {
 					// Drop : le noeud le plus proche à gauche, même s'il n'est pas strictement adjacent
-					const target = resolveDropTarget(leafPositions, dropRow, dropCol);
-					if (target.sourceId) {
-						leftSource = getElement(target.sourceId) || null;
+					const leaf = findClosestLeftLeaf(leafPositions, dropRow, dropCol);
+					if (leaf) {
+						leftSource = getElement(leaf.id) || null;
 					}
 				} else {
 					// Paste : UNIQUEMENT le voisin strictement adjacent à gauche

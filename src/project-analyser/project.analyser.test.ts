@@ -56,6 +56,7 @@ describe("ProjectAnalyser", () => {
 				type: "unknown",
 				isEmpty: () => false,
 				isSkippedWhenEmpty: () => false,
+				isExecutedAmong: () => true,
 			} as any;
 
 			const result = ProjectAnalyser.analyse(project);

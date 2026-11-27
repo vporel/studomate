@@ -14,6 +14,8 @@ const STORAGE_KEY = "studomate_preferred_save_location";
 const LOCALE_STORAGE_KEY = "studomate_locale";
 const DEFAULT_DIALECT_KEY = "studomate_default_dialect";
 const AUTO_OPEN_HMI_SIMULATION_KEY = "studomate_auto_open_hmi_simulation";
+const SIMULATION_VIEW_AUTO_OPEN_HINT_SEEN_KEY =
+	"studomate_simulation_view_auto_open_hint_seen";
 const PRODUCT_TOUR_SEEN_KEY = "studomate_product_tour_seen";
 const PROJECT_EVER_SAVED_KEY = "studomate_project_ever_saved";
 const ANALYSER_DISABLED_NOTICE_HIDDEN_KEY =
@@ -77,6 +79,15 @@ export function getAutoOpenHmiSimulationOnStart(): boolean {
 
 export function setAutoOpenHmiSimulationOnStart(value: boolean): void {
 	writeString(AUTO_OPEN_HMI_SIMULATION_KEY, String(value));
+}
+
+/** Whether the user was already told that the simulation view opens on its own. */
+export function getSimulationViewAutoOpenHintSeen(): boolean {
+	return readString(SIMULATION_VIEW_AUTO_OPEN_HINT_SEEN_KEY) === "true";
+}
+
+export function setSimulationViewAutoOpenHintSeen(): void {
+	writeString(SIMULATION_VIEW_AUTO_OPEN_HINT_SEEN_KEY, "true");
 }
 
 /** Whether the guided tour was already shown in this browser. */

@@ -76,6 +76,7 @@ function mockStores(
 	(useGrafcetStore as unknown as jest.Mock).mockImplementation(
 		selectorImplementation({
 			grafcet,
+			macroExpansions: { getPrograms: () => ({}) },
 			nodes: [],
 			edges: [],
 			zoom,

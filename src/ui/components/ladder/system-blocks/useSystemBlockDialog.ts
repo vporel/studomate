@@ -4,7 +4,7 @@ import LadderCommandsStackManager from "@/ui/stores/ladder/managers/commands-sta
 import {
 	PendingSystemBlockCreation,
 	PendingSystemBlockEdit,
-} from "@/ui/utils/ladder/ladder-system-block-drag";
+} from "@/ui/utils/ladder/pending-system-block";
 
 export type SystemBlockDialogState = {
 	pendingCreation: PendingSystemBlockCreation | null;

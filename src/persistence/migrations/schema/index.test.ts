@@ -13,7 +13,13 @@ describe("migrateProject", () => {
 
 		expect(from).toBe(UNVERSIONED);
 		expect(project.schemaVersion).toBe(PROJECT_SCHEMA_VERSION);
-		expect(project.programs.g1).toEqual({ id: "g1", type: "grafcet" });
+		expect(project.programs.g1).toEqual({
+			id: "g1",
+			type: "grafcet",
+			role: "standard",
+			macroNumber: "",
+			macroSteps: {},
+		});
 		expect(project.grafcets).toBeUndefined();
 		expect(project.hmiPages).toEqual({});
 	});

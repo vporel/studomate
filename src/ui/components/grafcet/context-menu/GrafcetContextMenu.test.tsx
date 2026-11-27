@@ -42,6 +42,7 @@ function setup({
 			workflowManager: {},
 			copyCutPasteManager: { pasteElements: jest.fn() },
 			grafcet,
+			macroExpansions: { getPrograms: () => ({}) },
 		}),
 	);
 	(useProjectStore as unknown as jest.Mock).mockImplementation(

@@ -1,6 +1,8 @@
+import type Program from "@/schemas/program/program.schema";
 import Connection from "../connection.schema";
 import Grafcet from "../grafcet.schema";
 import { JUNCTION_HANDLE_PIVOT } from "../junction.schema";
+import type MacroStep from "../macro-step.schema";
 import StepReferralSource from "../step-referral-source.schema";
 import Step from "../step.schema";
 import {
@@ -20,19 +22,20 @@ export default class TransitionHelper {
 	 * i.e. the steps that have a connection to the transition
 	 * It can be through an and junction end
 	 */
-	static getPredecessorSteps(transitionId: string, grafcet: Grafcet): Step[] {
+	static getPredecessorSteps(
+		transitionId: string,
+		grafcet: Grafcet,
+	): (Step | MacroStep)[] {
 		const connectionsToTransition = grafcet.getConnectionsByElementIdAndHandle(
 			transitionId,
 			TRANSITION_HANDLE_TARGET_PREDECESSOR,
 		);
-		const predecessorSteps: Step[] = [];
+		const predecessorSteps: (Step | MacroStep)[] = [];
 		for (const connection of connectionsToTransition) {
 			switch (connection.source.type as TransitionHandleTargetPredecessorType) {
-				case "step": {
-					const step = grafcet.getElementByIdAndType<Step>(
-						connection.source.id,
-						"step",
-					);
+				case "step":
+				case "macro-step": {
+					const step = grafcet.getStepOrMacroStep(connection.source.id);
 					if (step) predecessorSteps.push(step);
 					break;
 				}
@@ -64,20 +67,22 @@ export default class TransitionHelper {
 	 * Handles direct step connections and AND divergence (junction-and-start → multiple steps).
 	 * For step-referral-source, resolves the referenced step by its target number within this grafcet.
 	 */
-	static getSuccessorSteps(transitionId: string, grafcet: Grafcet): Step[] {
+	static getSuccessorSteps(
+		transitionId: string,
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): (Step | MacroStep)[] {
 		const connectionsFromTransition =
 			grafcet.getConnectionsByElementIdAndHandle(
 				transitionId,
 				TRANSITION_HANDLE_SOURCE_SUCCESSOR,
 			);
-		const successorSteps: Step[] = [];
+		const successorSteps: (Step | MacroStep)[] = [];
 		for (const connection of connectionsFromTransition) {
 			switch (connection.target.type as TransitionHandleSourceSuccessorType) {
-				case "step": {
-					const step = grafcet.getElementByIdAndType<Step>(
-						connection.target.id,
-						"step",
-					);
+				case "step":
+				case "macro-step": {
+					const step = grafcet.getStepOrMacroStep(connection.target.id);
 					if (step) successorSteps.push(step);
 					break;
 				}
@@ -93,6 +98,7 @@ export default class TransitionHelper {
 					const step = StepReferralSourceHelper.getReferredStep(
 						connection.target.id,
 						grafcet,
+						programs,
 					);
 					if (step) successorSteps.push(step);
 					break;
@@ -105,17 +111,13 @@ export default class TransitionHelper {
 					for (const pivotConn of pivotConns) {
 						if (pivotConn.source.id !== connection.target.id) continue;
 						const step =
-							pivotConn.target.type === "step"
-								? grafcet.getElementByIdAndType<Step>(
+							pivotConn.target.type === "step-referral-source"
+								? StepReferralSourceHelper.getReferredStep(
 										pivotConn.target.id,
-										"step",
+										grafcet,
+										programs,
 									)
-								: pivotConn.target.type === "step-referral-source"
-									? StepReferralSourceHelper.getReferredStep(
-											pivotConn.target.id,
-											grafcet,
-										)
-									: undefined;
+								: grafcet.getStepOrMacroStep(pivotConn.target.id);
 						if (step) successorSteps.push(step);
 					}
 					break;

@@ -51,6 +51,16 @@ export const GrafcetContextProvider = ({
 			//Lu à la demande : le dialecte peut changer pendant la vie de la page
 			() => projectStore?.getState().project?.dialect ?? Dialect.FR,
 			projectStore?.getState().clipboard,
+			{
+				create: () => grafcetsManager.createMacroExpansion(),
+				duplicate: (expansionId) =>
+					grafcetsManager.duplicateMacroExpansion(expansionId),
+				setMacroNumber: (expansionId, macroNumber) =>
+					grafcetsManager.setMacroNumber(expansionId, macroNumber),
+				followStepNumberChanges: (changes, originGrafcetId) =>
+					grafcetsManager.followStepNumberChanges(changes, originGrafcetId),
+				getPrograms: () => projectStore?.getState().project?.programs ?? {},
+			},
 		);
 	}
 	const contextMenuEvents = useMemo(() => mitt<GrafcetContextMenuEvents>(), []);

@@ -40,6 +40,8 @@
 		"grafcet-action-boolean": "{programName} · step {stepNumber} · action",
 		"grafcet-action-assign": "{programName} · step {stepNumber} · action",
 		"grafcet-step": "{programName} · step {stepNumber} · step activity",
+		"grafcet-macro-entry": "{programName} · transition upstream of M{macroNumber}",
+		"grafcet-macro-exit": "{programName} · transition downstream of M{macroNumber}",
 		"hmi-widget-binding": "{programName} · {widgetTypeLabel} \"{widgetName}\"",
 		"hmi-widget-animation": "{programName} · {widgetTypeLabel} \"{widgetName}\" · animation",
 		"scene3d-point": "{programName} · point \"{pointLabel}\""

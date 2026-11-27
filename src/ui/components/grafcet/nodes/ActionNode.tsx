@@ -1,5 +1,5 @@
 "use client";
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepActivityVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
 import Action, {
 	ACTION_HANDLE_SOURCE_NEXT,
 	ACTION_HANDLE_TARGET_PREDECESSOR,
@@ -56,8 +56,9 @@ const ActionNode: FC<ActionNodeProps> = ({
 	const stepVariableId = useMemo(() => {
 		if (!grafcet) return null;
 		const step = ActionHelper.getStep(id, grafcet);
-		if (!step || !StepHelper.hasNumber(step.data)) return null;
-		return getStepVariableId(grafcetId, step.data.number);
+		if (!step || StepHelper.getVariableMnemonic(step, grafcet) === null)
+			return null;
+		return getStepActivityVariableId(grafcetId, step.data);
 	}, [id, grafcet, grafcetId]);
 
 	const activeInSimulation = useProjectStore(

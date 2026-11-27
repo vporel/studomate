@@ -1,7 +1,7 @@
 "use client";
 
 import { SYSTEM_BLOCK_CATALOG } from "@/ui/components/ladder/system-blocks/system-block-catalog";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 import { Fragment } from "react";
 import { useT } from "@/ui/i18n/useT";
 import CustomTreeItem, { CustomTreeItemStyles } from "../mui/CustomTreeItem";

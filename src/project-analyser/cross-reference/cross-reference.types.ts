@@ -18,6 +18,8 @@ export type ReferenceLocationKind =
 	| "grafcet-action-boolean"
 	| "grafcet-action-assign"
 	| "grafcet-step"
+	| "grafcet-macro-entry"
+	| "grafcet-macro-exit"
 	| "hmi-widget-binding"
 	| "hmi-widget-animation"
 	| "scene3d-point";

@@ -8,7 +8,7 @@ import {
 	TimerBlockParams,
 } from "@/schemas/ladder/block.schema";
 import { CoilType, ContactType } from "@/schemas/ladder/element.schema";
-import { PendingSystemBlockEdit } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { PendingSystemBlockEdit } from "@/ui/utils/ladder/pending-system-block";
 import {
 	LadderStoreGetFunction,
 	LadderStoreSetFunction,

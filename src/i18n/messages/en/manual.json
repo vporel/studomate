@@ -14,6 +14,7 @@
 		"grafcet-actions": "Actions",
 		"grafcet-junctions": "Junctions",
 		"grafcet-referrals": "Referrals",
+		"grafcet-macro-steps": "Macro-steps",
 		"grafcet-comments": "Comments",
 		"grafcet-connections": "Links",
 		"ladder": "Ladder",
@@ -62,7 +63,7 @@
 			"3D simulation scenes: a virtual plant (lift, crossroads, carton sorting, drilling) driven by the program",
 			"Project export as JSON or PDF"
 		],
-		"p3": "The interface is available in French and English (File → Preferences, which also sets the default storage location for projects) and is designed for use in an educational or professional context.",
+		"p3": "The interface is available in French, English and Spanish (File → Preferences, which also sets the default storage location for projects) and is designed for use in an educational or professional context.",
 		"landmarksTitle": "Reference points",
 		"landmarksIntro": "This manual documents the tool, not the methods (GRAFCET, ladder logic) themselves. A few useful pointers if the terms below aren't already familiar:",
 		"landmarks": [
@@ -138,9 +139,10 @@
 			"Connection: once loaded, the application works without a network (editing, simulation, 3D scene, Arduino link, this manual) and can be installed from the browser. The first visit on a device needs a connection, as do cloud projects, share links, accounts and the other pages of the site. In a lab room whose profile is wiped at logout, open the application at the start of the session while the network is available."
 		],
 		"preferencesTitle": "Preferences",
-		"preferencesBody": "File → Preferences opens the application settings page, which has three settings:",
+		"preferencesBody": "File → Preferences opens the application settings page:",
 		"preferencesItems": [
-			"Interface language: French or English. The language selector in the header of the public pages (home, manual) is separate and does not affect the application;",
+			"Interface language: French, English or Spanish. The language selector in the header of the public pages (home, manual) is separate and does not affect the application;",
+			"Default expression language: FR (ET, OU, NON...) or EN (AND, OR, NOT...), applied to new blank projects. The language of an existing project is changed in its properties;",
 			"Default storage location: local or cloud, used for the first save of a new project;",
 			"Automatically open the simulation view: when simulation starts, switches to the \"HMI simulation\" tab if the project has an HMI page, otherwise to the 3D scene if the project has one."
 		]
@@ -464,7 +466,31 @@
 			"Target referral: the referral's end point, points to the source step."
 		],
 		"referralsFigureAlt": "Diagram of a referral: on the left, step 5 followed by a transition leading to a source referral (downward arrow, number 0 below); on the right, a target referral (number 5, downward arrow) leading to initial step 0.",
-		"referralsOutro": "A source and a target referral match by the step number they reference.",
+		"referralsOutro": "A source and a target referral match by the step number they reference. A referral can also designate a macro-step (M5), or the entry or exit step of the expansion containing it (E5, S5): type the number preceded by that letter.",
+		"macroStepsTitle": "Macro-steps",
+		"macroStepsIntro": "A macro-step (IEC 60848) stands as a single step for a part of the grafcet, detailed separately in its expansion. It keeps the overview of a cycle readable. It is not a reusable subprogram: each macro-step has its own expansion and is drawn only once in the project.",
+		"macroStepsCreateTitle": "Creating a macro-step",
+		"macroStepsCreateItems": [
+			"Drag the \"Macro-step\" tool from the toolbar onto the grafcet, then link it to its transitions like a step.",
+			"Its expansion is created at the same time, with an entry step and an exit step linked by a transition. It appears in the explorer under the grafcet that contains the macro-step.",
+			"Double-click the macro-step to open its expansion. Double-click its label (M1) to change its number.",
+			"An expansion can contain other macro-steps, but never itself, even indirectly."
+		],
+		"macroStepsVariablesTitle": "Numbers and variables",
+		"macroStepsVariablesItems": [
+			"Macro-step numbers are separate from step numbers: macro M5 and step 5 can coexist.",
+			"XM5 is true as long as at least one step of the expansion of M5 is active, including in the macro-steps it contains.",
+			"XE5 and XS5 are the variables of the entry step E5 and the exit step S5.",
+			"The other steps of the expansion are ordinary steps, with a number unique in the project. The first one gets the macro number multiplied by 10 (50 for M5), or the next free number."
+		],
+		"macroStepsBehaviourTitle": "Behaviour",
+		"macroStepsBehaviourItems": [
+			"Clearing a transition upstream of M5 activates E5.",
+			"The transitions downstream of M5 can only be cleared while S5 is active, and clearing them deactivates S5 only. If other steps of the expansion are still active, they remain so and XM5 stays true.",
+			"A macro-step carries no action: put the actions on the steps of the expansion.",
+			"An expansion can have initial steps, activated on the first scan like those of the other grafcets. The entry and exit steps cannot be initial."
+		],
+		"macroStepsOrphanBody": "Pasting a macro-step whose expansion is no longer linked (after a cut, for example) links it to that expansion, which keeps its numbers. Otherwise, pasting creates a new macro-step, with the next number and a full copy of the expansion. Deleting a macro-step keeps its expansion, shown as \"unlinked\" in the explorer: it is then neither analysed nor executed. To place its macro-step again, drag the expansion from the explorer onto a grafcet. You can also right-click an existing macro-step to link it to that expansion, or delete the expansion from the explorer.",
 		"commentsTitle": "Comments",
 		"commentsBody1": "Comments are free text annotations placed on the canvas. They have no effect on execution and only serve to document the diagram.",
 		"commentsBody2": "To change a comment's text, double-click it.",
@@ -805,7 +831,10 @@
 			"Export and Close project: no shortcut (File menu)"
 		],
 		"projectTitle": "Project",
-		"projectItems": ["Ctrl+G: New grafcet", "Ctrl+L: New ladder"],
+		"projectItems": [
+			"Ctrl+G: New grafcet",
+			"Ctrl+L: New ladder"
+		],
 		"editTitle": "Edit",
 		"editItems": [
 			"Ctrl+Z: Undo",

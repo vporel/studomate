@@ -11,6 +11,7 @@ import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import { Dialect } from "@/expression-language/dialect.enum";
 import PLCVariable from "@/simulator/core/plc/plc-variable";
 import ProjectPreCompilerError from "@/project-pre-compiler/project.pre-compiler.error";
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import GrafcetPreCompiler from "./grafcet.pre-compiler";
 
 describe("GrafcetPreCompiler", () => {
@@ -39,6 +40,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.steps.size).toBe(1);
@@ -82,6 +84,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.steps.size).toBe(2);
@@ -118,6 +121,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.actions.size).toBe(1);
@@ -154,6 +158,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.actions.size).toBe(0);
@@ -174,6 +179,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.stepsMemos.size).toBe(2);
@@ -196,6 +202,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			const memo1 = result.stepsMemos.get("step-1")!.variable;
@@ -208,7 +215,7 @@ describe("GrafcetPreCompiler", () => {
 			const grafcet = new GrafcetBuilder().addStep(step).build();
 			const initialCount = variables.length;
 
-			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors);
+			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors, {});
 
 			expect(variables.length).toBe(initialCount + 1);
 			expect(variables[initialCount].getName()).toBe("_GeneratedMemo_0");
@@ -223,6 +230,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			const memo = result.stepsMemos.get("step-1")!;
@@ -251,6 +259,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				expect(result.transitionObservations.size).toBe(2);
@@ -276,6 +285,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				expect(result.transitionObservations.get("trans-1")!.node).toBe(
@@ -295,6 +305,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				const timer = result.transitions.get("trans-1")!.timers[0];
@@ -311,13 +322,21 @@ describe("GrafcetPreCompiler", () => {
 		describe("firedVariables", () => {
 			const linkedGrafcet = () =>
 				new GrafcetBuilder()
-					.addStep(new StepBuilder().id("step-1").number(1).initial(true).build())
+					.addStep(
+						new StepBuilder().id("step-1").number(1).initial(true).build(),
+					)
 					.addStep(new StepBuilder().id("step-2").number(2).build())
 					.addTransition(
-						new TransitionBuilder().id("trans-1").expression("E1 = VRAI").build(),
+						new TransitionBuilder()
+							.id("trans-1")
+							.expression("E1 = VRAI")
+							.build(),
 					)
 					.addTransition(
-						new TransitionBuilder().id("trans-2").expression("M1 = VRAI").build(),
+						new TransitionBuilder()
+							.id("trans-2")
+							.expression("M1 = VRAI")
+							.build(),
 					)
 					.addConnection(
 						new ConnectionBuilder()
@@ -347,6 +366,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				expect(Array.from(result.firedVariables.keys())).toEqual(["trans-1"]);
@@ -371,6 +391,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				expect(result.firedVariables.size).toBe(0);
@@ -379,7 +400,10 @@ describe("GrafcetPreCompiler", () => {
 			it("donne des noms uniques, distincts des mémos d'étape, de tempo et d'observation", () => {
 				const grafcet = linkedGrafcet()
 					.addTransition(
-						new TransitionBuilder().id("trans-3").expression("T1/E1/1s").build(),
+						new TransitionBuilder()
+							.id("trans-3")
+							.expression("T1/E1/1s")
+							.build(),
 					)
 					.addConnection(
 						new ConnectionBuilder()
@@ -400,6 +424,7 @@ describe("GrafcetPreCompiler", () => {
 					variables,
 					Dialect.FR,
 					errors,
+					{},
 				);
 
 				expect(result.firedVariables.size).toBe(2);
@@ -415,7 +440,7 @@ describe("GrafcetPreCompiler", () => {
 				.build(); // Invalid syntax
 			const grafcet = new GrafcetBuilder().addTransition(transition).build();
 
-			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors);
+			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors, {});
 
 			expect(errors.length).toBeGreaterThan(0);
 			expect(errors[0]).toBeInstanceOf(ProjectPreCompilerError);
@@ -442,7 +467,7 @@ describe("GrafcetPreCompiler", () => {
 				)
 				.build();
 
-			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors);
+			GrafcetPreCompiler.preCompile(grafcet, variables, Dialect.FR, errors, {});
 
 			expect(errors.length).toBeGreaterThan(0);
 			expect(errors[0]).toBeInstanceOf(ProjectPreCompilerError);
@@ -466,6 +491,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.EN,
 				errors,
+				{},
 			);
 
 			expect(result.transitions.get("trans-1")).toBeDefined();
@@ -519,6 +545,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			);
 
 			expect(result.steps.size).toBe(2);
@@ -580,6 +607,7 @@ describe("GrafcetPreCompiler", () => {
 				variables,
 				Dialect.FR,
 				errors,
+				{},
 			).initializationNetworks;
 		}
 
@@ -592,7 +620,13 @@ describe("GrafcetPreCompiler", () => {
 						[1, 0],
 					],
 				),
-			).toEqual([{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] }]);
+			).toEqual([
+				{
+					stepIds: ["s0", "s1"],
+					initialStepIds: ["s0"],
+					macroActivityNodes: [],
+				},
+			]);
 		});
 
 		it("holds one network per independent sequence", () => {
@@ -605,8 +639,16 @@ describe("GrafcetPreCompiler", () => {
 					],
 				),
 			).toEqual([
-				{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] },
-				{ stepIds: ["s10", "s11"], initialStepIds: ["s10"] },
+				{
+					stepIds: ["s0", "s1"],
+					initialStepIds: ["s0"],
+					macroActivityNodes: [],
+				},
+				{
+					stepIds: ["s10", "s11"],
+					initialStepIds: ["s10"],
+					macroActivityNodes: [],
+				},
 			]);
 		});
 
@@ -621,7 +663,13 @@ describe("GrafcetPreCompiler", () => {
 					],
 					{ r2: 2, r0: 0 },
 				),
-			).toEqual([{ stepIds: ["s0", "s1", "s2"], initialStepIds: ["s0"] }]);
+			).toEqual([
+				{
+					stepIds: ["s0", "s1", "s2"],
+					initialStepIds: ["s0"],
+					macroActivityNodes: [],
+				},
+			]);
 		});
 
 		it("leaves out a network without an initial step", () => {
@@ -633,7 +681,49 @@ describe("GrafcetPreCompiler", () => {
 						[10, 11],
 					],
 				),
-			).toEqual([{ stepIds: ["s0", "s1"], initialStepIds: ["s0"] }]);
+			).toEqual([
+				{
+					stepIds: ["s0", "s1"],
+					initialStepIds: ["s0"],
+					macroActivityNodes: [],
+				},
+			]);
 		});
+	});
+});
+
+describe("GrafcetPreCompiler — generated variables", () => {
+	it("gives distinct names to all the variables of an expansion", () => {
+		const expansion = buildMacroGrafcet({
+			id: "exp1",
+			macroNumber: 1,
+			macros: { inner: "exp2" },
+			transitions: [
+				["E", "↑a ET 5s/XE1", "inner"],
+				["inner", "↓a", "S"],
+			],
+		});
+		const nested = buildMacroGrafcet({
+			id: "exp2",
+			macroNumber: 2,
+			transitions: [["E", "a", "S"]],
+		});
+		const variables = [new PLCVariable("a", "a", "input", "boolean")];
+		const errors: ProjectPreCompilerError[] = [];
+
+		const result = GrafcetPreCompiler.preCompile(
+			expansion,
+			variables,
+			Dialect.FR,
+			errors,
+			{ exp1: expansion, exp2: nested },
+		);
+
+		const names = variables.map((v) => v.getName());
+		expect(errors).toEqual([]);
+		expect(new Set(names).size).toBe(names.length);
+		expect(result.macroExpansion?.activityMemo.variable.getName()).toBe(
+			names.at(-1),
+		);
 	});
 });

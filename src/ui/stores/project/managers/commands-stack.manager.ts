@@ -1,5 +1,8 @@
-import { deepObjectsComparison } from "@/lib/object";
 import { refuseEdit } from "../editability";
+import {
+	clearRewrittenProgramsStacks,
+	syncMountedPrograms,
+} from "./rewritten-programs";
 import CommandsStack from "@/schemas/commands/commands-stack.schema";
 import AbstractProjectCommand from "@/schemas/project/commands/abstract-project.command";
 import Project from "@/schemas/project/project.schema";
@@ -64,9 +67,7 @@ export default class ProjectCommandsStackManager {
 		}));
 		//A project command can rewrite the grafcets/ladders themselves (renaming a variable
 		//rewrites the expressions/references to it), so the mounted stores must adopt the result
-		this.getStoreState().grafcetsManager.syncMountedStoresFromProject();
-		this.getStoreState().laddersManager.syncMountedStoresFromProject();
-		this.getStoreState().hmiManager.syncMountedStoresFromProject();
+		syncMountedPrograms(this.getStoreState());
 		this.clearCommandsStacksOfRewrittenPrograms(newProject, previous);
 		if (
 			newProject.scene3d !== previous.scene3d ||
@@ -90,32 +91,7 @@ export default class ProjectCommandsStackManager {
 			newProject.dialect === previous.dialect
 		)
 			return;
-		const changedIds = <T extends { id: string }>(
-			current: T[],
-			before: (id: string) => T | undefined,
-		) =>
-			current
-				.filter((item) => {
-					const old = before(item.id);
-					return !old || !deepObjectsComparison(old, item);
-				})
-				.map((item) => item.id);
-		const state = this.getStoreState();
-		state.grafcetsManager.clearCommandsStacksOf(
-			changedIds(Object.values(newProject.grafcets), (id) =>
-				previous.getGrafcet(id),
-			),
-		);
-		state.laddersManager.clearCommandsStacksOf(
-			changedIds(Object.values(newProject.ladders), (id) =>
-				previous.getLadder(id),
-			),
-		);
-		state.hmiManager.clearCommandsStacksOf(
-			changedIds(Object.values(newProject.hmiPages), (id) =>
-				previous.getHmiPage(id),
-			),
-		);
+		clearRewrittenProgramsStacks(this.getStoreState(), newProject, previous);
 	}
 
 	private hasRenamedVariable(newProject: Project, previous: Project): boolean {

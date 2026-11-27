@@ -1,4 +1,5 @@
 import { Dimensions, XYPosition } from "../shared-types";
+import type { StepReferralKind } from "../step-referral.schema";
 import StepReferralTarget, {
 	StepReferralTargetData,
 } from "../step-referral-target.schema";
@@ -13,6 +14,7 @@ export default class StepReferralTargetBuilder {
 		this._id = "";
 		this._data = {
 			sourceStepNumber: "",
+			sourceKind: "step",
 		};
 		this._position = { x: 0, y: 0 };
 		this._size = { ...StepReferralTarget.DEFAULT_DIMENSIONS };
@@ -25,6 +27,11 @@ export default class StepReferralTargetBuilder {
 
 	sourceStepNumber(stepNumber: number | ""): StepReferralTargetBuilder {
 		this._data.sourceStepNumber = stepNumber;
+		return this;
+	}
+
+	sourceKind(kind: StepReferralKind): StepReferralTargetBuilder {
+		this._data.sourceKind = kind;
 		return this;
 	}
 

@@ -58,19 +58,19 @@ describe("StepReferralSourceHelper", () => {
 
 		it("returns the step carrying the designated number", () => {
 			expect(
-				StepReferralSourceHelper.getReferredStep("r", grafcetWith(1))?.id,
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith(1), {})?.id,
 			).toBe("s1");
 		});
 
 		it("returns nothing without a number, with an unknown number or referral", () => {
 			expect(
-				StepReferralSourceHelper.getReferredStep("r", grafcetWith("")),
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith(""), {}),
 			).toBeUndefined();
 			expect(
-				StepReferralSourceHelper.getReferredStep("r", grafcetWith(9)),
+				StepReferralSourceHelper.getReferredStep("r", grafcetWith(9), {}),
 			).toBeUndefined();
 			expect(
-				StepReferralSourceHelper.getReferredStep("unknown", grafcetWith(1)),
+				StepReferralSourceHelper.getReferredStep("unknown", grafcetWith(1), {}),
 			).toBeUndefined();
 		});
 	});

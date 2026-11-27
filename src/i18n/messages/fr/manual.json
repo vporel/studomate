@@ -14,6 +14,7 @@
 		"grafcet-actions": "Actions",
 		"grafcet-junctions": "Jonctions",
 		"grafcet-referrals": "Renvois",
+		"grafcet-macro-steps": "Macro-étapes",
 		"grafcet-comments": "Commentaires",
 		"grafcet-connections": "Liaisons",
 		"ladder": "Ladder",
@@ -62,7 +63,7 @@
 			"Scènes 3D de simulation : une partie opérative virtuelle (ascenseur, carrefour, tri de caisses, perçage) pilotée par le programme",
 			"Export du projet au format JSON ou PDF"
 		],
-		"p3": "L'interface est disponible en français et en anglais (Fichier → Préférences, où se règle aussi l'emplacement de sauvegarde par défaut des projets) et est conçue pour être utilisée dans un contexte pédagogique ou professionnel.",
+		"p3": "L'interface est disponible en français, anglais et espagnol (Fichier → Préférences, où se règle aussi l'emplacement de sauvegarde par défaut des projets) et est conçue pour être utilisée dans un contexte pédagogique ou professionnel.",
 		"landmarksTitle": "Repères",
 		"landmarksIntro": "Ce manuel documente l'outil, pas les méthodes (Grafcet, logique à contacts) elles-mêmes. Quelques repères utiles si les termes ci-dessous ne sont pas déjà familiers :",
 		"landmarks": [
@@ -138,9 +139,10 @@
 			"Connexion : une fois chargée, l'application fonctionne sans réseau (édition, simulation, scène 3D, liaison Arduino, ce manuel) et peut s'installer depuis le navigateur. La première visite sur un appareil demande une connexion, ainsi que les projets cloud, les liens de partage, les comptes et les autres pages du site. En salle de TP dont le profil est effacé à la déconnexion, ouvrez l'application au début de la séance pendant que le réseau est disponible."
 		],
 		"preferencesTitle": "Préférences",
-		"preferencesBody": "Fichier → Préférences ouvre la page des réglages de l'application, qui sont au nombre de trois :",
+		"preferencesBody": "Fichier → Préférences ouvre la page des réglages de l'application :",
 		"preferencesItems": [
-			"Langue de l'interface : français ou anglais. Le sélecteur de langue du bandeau des pages publiques (accueil, manuel) est distinct et ne concerne pas l'application ;",
+			"Langue de l'interface : français, anglais ou espagnol. Le sélecteur de langue du bandeau des pages publiques (accueil, manuel) est distinct et ne concerne pas l'application ;",
+			"Langage des expressions par défaut : FR (ET, OU, NON...) ou EN (AND, OR, NOT...), appliqué aux nouveaux projets vierges. Le langage d'un projet existant se change dans ses propriétés ;",
 			"Lieu de stockage par défaut : local ou cloud, utilisé pour le premier enregistrement d'un projet neuf ;",
 			"Ouvrir automatiquement la vue de simulation : à l'entrée en simulation, bascule sur l'onglet « Simulation HMI » si le projet a une page HMI, sinon sur la scène 3D si le projet en a une."
 		]
@@ -464,7 +466,31 @@
 			"Aboutissant (cible de renvoi) : point d'arrivée du renvoi, indique l'étape source."
 		],
 		"referralsFigureAlt": "Schéma d'un renvoi : à gauche, l'étape 5 suivie d'une transition qui aboutit à un tenant (flèche vers le bas, numéro 0 dessous) ; à droite, un aboutissant (numéro 5, flèche vers le bas) qui mène à l'étape initiale 0.",
-		"referralsOutro": "Un tenant et un aboutissant se correspondent par leur numéro d'étape référencé.",
+		"referralsOutro": "Un tenant et un aboutissant se correspondent par leur numéro d'étape référencé. Un renvoi peut aussi désigner une macro-étape (M5), ou l'étape d'entrée ou de sortie de l'expansion qui le contient (E5, S5) : saisissez le numéro précédé de cette lettre.",
+		"macroStepsTitle": "Macro-étapes",
+		"macroStepsIntro": "Une macro-étape (norme IEC 60848) représente en une seule étape une partie du grafcet, détaillée à part dans son expansion. Elle sert à garder lisible la vue d'ensemble d'un cycle. Ce n'est pas un sous-programme réutilisable : chaque macro-étape a sa propre expansion et n'est dessinée qu'une fois dans le projet.",
+		"macroStepsCreateTitle": "Créer une macro-étape",
+		"macroStepsCreateItems": [
+			"Glissez l'outil « Macro-étape » de la barre d'outils sur le grafcet, puis reliez-la à ses transitions comme une étape.",
+			"Son expansion est créée en même temps, avec une étape d'entrée et une étape de sortie reliées par une transition. Elle apparaît dans l'explorateur sous le grafcet qui contient la macro-étape.",
+			"Double-cliquez sur la macro-étape pour ouvrir son expansion. Double-cliquez sur son libellé (M1) pour changer son numéro.",
+			"Une expansion peut contenir d'autres macro-étapes, mais jamais elle-même, même indirectement."
+		],
+		"macroStepsVariablesTitle": "Numéros et variables",
+		"macroStepsVariablesItems": [
+			"Les numéros de macro-étape sont distincts des numéros d'étape : la macro M5 et l'étape 5 peuvent coexister.",
+			"XM5 est vraie tant qu'au moins une étape de l'expansion de M5 est active, y compris dans les macro-étapes qu'elle contient.",
+			"XE5 et XS5 sont les variables des étapes d'entrée E5 et de sortie S5.",
+			"Les autres étapes de l'expansion sont des étapes ordinaires, avec un numéro unique dans le projet. La première reçoit le numéro de la macro multiplié par 10 (50 pour M5), ou le premier numéro libre qui suit."
+		],
+		"macroStepsBehaviourTitle": "Fonctionnement",
+		"macroStepsBehaviourItems": [
+			"Franchir une transition en amont de M5 active E5.",
+			"Les transitions en aval de M5 ne peuvent être franchies que lorsque S5 est active, et leur franchissement désactive S5 seulement. Si d'autres étapes de l'expansion sont encore actives, elles le restent et XM5 reste vraie.",
+			"Une macro-étape ne porte pas d'action : placez les actions sur les étapes de l'expansion.",
+			"Une expansion peut avoir des étapes initiales, activées au premier cycle comme celles des autres grafcets. Les étapes d'entrée et de sortie ne peuvent pas être initiales."
+		],
+		"macroStepsOrphanBody": "Coller une macro-étape dont l'expansion n'est plus reliée (après un couper, par exemple) la relie à cette expansion, qui garde ses numéros. Sinon, le collage crée une nouvelle macro-étape, avec le numéro suivant et une copie complète de l'expansion. Supprimer une macro-étape conserve son expansion, affichée « non reliée » dans l'explorateur : elle n'est alors ni analysée ni exécutée. Pour replacer sa macro-étape, glissez l'expansion depuis l'explorateur sur un grafcet. Vous pouvez aussi relier une macro-étape existante à cette expansion par un clic droit, ou supprimer l'expansion depuis l'explorateur.",
 		"commentsTitle": "Commentaires",
 		"commentsBody1": "Les commentaires sont des annotations textuelles libres placées sur le canvas. Ils n'ont aucun effet sur l'exécution et servent uniquement à documenter le diagramme.",
 		"commentsBody2": "Pour modifier le texte d'un commentaire, double-cliquez dessus.",
@@ -805,7 +831,10 @@
 			"Exporter et Fermer le projet : aucun raccourci (menu Fichier)"
 		],
 		"projectTitle": "Projet",
-		"projectItems": ["Ctrl+G : Nouveau grafcet", "Ctrl+L : Nouveau ladder"],
+		"projectItems": [
+			"Ctrl+G : Nouveau grafcet",
+			"Ctrl+L : Nouveau ladder"
+		],
 		"editTitle": "Édition",
 		"editItems": [
 			"Ctrl+Z : Annuler",

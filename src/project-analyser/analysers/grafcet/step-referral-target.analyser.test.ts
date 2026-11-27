@@ -153,6 +153,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const notExistIssue = issues.find(
@@ -185,6 +187,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const notExistIssues = issues.filter(
@@ -222,7 +226,13 @@ describe("StepReferralTargetAnalyser", () => {
 				.build();
 
 			expect(() =>
-				analyser.analyseInContext(referral, grafcet, analyserEnvironment()),
+				analyser.analyseInContext(
+					referral,
+					grafcet,
+					analyserEnvironment(),
+					Dialect.FR,
+					{},
+				),
 			).not.toThrow();
 		});
 
@@ -242,6 +252,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const connectionIssue = issues.find(
@@ -274,6 +286,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referral,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			// Should have minimal issues (depends on internal implementation)
@@ -327,6 +341,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referralTarget,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const noTenant = issues.find(
@@ -355,6 +371,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referralTarget,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const noPred = issues.find(
@@ -388,6 +406,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referralTarget,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const multiPred = issues.find(
@@ -420,6 +440,8 @@ describe("StepReferralTargetAnalyser", () => {
 				referralTarget,
 				grafcet,
 				analyserEnvironment(),
+				Dialect.FR,
+				{},
 			);
 
 			const mismatch = issues.find(

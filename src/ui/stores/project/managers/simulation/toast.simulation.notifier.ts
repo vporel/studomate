@@ -47,6 +47,12 @@ export default class ToastSimulationNotifier implements SimulationNotifier {
 		});
 	}
 
+	simulationViewAutoOpened(): void {
+		toast.info(getT("toasts")("simulationViewAutoOpened"), {
+			autoClose: 10000,
+		});
+	}
+
 	simulationCrashed(reason?: string): void {
 		toast.error(
 			reason

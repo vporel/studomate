@@ -5,6 +5,13 @@ import ConnectionsValidator from "@/schemas/grafcet/validators/connections.valid
 import Connection from "@/schemas/grafcet/connection.schema";
 import Element, { ElementType } from "@/schemas/grafcet/element.schema";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import { StepMacroRole } from "@/schemas/grafcet/step.schema";
+import Program from "@/schemas/program/program.schema";
+import {
+	getMacroVariableId,
+	getStepActivityVariableId,
+} from "./grafcet-variable-ids";
 import ProgramAnalyser from "@/project-analyser/program.analyser";
 import ProjectAnalyserIssue from "@/project-analyser/project.analyser.issue";
 import { TimerStringDeclarationNode } from "@/expression-language/ast/nodes/blocks";
@@ -14,19 +21,16 @@ import { parseExpressionCached } from "@/expression-language/parse-expression-ca
 import buildAnalysisEnvironment from "@/project-analyser/analysis-environment";
 import analyseContinuousStoredConflicts from "./continuous-stored-conflicts.analyser";
 import GrafcetElementAnalyserFactory from "./element-analyser.factory";
+import {
+	checkDuplicateMacroNumbers,
+	checkMacroExpansionLinks,
+} from "./macro-expansions.analyser";
 
 export type GrafcetAnalysisResult = {
 	issues: ProjectAnalyserIssue[];
 	stepsVariables: Variable[];
 	analysedElementsCount: number;
 };
-
-export function getStepVariableId(
-	grafcetId: string,
-	stepNumber: number,
-): string {
-	return `grafcet-${grafcetId}-step-${stepNumber}`;
-}
 
 export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 	/**
@@ -74,6 +78,7 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 						grafcet,
 						environment,
 						project.dialect,
+						project.programs,
 					),
 				];
 			})
@@ -86,7 +91,9 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 			...this.checkAtLeastTwoSteps(grafcet),
 			...this.checkInitialStep(grafcet),
 			...this.checkConnectionTypes(grafcet),
-			...this.checkDirectedReachability(grafcet),
+			...this.checkDirectedReachability(grafcet, project.programs),
+			...this.checkMacroSteps(grafcet, project.programs),
+			...this.checkEntryAndExit(grafcet),
 			...this.checkStepVariableNameConflicts(
 				grafcet,
 				project,
@@ -117,6 +124,8 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 				generatedVariablesByProgram,
 				project,
 			),
+			...checkDuplicateMacroNumbers(project),
+			...checkMacroExpansionLinks(project),
 			...analyseContinuousStoredConflicts(project),
 		];
 	}
@@ -178,30 +187,37 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 	}
 
 	/**
-	 * Generates one synthetic BOOL memory variable per step with a valid, unique number.
-	 * Mnemonic: X{stepNumber} — deduplicated by mnemonic so duplicate-number errors
-	 * don't produce duplicate variables.
+	 * Generates one synthetic BOOL memory variable per step with a valid, unique number: X{n}, or
+	 * XE{m} / XS{m} for the entry and exit steps of an expansion, which also generates XM{m}.
+	 * Deduplicated by mnemonic so duplicate-number errors don't produce duplicate variables.
 	 */
 	private buildStepsVariables(grafcet: Grafcet, dialect: Dialect): Variable[] {
-		const seen = new Set<number>();
-		const variables: Variable[] = [];
+		const candidates = Object.values(grafcet.steps).map((step) => ({
+			id: getStepActivityVariableId(grafcet.id, step.data),
+			mnemonic: StepHelper.getVariableMnemonic(step, grafcet),
+		}));
+		const macroMnemonic = MacroStepHelper.getActivityMnemonic(grafcet);
+		if (macroMnemonic !== null) {
+			candidates.push({
+				id: getMacroVariableId(grafcet.id),
+				mnemonic: macroMnemonic,
+			});
+		}
 
-		for (const step of Object.values(grafcet.steps)) {
-			const n = StepHelper.getValidNumber(step.data);
-			if (n === null || seen.has(n)) continue;
-			seen.add(n);
-			variables.push(
+		const seen = new Set<string>();
+		return candidates.flatMap(({ id, mnemonic }) => {
+			if (mnemonic === null || seen.has(mnemonic)) return [];
+			seen.add(mnemonic);
+			return [
 				new Variable({
-					id: getStepVariableId(grafcet.id, n),
-					mnemonic: StepHelper.getStepVariableMnemonic(n),
+					id,
+					mnemonic,
 					zone: "memory",
 					type: "BOOL",
 					dialect,
 				}),
-			);
-		}
-
-		return variables;
+			];
+		});
 	}
 
 	/**
@@ -246,7 +262,10 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 	}
 
 	private checkAtLeastTwoSteps(grafcet: Grafcet): ProjectAnalyserIssue[] {
-		if (Object.keys(grafcet.steps).length < 2) {
+		if (
+			Object.keys(grafcet.steps).length + grafcet.getMacroSteps().length <
+			2
+		) {
 			return [
 				new ProjectAnalyserIssue("error", "GRAFCET_TOO_FEW_STEPS", {
 					sourceType: "grafcet",
@@ -257,9 +276,11 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 		return [];
 	}
 
-	/** Grafcet-level rule: must contain at least one initial step. */
+	/** Grafcet-level rule: must contain at least one initial step, except for a macro expansion,
+	 * activated through its entry step. */
 	private checkInitialStep(grafcet: Grafcet): ProjectAnalyserIssue[] {
-		if (grafcet.getInitialSteps().length > 0) return [];
+		if (grafcet.isMacroExpansion() || grafcet.getInitialSteps().length > 0)
+			return [];
 		return [
 			new ProjectAnalyserIssue("error", "GRAFCET_NO_INITIAL_STEP", {
 				sourceType: "grafcet",
@@ -311,6 +332,44 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 						{ timerName: name },
 					),
 			);
+	}
+
+	/** Grafcet-level rule: each macro-step is linked to an expansion carrying a valid number. */
+	private checkMacroSteps(
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): ProjectAnalyserIssue[] {
+		return grafcet.getMacroSteps().flatMap((macroStep) => {
+			const source = {
+				sourceType: "grafcet-macro-step" as const,
+				sourceId: macroStep.id,
+				parentId: grafcet.id,
+			};
+			const expansion = MacroStepHelper.getExpansion(macroStep.data, programs);
+			const code = !expansion
+				? "MACRO_STEP_EXPANSION_MISSING"
+				: expansion.macroNumber === ""
+					? "MACRO_STEP_NUMBER_EMPTY"
+					: MacroStepHelper.getValidNumber(expansion) === null
+						? "MACRO_STEP_NUMBER_NOT_POSITIVE_INTEGER"
+						: null;
+			return code ? [new ProjectAnalyserIssue("error", code, source)] : [];
+		});
+	}
+
+	/** Grafcet-level rule: a macro expansion has exactly one entry step and one exit step. */
+	private checkEntryAndExit(grafcet: Grafcet): ProjectAnalyserIssue[] {
+		if (!grafcet.isMacroExpansion()) return [];
+		const roles = Object.values(grafcet.steps).map((s) => s.data.macroRole);
+		const isSingle = (role: StepMacroRole) =>
+			roles.filter((r) => r === role).length === 1;
+		if (isSingle("entry") && isSingle("exit")) return [];
+		return [
+			new ProjectAnalyserIssue("error", "MACRO_EXPANSION_ENTRY_EXIT_COUNT", {
+				sourceType: "grafcet",
+				sourceId: grafcet.id,
+			}),
+		];
 	}
 
 	/**
@@ -405,19 +464,38 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 	 * Grafcet-level rule: every step must be reachable from the initial steps, and a reachable
 	 * step without any directed path back to a cycle is a permanent dead end once entered.
 	 */
-	private checkDirectedReachability(grafcet: Grafcet): ProjectAnalyserIssue[] {
+	private checkDirectedReachability(
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): ProjectAnalyserIssue[] {
 		if (grafcet.connections.length === 0) return [];
-		const initialStepIds = grafcet.getInitialSteps().map((s) => s.id);
-		if (initialStepIds.length === 0) return []; // Already reported by checkInitialStep
+		//A macro expansion is also entered through its entry step, and left through its exit step
+		const entryStep = grafcet.getEntryStep();
+		const exitStep = grafcet.getExitStep();
+		const rootIds = [
+			...grafcet.getInitialSteps().map((s) => s.id),
+			...(entryStep ? [entryStep.id] : []),
+		];
+		if (rootIds.length === 0) return []; // Already reported by the rules on those steps
 
-		const forward = grafcet.getFlowGraph();
+		const forward = grafcet.getFlowGraph(programs);
 
-		const reachableFromInitial = this.bfs(initialStepIds, forward);
+		const reachableFromInitial = this.bfs(rootIds, forward);
+		const diagramSteps = [
+			...Object.values(grafcet.steps).map((step) => ({
+				id: step.id,
+				label: StepHelper.getLabel(step.data, grafcet.macroNumber),
+			})),
+			...grafcet.getMacroSteps().map((macroStep) => ({
+				id: macroStep.id,
+				label: `M${MacroStepHelper.getMacroNumber(macroStep.data, programs) ?? ""}`,
+			})),
+		];
 
 		const issues: ProjectAnalyserIssue[] = [];
 		const source = { sourceType: "grafcet" as const, sourceId: grafcet.id };
 
-		const unreachableSteps = Object.values(grafcet.steps).filter(
+		const unreachableSteps = diagramSteps.filter(
 			(s) =>
 				!reachableFromInitial.has(s.id) &&
 				grafcet.getConnectionsByElementId(s.id).length > 0,
@@ -425,7 +503,7 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 		if (unreachableSteps.length > 0) {
 			issues.push(
 				new ProjectAnalyserIssue("error", "GRAFCET_UNREACHABLE_STEPS", source, {
-					stepNumbers: unreachableSteps.map((s) => s.data.number).join(", "),
+					stepNumbers: unreachableSteps.map((s) => s.label).join(", "),
 				}),
 			);
 		}
@@ -443,9 +521,12 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 					backward.get(to)!.add(from);
 				}
 			}
-			const canReachCycle = this.bfs(cyclicNodeIds, backward);
+			const canReachCycle = this.bfs(
+				exitStep ? [...cyclicNodeIds, exitStep.id] : cyclicNodeIds,
+				backward,
+			);
 
-			const deadEndSteps = Object.values(grafcet.steps).filter(
+			const deadEndSteps = diagramSteps.filter(
 				(s) => reachableFromInitial.has(s.id) && !canReachCycle.has(s.id),
 			);
 			if (deadEndSteps.length > 0) {
@@ -455,7 +536,7 @@ export default class GrafcetAnalyser implements ProgramAnalyser<Grafcet> {
 						"GRAFCET_DEAD_END_STEPS",
 						source,
 						{
-							stepNumbers: deadEndSteps.map((s) => s.data.number).join(", "),
+							stepNumbers: deadEndSteps.map((s) => s.label).join(", "),
 						},
 					),
 				);

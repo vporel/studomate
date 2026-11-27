@@ -31,6 +31,8 @@ export interface ConformityReport {
 	/** Number of distinct states the simulator went through: 1 means the run was inert. */
 	distinctStates: number;
 	mismatches: string[];
+	/** Variables of the simulator that were true (non-zero) on at least one cycle. */
+	reached: Set<string>;
 }
 
 function mulberry32(seed: number): () => number {
@@ -203,5 +205,8 @@ export function compareSimulatorAndVm(
 			simulatorTrace.map((state) => JSON.stringify(state)),
 		).size,
 		mismatches,
+		reached: new Set(
+			compared.filter((name) => simulatorTrace.some((state) => state[name])),
+		),
 	};
 }

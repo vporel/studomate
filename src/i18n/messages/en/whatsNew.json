@@ -6,11 +6,15 @@
 	"slides": {
 		"edgeReceptivities": {
 			"title": "Rising and falling edges in transition conditions",
-			"body": "Write \"↑a\" or \"↓a\" in a GRAFCET transition condition, as in the IEC 60848 standard: the edge is true for a single cycle, when the change happens. Type the symbol with Alt+↑ or Alt+↓ (⌥ on Mac), or apply it to the whole condition by right-clicking the transition. Edges work in simulation as well as in a program loaded onto an Arduino board."
+			"body": "Write \"↑a\" or \"↓a\" in a GRAFCET transition condition, as in the IEC 60848 standard: the edge is true for a single cycle, when the change happens. Type the symbol with Alt+↑ or Alt+↓ (⌥ on Mac), or apply it to the whole condition by right-clicking the transition."
 		},
 		"multipleInitialSteps": {
 			"title": "Several initial steps in a grafcet",
 			"body": "As the IEC 60848 standard allows, a grafcet can start with several active steps, and hold several independent sequences, each with its own initial step. Right-click a step to check or uncheck \"Initial step\"."
+		},
+		"macroSteps": {
+			"title": "Macro-steps",
+			"body": "Structure a large GRAFCET with the macro-steps of IEC 60848: place a macro-step from the toolbar, then double-click it to detail its expansion, between its entry step and its exit step. The XM1 variable tells that macro M1 is in progress."
 		}
 	}
 }

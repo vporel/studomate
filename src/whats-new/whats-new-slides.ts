@@ -11,6 +11,7 @@ export const WHATS_NEW_VERSION = "v1.9.0";
 const WHATS_NEW_SLIDE_IDS = [
 	"edgeReceptivities",
 	"multipleInitialSteps",
+	"macroSteps",
 ] as const;
 
 export type WhatsNewSlideId = (typeof WHATS_NEW_SLIDE_IDS)[number];

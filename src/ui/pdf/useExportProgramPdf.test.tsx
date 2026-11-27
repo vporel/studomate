@@ -61,7 +61,7 @@ describe("useExportProgramPdf", () => {
 		exportProgramPdf.mockResolvedValue(undefined);
 	});
 
-	it("downloads a grafcet named after the project and the program, without ladder context", async () => {
+	it("downloads a grafcet named after the project and the program, with the render context", async () => {
 		const { result } = setup(grafcetConfig);
 
 		act(() => result.current());
@@ -72,7 +72,7 @@ describe("useExportProgramPdf", () => {
 			filename: "Projet - Cycle",
 			sectionTitle: "GRAFCET - Cycle",
 			pageFrame,
-			ladderContext: undefined,
+			ladderContext,
 		});
 		expect(trackPdfExported).toHaveBeenCalledWith({
 			programs: 1,

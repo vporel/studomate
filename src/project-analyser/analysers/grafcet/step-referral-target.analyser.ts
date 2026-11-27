@@ -3,6 +3,9 @@ import StepReferralTargetHelper from "@/schemas/grafcet/helpers/step-referral-ta
 import StepReferralTarget from "@/schemas/grafcet/step-referral-target.schema";
 import { Environment } from "@/simulator/interpreter/environment/environment";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import StepReferralHelper from "@/schemas/grafcet/helpers/step-referral.helper";
+import Program from "@/schemas/program/program.schema";
+import { Dialect } from "@/expression-language/dialect.enum";
 import ProjectAnalyserIssue from "@/project-analyser/project.analyser.issue";
 import {
 	checkReferredStepExists,
@@ -39,6 +42,8 @@ export default class StepReferralTargetAnalyser extends GrafcetElementAnalyser<S
 		stepReferral: StepReferralTarget,
 		grafcet: Grafcet,
 		_environment: Environment,
+		_dialect: Dialect,
+		programs: Record<string, Program>,
 	): ProjectAnalyserIssue[] {
 		const issues: ProjectAnalyserIssue[] = [];
 		const source = {
@@ -47,8 +52,10 @@ export default class StepReferralTargetAnalyser extends GrafcetElementAnalyser<S
 		};
 
 		const referredStepIssues = checkReferredStepExists(
+			stepReferral.data.sourceKind,
 			stepReferral.data.sourceStepNumber,
 			grafcet,
+			programs,
 			source,
 		);
 		issues.push(...referredStepIssues);
@@ -70,6 +77,7 @@ export default class StepReferralTargetAnalyser extends GrafcetElementAnalyser<S
 					StepReferralTargetHelper.getStepReferralSource(
 						stepReferral.id,
 						grafcet,
+						programs,
 					);
 				if (!stepReferralSource) {
 					issues.push(
@@ -108,7 +116,13 @@ export default class StepReferralTargetAnalyser extends GrafcetElementAnalyser<S
 
 					if (
 						!sourceStep ||
-						sourceStep.data.number !== stepReferral.data.sourceStepNumber
+						sourceStep.id !==
+							StepReferralHelper.resolve(
+								stepReferral.data.sourceKind,
+								stepReferral.data.sourceStepNumber,
+								grafcet,
+								programs,
+							)?.id
 					) {
 						issues.push(
 							new ProjectAnalyserIssue(

@@ -1,5 +1,6 @@
 {
 	"PROJECT_DUPLICATE_STEP_NUMBER_ACROSS_GRAFCETS": "Step number {stepNumber} is used in several grafcets of the project: {grafcetNames}. Each step number must be unique across the whole project.",
+	"PROJECT_DUPLICATE_MACRO_NUMBER": "Macro-step number {macroNumber} is used by several macro-steps of the project: {grafcetNames}. Each macro-step number must be unique across the whole project.",
 	"PROJECT_MISSING_ANALYSER_FOR_NOTATION": "No analyser is available for the \"{notation}\" notation (program \"{programName}\"). This program was not analysed.",
 	"PROJECT_MISSING_MAIN": "The project has no Main program.",
 	"PROJECT_MULTIPLE_MAINS": "The project has {count} Main programs; it should have exactly one.",
@@ -36,6 +37,13 @@
 	"GRAFCET_DEAD_END_STEPS": "Step(s) with no path back to a cycle: {stepNumbers}. Once reached, the grafcet stays stuck there.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "Variable \"{variableName}\" conflicts with the automatically generated step variable of the same name.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "Timer identifier \"{timerName}\" is used for several timers in this grafcet. Each timer must have a unique identifier within the grafcet.",
+
+	"MACRO_STEP_EXPANSION_MISSING": "The macro-step is not linked to any expansion.",
+	"MACRO_STEP_EXPANSION_SHARED": "The expansion \"{grafcetName}\" is linked to several macro-steps. Each macro-step must have its own expansion.",
+	"MACRO_STEP_NUMBER_EMPTY": "The macro-step number is not set.",
+	"MACRO_STEP_NUMBER_NOT_POSITIVE_INTEGER": "The macro-step number must be a non-negative integer.",
+	"MACRO_EXPANSION_CYCLE": "The expansion \"{grafcetName}\" contains itself, directly or through other macro-steps.",
+	"MACRO_EXPANSION_ENTRY_EXIT_COUNT": "An expansion must contain exactly one entry step and one exit step.",
 
 	"STEP_NUMBER_MISSING": "The step number is not set.",
 	"STEP_NUMBER_NOT_POSITIVE_INTEGER": "The step number must be a non-negative integer.",

@@ -1,3 +1,5 @@
+import { createContactElement } from "@/schemas/ladder/element.schema";
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import Project from "@/schemas/project/project.schema";
 import { ProjectMode } from "../project-mode.enum";
 import { ProjectStoreState } from "../project.store";
@@ -20,6 +22,7 @@ function makeManager(initial: {
 	grafcetsStoresValues?: Record<string, any>;
 	grafcetsStoresManagers?: Record<string, any>;
 	pagesData?: Record<string, any>;
+	extraState?: Record<string, unknown>;
 }) {
 	let state = {
 		project: initial.project ?? null,
@@ -31,6 +34,7 @@ function makeManager(initial: {
 		grafcetsStoresManagers: initial.grafcetsStoresManagers ?? {},
 		pagesData: initial.pagesData ?? {},
 		pagesManager: { openPage: jest.fn(), closePage: jest.fn() },
+		...initial.extraState,
 	} as unknown as ProjectStoreState;
 
 	const set = (partial: any) => {
@@ -420,5 +424,157 @@ describe("GrafcetsManager", () => {
 
 			expect(refreshFlags).toHaveBeenCalledTimes(1);
 		});
+	});
+});
+
+describe("GrafcetsManager — macro expansions", () => {
+	it("adds an expansion without opening its page", () => {
+		const { manager, getState } = makeManager({
+			project: new Project("p1", "Projet", "auteur"),
+		});
+
+		const id = manager.createMacroExpansion()!;
+
+		expect(getState().project!.getGrafcet(id)!.isMacroExpansion()).toBe(true);
+		expect(getState().hasUnsavedChanges).toBe(true);
+		expect(getState().pagesManager.openPage).not.toHaveBeenCalled();
+	});
+
+	it("copies an expansion, and returns null without one", () => {
+		const { manager, getState } = makeManager({
+			project: new Project("p1", "Projet", "auteur"),
+		});
+		const id = manager.createMacroExpansion()!;
+
+		const copyId = manager.duplicateMacroExpansion(id)!;
+
+		expect(getState().project!.getGrafcet(copyId)!.macroNumber).toBe(2);
+		expect(manager.duplicateMacroExpansion("missing")).toBeNull();
+	});
+
+	it("renumbers a macro", () => {
+		const { manager, getState } = makeManager({
+			project: new Project("p1", "Projet", "auteur"),
+		});
+		const id = manager.createMacroExpansion()!;
+
+		manager.setMacroNumber(id, 8);
+
+		expect(getState().project!.getGrafcet(id)!.macroNumber).toBe(8);
+		expect(getState().project!.getGrafcet(id)!.name).toBe("Expansion_M8");
+	});
+
+	it("never renumbers a standard grafcet", () => {
+		const { project, grafcetId } = projectWithGrafcet();
+		const { manager, getState } = makeManager({ project });
+
+		manager.setMacroNumber(grafcetId, 8);
+
+		expect(getState().project).toBe(project);
+	});
+
+	it("changes nothing in a project that cannot be edited", () => {
+		const project = new Project("p1", "Projet", "auteur");
+		const { manager, getState } = makeManager({
+			project,
+			editingEnabled: false,
+		});
+
+		expect(manager.createMacroExpansion()).toBeNull();
+		expect(getState().project).toBe(project);
+	});
+});
+
+describe("GrafcetsManager.followStepNumberChanges", () => {
+	function setup() {
+		const project = new Project("p1", "Projet", "auteur");
+		const origin = buildMacroGrafcet({
+			id: "origin",
+			transitions: [["0", "X5", "0"]],
+		});
+		const other = buildMacroGrafcet({
+			id: "other",
+			transitions: [["10", "X5", "10"]],
+		});
+		const untouched = buildMacroGrafcet({
+			id: "untouched",
+			transitions: [["20", "VRAI", "20"]],
+		});
+		[origin, other, untouched].forEach((g) => project.addProgram(g));
+		const ladder = project.createLadder("L");
+		ladder.addElements(ladder.sections[0].id, [
+			createContactElement("X5", "NO", 0, 0),
+		]);
+		const clearLadders = jest.fn();
+		const clearHmi = jest.fn();
+		const clearGrafcets = jest.fn();
+		const syncGrafcets = jest.fn();
+		const syncLadders = jest.fn();
+		const syncHmi = jest.fn();
+		const { manager, getState } = makeManager({
+			project,
+			extraState: {
+				grafcetsManager: {
+					clearCommandsStacksOf: clearGrafcets,
+					syncMountedStoresFromProject: syncGrafcets,
+				},
+				laddersManager: {
+					clearCommandsStacksOf: clearLadders,
+					syncMountedStoresFromProject: syncLadders,
+				},
+				hmiManager: {
+					clearCommandsStacksOf: clearHmi,
+					syncMountedStoresFromProject: syncHmi,
+				},
+			},
+		});
+		return {
+			manager,
+			getState,
+			ladder,
+			clearGrafcets,
+			clearLadders,
+			clearHmi,
+			syncGrafcets,
+			syncLadders,
+			syncHmi,
+		};
+	}
+
+	it("rewrites the other programs and drops only their histories", () => {
+		const {
+			manager,
+			getState,
+			ladder,
+			clearGrafcets,
+			clearLadders,
+			clearHmi,
+			syncGrafcets,
+			syncLadders,
+			syncHmi,
+		} = setup();
+
+		manager.followStepNumberChanges(
+			[{ kind: "step", from: 5, to: 7 }],
+			"origin",
+		);
+
+		const project = getState().project!;
+		expect(
+			project.getGrafcet("origin")!.transitions["origin-t0"].data.expression,
+		).toBe("X5");
+		expect(
+			project.getGrafcet("other")!.transitions["other-t0"].data.expression,
+		).toBe("X7");
+		expect(getState().hasUnsavedChanges).toBe(true);
+		expect(clearGrafcets).toHaveBeenCalledWith(["other"]);
+		expect(
+			project.getLadder(ladder.id)!.sections[0].elements[0].data,
+		).toMatchObject({ variable: "X7" });
+		expect(clearLadders).toHaveBeenCalledWith([ladder.id]);
+		expect(clearHmi).toHaveBeenCalledWith([]);
+		expect(syncGrafcets).toHaveBeenCalledTimes(1);
+		expect(syncLadders).toHaveBeenCalledTimes(1);
+		expect(syncHmi).toHaveBeenCalledTimes(1);
 	});
 });

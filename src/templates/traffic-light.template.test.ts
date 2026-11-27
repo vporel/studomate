@@ -102,7 +102,7 @@ describe("traffic-light.template", () => {
 				createTrafficLightSolution(),
 				createTrafficLightSolution("fr"),
 			]) {
-				expect(project.name).toBe("Feu tricolore — solution");
+				expect(project.name).toBe("Feu tricolore : solution");
 				expect(Object.values(project.grafcets).map((g) => g.name)).toEqual([
 					"Feu tricolore",
 				]);

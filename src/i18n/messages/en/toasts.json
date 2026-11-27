@@ -5,6 +5,7 @@
 	"simulationStarting": "Compilation complete, starting the simulation…",
 	"simulationCouldNotStart": "Cannot start the simulation: {count, plural, one {# error} other {# errors}} during {step, select, preCompilation {pre-compilation} other {compilation}}.",
 	"simulationCrashed": "Simulation stopped. Error while running the PLC cycle.",
+	"simulationViewAutoOpened": "The simulation view opens automatically when simulation starts. You can turn this off in File → Preferences.",
 	"scene3dOpenBlocked": "The 3D scene could not open: the browser blocked the window. Click here to open it.",
 	"simulationCrashedWithReason": "Simulation stopped. {reason}",
 	"save": {
@@ -101,5 +102,10 @@
 		"verify-failed": "The firmware installation failed: verification found differences. Try again.",
 		"transport": "Cannot install the firmware: communication with the board was interrupted.",
 		"firmware-unavailable": "Cannot install the firmware: the firmware file was not found."
+	},
+	"macroDropRefused": {
+		"readOnly": "This grafcet cannot be edited.",
+		"alreadyLinked": "{macro} is already placed in \"{grafcetName}\". A macro-step is drawn only once.",
+		"cycle": "{macro} cannot be placed here: it would contain itself."
 	}
 }

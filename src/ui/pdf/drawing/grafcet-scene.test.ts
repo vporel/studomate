@@ -13,6 +13,7 @@ import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-
 import StepReferralTargetBuilder from "@/schemas/grafcet/builders/step-referral-target.builder";
 import { DrawOp } from "@/ui/lib/drawing/draw-op";
 import grafcetToScene from "./grafcet-scene";
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import { ActionExecutionMode } from "@/schemas/grafcet/action.schema";
 import { estimateTextWidth } from "@/ui/lib/drawing/text-layout";
@@ -122,18 +123,20 @@ describe("grafcetToScene: liaisons d'action", () => {
 	it("ajoute une flèche sur le segment montant d'une boucle de retour, et aucune sur une liaison descendante", () => {
 		const grafcet = new GrafcetBuilder()
 			.addStep(new StepBuilder().id("s0").number(0).position(200, 0).build())
-			.addStep(new StepBuilder().id("s1").number(1).position(200, 100).build())
+			.addTransition(
+				new TransitionBuilder().id("t1").position(200, 100).build(),
+			)
 			.addConnection(
 				new ConnectionBuilder()
 					.id("down")
 					.source("step", "s0", "source:successor")
-					.target("step", "s1", "target:predecessor")
+					.target("transition", "t1", "target:predecessor")
 					.build(),
 			)
 			.addConnection(
 				new ConnectionBuilder()
 					.id("loop")
-					.source("step", "s1", "source:successor")
+					.source("transition", "t1", "source:successor")
 					.target("step", "s0", "target:predecessor")
 					.data([
 						[220, 180],
@@ -431,4 +434,56 @@ describe("grafcetToScene: fronts et modes d'action", () => {
 			expect(sceneToSvg(actionScene(mode))).toMatchSnapshot();
 		},
 	);
+});
+
+describe("grafcetToScene — macro-steps", () => {
+	const texts = (ops: DrawOp[]) =>
+		ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
+
+	it("labels a macro-step with the number of its expansion", () => {
+		const grafcet = buildMacroGrafcet({
+			id: "main",
+			macros: { m: "exp" },
+			transitions: [],
+		});
+
+		const scene = grafcetToScene(grafcet, {
+			macroNumber: (id) => (id === "exp" ? 5 : undefined),
+		});
+
+		expect(texts(scene.ops)).toEqual(["M5"]);
+		expect(scene.ops.filter((o) => o.op === "line")).toHaveLength(2);
+	});
+
+	it("labels the entry and exit steps of an expansion after its macro", () => {
+		const expansion = buildMacroGrafcet({
+			id: "exp",
+			macroNumber: 5,
+			transitions: [],
+		});
+
+		expect(texts(grafcetToScene(expansion).ops)).toEqual(["E5", "S5"]);
+	});
+
+	it("writes what each referral designates", () => {
+		const grafcet = new GrafcetBuilder()
+			.id("g")
+			.addStepReferralSource(
+				new StepReferralSourceBuilder()
+					.id("r")
+					.targetStepNumber(3)
+					.targetKind("macro")
+					.build(),
+			)
+			.addStepReferralTarget(
+				new StepReferralTargetBuilder()
+					.id("t")
+					.sourceStepNumber(4)
+					.sourceKind("macro-exit")
+					.build(),
+			)
+			.build();
+
+		expect(texts(grafcetToScene(grafcet).ops).sort()).toEqual(["M3", "S4"]);
+	});
 });

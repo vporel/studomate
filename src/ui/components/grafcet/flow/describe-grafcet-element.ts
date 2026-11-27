@@ -1,6 +1,7 @@
 import { ActionData } from "@/schemas/grafcet/action.schema";
 import { CommentData } from "@/schemas/grafcet/comment.schema";
 import { ElementType } from "@/schemas/grafcet/element.schema";
+import StepReferralHelper from "@/schemas/grafcet/helpers/step-referral.helper";
 import { StepData } from "@/schemas/grafcet/step.schema";
 import { StepReferralSourceData } from "@/schemas/grafcet/step-referral-source.schema";
 import { StepReferralTargetData } from "@/schemas/grafcet/step-referral-target.schema";
@@ -31,10 +32,14 @@ export default function describeGrafcetElement(
 ): string {
 	switch (type) {
 		case "step": {
-			const { number, initial } = data as StepData;
+			const { number, initial, macroRole } = data as StepData;
+			if (macroRole)
+				return t(macroRole === "entry" ? "aria.entryStep" : "aria.exitStep");
 			if (number === "") return t("aria.unnumberedStep");
 			return t(initial ? "aria.initialStep" : "aria.step", { number });
 		}
+		case "macro-step":
+			return t("aria.macroStep");
 		case "transition": {
 			const expression = (data as TransitionData).expression
 				.split("\n")
@@ -57,13 +62,21 @@ export default function describeGrafcetElement(
 				: grafcetElementTypeLabel(type, t);
 		}
 		case "step-referral-source": {
-			const number = (data as StepReferralSourceData).targetStepNumber;
+			const { targetKind, targetStepNumber } = data as StepReferralSourceData;
+			const number = StepReferralHelper.formatLabel(
+				targetKind,
+				targetStepNumber,
+			);
 			return number === ""
 				? t("aria.referralToUnset")
 				: t("aria.referralTo", { number });
 		}
 		case "step-referral-target": {
-			const number = (data as StepReferralTargetData).sourceStepNumber;
+			const { sourceKind, sourceStepNumber } = data as StepReferralTargetData;
+			const number = StepReferralHelper.formatLabel(
+				sourceKind,
+				sourceStepNumber,
+			);
 			return number === ""
 				? t("aria.referralFromUnset")
 				: t("aria.referralFrom", { number });

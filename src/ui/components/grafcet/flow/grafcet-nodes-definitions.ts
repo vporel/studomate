@@ -1,4 +1,4 @@
-import { GRAFCET_ELEMENT_CLASSES } from "@/ui/utils/grafcet/grafcet-element-classes";
+import { GRAFCET_ELEMENT_CLASSES } from "@/schemas/grafcet/grafcet.schema";
 import {
 	ElementConstructor,
 	ElementType,
@@ -21,6 +21,7 @@ import JunctionOrEndNode, {
 import JunctionOrStartNode, {
 	JunctionOrStartNodeType,
 } from "../nodes/junctions/JunctionOrStartNode";
+import MacroStepNode, { MacroStepNodeType } from "../nodes/MacroStepNode";
 import StepNode, { StepNodeType } from "../nodes/StepNode";
 import StepReferralSourceNode, {
 	StepReferralSourceNodeType,
@@ -37,6 +38,7 @@ export type JunctionNodeType =
 	| JunctionAndEndNodeType;
 export type GrafcetNodeType =
 	| StepNodeType
+	| MacroStepNodeType
 	| ActionNodeType
 	| TransitionNodeType
 	| StepReferralSourceNodeType
@@ -50,6 +52,10 @@ export const GRAFCET_ELEMENTS_CONFIG: Record<
 	{ elementClass: ElementConstructor<any>; nodeType: any }
 > = {
 	step: { elementClass: GRAFCET_ELEMENT_CLASSES["step"], nodeType: StepNode },
+	"macro-step": {
+		elementClass: GRAFCET_ELEMENT_CLASSES["macro-step"],
+		nodeType: MacroStepNode,
+	},
 	action: {
 		elementClass: GRAFCET_ELEMENT_CLASSES["action"],
 		nodeType: ActionNode,

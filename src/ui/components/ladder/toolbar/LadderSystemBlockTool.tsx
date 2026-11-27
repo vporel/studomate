@@ -2,7 +2,7 @@
 
 import { SystemBlockType } from "@/ui/components/ladder/system-blocks/system-block-catalog";
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 import React from "react";
 import DraggableToolCell from "./DraggableToolCell";
 

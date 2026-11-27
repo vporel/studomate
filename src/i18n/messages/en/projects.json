@@ -70,7 +70,7 @@
 		"grafcets": "GRAFCETs",
 		"ladders": "Ladders",
 		"filename": "File name",
-		"progressRendering": "Rendering ({current}/{total}) — {label}",
+		"progressRendering": "Rendering ({current}/{total}): {label}",
 		"progressAssembling": "Assembling the PDF…",
 		"exporting": "Exporting…",
 		"sectionTitleGrafcet": "GRAFCET - {name}",

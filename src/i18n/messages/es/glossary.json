@@ -236,6 +236,13 @@
 			"details": "Se usa en una receptividad o en un programa Ladder para saber en qué punto está la secuencia.",
 			"figureAlt": ""
 		},
+		"macro-step": {
+			"term": "Macroetapa",
+			"aliases": "",
+			"definition": "Etapa que representa una parte de un grafcet, detallada aparte en su expansión.",
+			"details": "La expansión empieza con una etapa de entrada y termina con una etapa de salida. El resto del grafcet espera a que la etapa de salida esté activa. La variable XM seguida del número de la macroetapa indica que está en curso.",
+			"figureAlt": ""
+		},
 		"set-action": {
 			"term": "Acción memorizada",
 			"aliases": "Set; Reset; acción Set",

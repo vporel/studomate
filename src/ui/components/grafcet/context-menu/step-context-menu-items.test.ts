@@ -15,6 +15,7 @@ function itemsFor(
 		stepVariableId: "g1-step-1",
 		simulationManager: {} as any,
 		forcedVariables: {},
+		programs: {},
 	});
 }
 

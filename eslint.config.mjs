@@ -9,12 +9,86 @@ const compat = new FlatCompat({
 	baseDirectory: __dirname,
 });
 
+const RESTRICTED_IMPORT_PATHS = [
+	{
+		name: "@mui/icons-material",
+		message:
+			"Importez chaque icône par son chemin direct (@mui/icons-material/Nom) : le barrel ralentit la compilation dev/HMR.",
+	},
+];
+
+// Un import qui remonte de plusieurs niveaux (`../../...`) doit passer par l'alias
+// `@/...` : sa cible ne dépend plus de l'emplacement du fichier qui importe, et il
+// ne peut plus coexister avec un alias pointant vers la même chose dans un même
+// fichier. Un seul niveau (`../sibling`) reste autorisé, pour les modules d'un même
+// dossier de fonctionnalité.
+const RESTRICTED_IMPORT_PATTERNS = [
+	{
+		group: ["../../*"],
+		message:
+			"Utilisez l'alias @/... plutôt qu'un import relatif remontant de plusieurs niveaux.",
+	},
+	{
+		group: [
+			"../schemas/*",
+			"../expression-language/*",
+			"../project-analyser/*",
+			"../project-pre-compiler/*",
+			"../project-compiler/*",
+			"../simulator/*",
+			"../persistence/*",
+			"../ui/*",
+			"../bridge/*",
+			"../lib/*",
+		],
+		message:
+			"Utilisez l'alias @/... plutôt qu'un import relatif traversant une frontière de module.",
+	},
+];
+
+const NANOID_IMPORT = {
+	name: "nanoid",
+	message: "Use createRandomId() from @/ids instead of nanoid directly.",
+};
+
+const NAVIGATOR_PLATFORM = {
+	object: "navigator",
+	property: "platform",
+	message:
+		"navigator.platform is deprecated: use navigator.userAgentData.platform with a navigator.userAgent fallback (see @/ui/lib/platform).",
+};
+
+const WEB_STORAGE_MESSAGE =
+	"Read and write browser storage through a *.storage.ts module of src/persistence/ (built on safe-local-storage.ts).";
+
+const WEB_STORAGE_GLOBALS = ["localStorage", "sessionStorage"].map((name) => ({
+	name,
+	message: WEB_STORAGE_MESSAGE,
+}));
+
+const WEB_STORAGE_PROPERTIES = ["window", "globalThis", "self"].flatMap(
+	(object) =>
+		["localStorage", "sessionStorage"].map((property) => ({
+			object,
+			property,
+			message: WEB_STORAGE_MESSAGE,
+		})),
+);
+
 const eslintConfig = [
 	// Ignores globaux : doivent être seuls dans leur objet.
 	// Combinés à d'autres clés (`rules`, `files`...), ils ne seraient qu'un filtre
 	// local à cet objet de configuration, et le dossier de build serait analysé.
 	{
-		ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"],
+		ignores: [
+			"node_modules/**",
+			".next/**",
+			"out/**",
+			"brag-output/**",
+			"build/**",
+			"coverage/**",
+			"next-env.d.ts",
+		],
 	},
 	...compat.extends("next/core-web-vitals", "next/typescript"),
 	{
@@ -35,43 +109,44 @@ const eslintConfig = [
 					caughtErrorsIgnorePattern: "^_",
 				},
 			],
-			// Un import qui remonte de plusieurs niveaux (`../../...`) doit passer par l'alias
-			// `@/...` : sa cible ne dépend plus de l'emplacement du fichier qui importe, et il
-			// ne peut plus coexister avec un alias pointant vers la même chose dans un même
-			// fichier. Un seul niveau (`../sibling`) reste autorisé, pour les modules d'un même
-			// dossier de fonctionnalité.
 			"no-restricted-imports": [
 				"error",
 				{
-					paths: [
-						{
-							name: "@mui/icons-material",
-							message:
-								"Importez chaque icône par son chemin direct (@mui/icons-material/Nom) : le barrel ralentit la compilation dev/HMR.",
-						},
-					],
-					patterns: [
-						{
-							group: ["../../*"],
-							message: "Utilisez l'alias @/... plutôt qu'un import relatif remontant de plusieurs niveaux.",
-						},
-						{
-							group: [
-								"../schemas/*",
-								"../expression-language/*",
-								"../project-analyser/*",
-								"../project-pre-compiler/*",
-								"../project-compiler/*",
-								"../simulator/*",
-								"../persistence/*",
-								"../ui/*",
-								"../bridge/*",
-								"../lib/*",
-							],
-							message:
-								"Utilisez l'alias @/... plutôt qu'un import relatif traversant une frontière de module.",
-						},
-					],
+					paths: [...RESTRICTED_IMPORT_PATHS, NANOID_IMPORT],
+					patterns: RESTRICTED_IMPORT_PATTERNS,
+				},
+			],
+			"no-restricted-properties": [
+				"error",
+				NAVIGATOR_PLATFORM,
+				...WEB_STORAGE_PROPERTIES,
+			],
+			"no-restricted-globals": ["error", ...WEB_STORAGE_GLOBALS],
+		},
+	},
+	// Seuls ces fichiers accèdent directement au stockage du navigateur : la couche de
+	// persistance, et les tests qui préparent ou inspectent son contenu.
+	{
+		files: [
+			"src/persistence/**",
+			"**/*.test.ts",
+			"**/*.test.tsx",
+			"tests/**",
+			"e2e/**",
+		],
+		rules: {
+			"no-restricted-globals": "off",
+			"no-restricted-properties": ["error", NAVIGATOR_PLATFORM],
+		},
+	},
+	{
+		files: ["src/ids.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: RESTRICTED_IMPORT_PATHS,
+					patterns: RESTRICTED_IMPORT_PATTERNS,
 				},
 			],
 		},

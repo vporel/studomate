@@ -129,7 +129,7 @@ describe("carton-sorting.template", () => {
 				createCartonSortingSolution(),
 				createCartonSortingSolution("fr"),
 			]) {
-				expect(project.name).toBe("Poste de tri de caisses — solution");
+				expect(project.name).toBe("Poste de tri de caisses : solution");
 				expect(Object.values(project.grafcets).map((g) => g.name)).toEqual([
 					"Commande",
 				]);

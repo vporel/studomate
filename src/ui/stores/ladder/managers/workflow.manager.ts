@@ -3,7 +3,7 @@ import {
 	CounterBlockParams,
 	TimerBlockParams,
 } from "@/schemas/ladder/block.schema";
-import { PendingSystemBlockEdit } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { PendingSystemBlockEdit } from "@/ui/utils/ladder/pending-system-block";
 import { CoilType, ContactType } from "@/schemas/ladder/element.schema";
 import Ladder from "@/schemas/ladder/ladder.schema";
 import type { LadderNodeType } from "@/ui/components/ladder/flow/ladder-nodes-definitions";

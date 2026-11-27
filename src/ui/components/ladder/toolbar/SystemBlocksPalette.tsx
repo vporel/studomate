@@ -6,7 +6,7 @@ import { useT } from "@/ui/i18n/useT";
 import FloatingBox, {
 	type FloatingBoxPosition,
 } from "@/ui/lib/boxes/FloatingBox";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 import { Box } from "@mui/material";
 import type { ComponentType } from "react";
 import useLadderToolAvailable from "./useLadderToolAvailable";

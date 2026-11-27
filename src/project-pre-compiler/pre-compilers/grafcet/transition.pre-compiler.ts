@@ -19,6 +19,11 @@ import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import JunctionOrStartHelper from "@/schemas/grafcet/helpers/junction-or-start.helper";
 import TransitionHelper from "@/schemas/grafcet/helpers/transition.helper";
 import Transition from "@/schemas/grafcet/transition.schema";
+import Step, { StepMacroRole } from "@/schemas/grafcet/step.schema";
+import MacroStep from "@/schemas/grafcet/macro-step.schema";
+import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import Program from "@/schemas/program/program.schema";
 import { ASTNode } from "@/expression-language/ast/nodes/ast-node";
 import SimplifierVisitor from "@/expression-language/interpreter/simplifier/simplifier.visitor";
 import { Dialect } from "@/expression-language/dialect.enum";
@@ -54,14 +59,16 @@ export type PreCompiledTransition = {
 	 */
 	edges: ASTNode[];
 	/**
-	 * Ids of the steps that must be active (checked via memos) for this transition to fire,
-	 * and that are deactivated when it does.
+	 * Activity variables of the steps that must be active (checked via memos) for this
+	 * transition to fire, and that are deactivated when it does. A macro-step upstream stands for
+	 * the exit step of its expansion, which belongs to another grafcet.
 	 */
-	predecessorStepsIds: string[];
+	predecessorStepsMnemonics: string[];
 	/**
-	 * Ids of the steps that are activated when this transition fires.
+	 * Activity variables of the steps that are activated when this transition fires. A
+	 * macro-step downstream stands for the entry step of its expansion.
 	 */
-	successorStepsIds: string[];
+	successorStepsMnemonics: string[];
 	/**
 	 * Ids of higher-priority transitions in the same OR divergence.
 	 * This transition can only fire if none of these transitions are simultaneously true
@@ -76,6 +83,7 @@ export default class TransitionPreCompiler {
 		grafcet: Grafcet,
 		variables: PLCVariable[],
 		dialect: Dialect,
+		programs: Record<string, Program>,
 	): PreCompiledTransition {
 		const { ast: parsed } = parseExpressionCached(
 			transition.getFullExpression(),
@@ -119,14 +127,15 @@ export default class TransitionPreCompiler {
 			pureNode = edgeReplacer.visit(pureNode);
 		}
 
-		const predecessorStepsIds = TransitionHelper.getPredecessorSteps(
+		const predecessorStepsMnemonics = TransitionHelper.getPredecessorSteps(
 			transition.id,
 			grafcet,
-		).map((s) => s.id);
-		const successorStepsIds = TransitionHelper.getSuccessorSteps(
+		).map((s) => this.getStepMnemonic(s, "exit", grafcet, programs));
+		const successorStepsMnemonics = TransitionHelper.getSuccessorSteps(
 			transition.id,
 			grafcet,
-		).map((s) => s.id);
+			programs,
+		).map((s) => this.getStepMnemonic(s, "entry", grafcet, programs));
 		const orPriorityExclusionTransitionIds = this.computeOrPriorityExclusions(
 			transition.id,
 			grafcet,
@@ -138,10 +147,40 @@ export default class TransitionPreCompiler {
 			timers,
 			timerElapsedVariables,
 			edges,
-			predecessorStepsIds,
-			successorStepsIds,
+			predecessorStepsMnemonics,
+			successorStepsMnemonics,
 			orPriorityExclusionTransitionIds,
 		};
+	}
+
+	/**
+	 * @param macroSide The step of the expansion a macro-step stands for, on this side of the
+	 * transition.
+	 */
+	private static getStepMnemonic(
+		element: Step | MacroStep,
+		macroSide: StepMacroRole,
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): string {
+		let owner = grafcet;
+		let step: Step | undefined;
+		if (element.type === "macro-step") {
+			const expansion = MacroStepHelper.getExpansion(element.data, programs);
+			if (expansion) {
+				owner = expansion;
+				step =
+					macroSide === "entry"
+						? expansion.getEntryStep()
+						: expansion.getExitStep();
+			}
+		} else {
+			step = element;
+		}
+		const mnemonic = step && StepHelper.getVariableMnemonic(step, owner);
+		if (!mnemonic)
+			throw new Error(`No step variable found for the element ${element.id}`);
+		return mnemonic;
 	}
 
 	/**

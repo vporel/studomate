@@ -1,6 +1,6 @@
 "use client";
 
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepActivityVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
 import useProjectClipboard from "@/ui/components/projects/useProjectClipboard";
@@ -30,6 +30,9 @@ import {
 	GrafcetContextMenuProps,
 } from "./grafcet-context-menu";
 import junctionContextMenuItems from "./junction-context-menu-items";
+import macroStepContextMenuItems from "./macro-step-context-menu-items";
+import { MacroStepNodeType } from "../nodes/MacroStepNode";
+import useOpenMacroExpansion from "../nodes/useOpenMacroExpansion";
 import paneContextMenuItems from "./pane-context-menu-items";
 import stepContextMenuItems from "./step-context-menu-items";
 import transitionContextMenuItems from "./transition-context-menu-items";
@@ -62,6 +65,8 @@ const GrafcetContextMenu = ({
 	const canPaste = useProjectClipboard((s) => s.entry?.scope === "grafcet");
 	const grafcet = useGrafcetStore((state) => state.grafcet);
 	const grafcetId = grafcet.id;
+	const { getPrograms } = useGrafcetStore((state) => state.macroExpansions);
+	const openExpansion = useOpenMacroExpansion();
 	const getDialect = useGrafcetStore((state) => state.getDialect);
 	const getExportConfig = useCallback(
 		(): PdfExportProgramConfig => ({ type: "grafcet", program: grafcet }),
@@ -108,9 +113,9 @@ const GrafcetContextMenu = ({
 			);
 		} else {
 			if (element.type === "step") {
-				const stepVariableId = getStepVariableId(
+				const stepVariableId = getStepActivityVariableId(
 					grafcetId,
-					(element as StepNodeType).data.number as number,
+					(element as StepNodeType).data,
 				);
 				items.push(
 					...stepContextMenuItems(element as StepNodeType, tMenu, {
@@ -120,6 +125,18 @@ const GrafcetContextMenu = ({
 						stepVariableId,
 						simulationManager,
 						forcedVariables,
+						programs: getPrograms(),
+					}),
+				);
+			}
+			if (element.type === "macro-step") {
+				items.push(
+					...macroStepContextMenuItems(element as MacroStepNodeType, tMenu, {
+						canEdit,
+						grafcet,
+						programs: getPrograms(),
+						workflowManager,
+						openExpansion,
 					}),
 				);
 			}
@@ -185,6 +202,8 @@ const GrafcetContextMenu = ({
 		canEdit,
 		simulationManager,
 		forcedVariables,
+		getPrograms,
+		openExpansion,
 		tMenu,
 		tActionTypes,
 		tActionModes,

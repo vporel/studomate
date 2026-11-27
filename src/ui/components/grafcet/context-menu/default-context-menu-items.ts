@@ -16,6 +16,9 @@ export default function defaultContextMenuItems(
 	copyCutPasteManager: GrafcetCopyCutPasteManager,
 	t: MenuTranslate,
 ): ContextMenuItemType[][] {
+	//The entry and exit steps of an expansion can only be copied
+	const permanent =
+		element.type === "step" && element.data.macroRole !== undefined;
 	return [
 		[
 			{
@@ -26,12 +29,14 @@ export default function defaultContextMenuItems(
 			{
 				label: t("cut"),
 				shortcut: platformShortcut("Ctrl+X", "Cmd+X"),
+				disabled: permanent,
 				onClick: () => copyCutPasteManager.cutSelectedElements(),
 			},
 		],
 		[
 			{
 				label: t("delete"),
+				disabled: permanent,
 				onClick: () => {
 					if (element.type == "grafcet-connection") {
 						workflowManager.deleteEdges([element.id]);

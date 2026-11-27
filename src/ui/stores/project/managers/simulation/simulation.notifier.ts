@@ -30,4 +30,6 @@ export default interface SimulationNotifier {
 	 * l'onglet et doit être appelé depuis un geste de l'utilisateur.
 	 */
 	scene3dOpenBlocked(open: () => void): void;
+	/** Entering the simulation opened its view (HMI or 3D scene) on its own, for the first time. */
+	simulationViewAutoOpened(): void;
 }

@@ -14,6 +14,7 @@
 		"grafcet-actions": "Acciones",
 		"grafcet-junctions": "Divergencias y convergencias",
 		"grafcet-referrals": "Remisiones",
+		"grafcet-macro-steps": "Macroetapas",
 		"grafcet-comments": "Comentarios",
 		"grafcet-connections": "Enlaces",
 		"ladder": "Ladder",
@@ -138,9 +139,10 @@
 			"Conexión: una vez cargada, la aplicación funciona sin red (edición, simulación, escena 3D, enlace con Arduino, este manual) y se puede instalar desde el navegador. La primera visita en un dispositivo necesita conexión, igual que los proyectos en la nube, los enlaces para compartir, las cuentas y las demás páginas del sitio. En un aula de prácticas cuyo perfil se borra al cerrar la sesión, abre la aplicación al inicio de la sesión mientras haya red."
 		],
 		"preferencesTitle": "Preferencias",
-		"preferencesBody": "Archivo → Preferencias abre la página de ajustes de la aplicación, que tiene tres opciones:",
+		"preferencesBody": "Archivo → Preferencias abre la página de ajustes de la aplicación:",
 		"preferencesItems": [
 			"Idioma de la interfaz: francés, inglés o español. El selector de idioma del encabezado de las páginas públicas (inicio, manual) es independiente y no afecta a la aplicación;",
+			"Lenguaje de expresiones predeterminado: FR (ET, OU, NON...) o EN (AND, OR, NOT...), aplicado a los nuevos proyectos en blanco. El lenguaje de un proyecto existente se cambia en sus propiedades;",
 			"Ubicación de almacenamiento predeterminada: local o en la nube, usada para el primer guardado de un proyecto nuevo;",
 			"Abrir automáticamente la vista de simulación: al iniciar la simulación, cambia a la pestaña \"Simulación HMI\" si el proyecto tiene una página HMI y, si no, a la escena 3D si el proyecto tiene una."
 		]
@@ -464,7 +466,31 @@
 			"Remisión de destino: el punto de llegada de la remisión, apunta a la etapa de origen."
 		],
 		"referralsFigureAlt": "Diagrama de una remisión: a la izquierda, la etapa 5 seguida de una transición que lleva a una remisión de origen (flecha hacia abajo, número 0 debajo); a la derecha, una remisión de destino (número 5, flecha hacia abajo) que lleva a la etapa inicial 0.",
-		"referralsOutro": "Una remisión de origen y una de destino se corresponden por el número de etapa al que hacen referencia.",
+		"referralsOutro": "Una remisión de origen y una de destino se corresponden por el número de etapa al que hacen referencia. Una remisión también puede designar una macroetapa (M5), o la etapa de entrada o de salida de la expansión que la contiene (E5, S5): escriba el número precedido de esa letra.",
+		"macroStepsTitle": "Macroetapas",
+		"macroStepsIntro": "Una macroetapa (norma IEC 60848) representa en una sola etapa una parte del grafcet, detallada aparte en su expansión. Permite que la vista de conjunto de un ciclo siga siendo legible. No es un subprograma reutilizable: cada macroetapa tiene su propia expansión y se dibuja una sola vez en el proyecto.",
+		"macroStepsCreateTitle": "Crear una macroetapa",
+		"macroStepsCreateItems": [
+			"Arrastre la herramienta «Macroetapa» de la barra de herramientas al grafcet y conéctela a sus transiciones como una etapa.",
+			"Su expansión se crea al mismo tiempo, con una etapa de entrada y una etapa de salida unidas por una transición. Aparece en el explorador debajo del grafcet que contiene la macroetapa.",
+			"Haga doble clic en la macroetapa para abrir su expansión. Haga doble clic en su etiqueta (M1) para cambiar su número.",
+			"Una expansión puede contener otras macroetapas, pero nunca a sí misma, ni siquiera indirectamente."
+		],
+		"macroStepsVariablesTitle": "Números y variables",
+		"macroStepsVariablesItems": [
+			"Los números de macroetapa son independientes de los números de etapa: la macro M5 y la etapa 5 pueden coexistir.",
+			"XM5 es verdadera mientras al menos una etapa de la expansión de M5 esté activa, incluidas las de las macroetapas que contiene.",
+			"XE5 y XS5 son las variables de la etapa de entrada E5 y de la etapa de salida S5.",
+			"Las demás etapas de la expansión son etapas normales, con un número único en el proyecto. La primera recibe el número de la macro multiplicado por 10 (50 para M5), o el primer número libre siguiente."
+		],
+		"macroStepsBehaviourTitle": "Funcionamiento",
+		"macroStepsBehaviourItems": [
+			"Franquear una transición situada antes de M5 activa E5.",
+			"Las transiciones situadas después de M5 solo pueden franquearse cuando S5 está activa, y al franquearlas solo se desactiva S5. Si otras etapas de la expansión siguen activas, continúan así y XM5 sigue siendo verdadera.",
+			"Una macroetapa no tiene acciones: coloque las acciones en las etapas de la expansión.",
+			"Una expansión puede tener etapas iniciales, activadas en el primer ciclo como las de los demás grafcets. Las etapas de entrada y de salida no pueden ser iniciales."
+		],
+		"macroStepsOrphanBody": "Pegar una macroetapa cuya expansión ya no está vinculada (después de cortarla, por ejemplo) la vincula a esa expansión, que conserva sus números. En los demás casos, al pegar se crea una macroetapa nueva, con el número siguiente y una copia completa de la expansión. Al eliminar una macroetapa se conserva su expansión, mostrada como «sin vincular» en el explorador: entonces no se analiza ni se ejecuta. Para volver a colocar su macroetapa, arrastre la expansión desde el explorador a un grafcet. También puede hacer clic derecho en una macroetapa existente para vincularla a esa expansión, o eliminar la expansión desde el explorador.",
 		"commentsTitle": "Comentarios",
 		"commentsBody1": "Los comentarios son anotaciones de texto libre colocadas en el lienzo. No tienen efecto en la ejecución y solo sirven para documentar el diagrama.",
 		"commentsBody2": "Para cambiar el texto de un comentario, haz doble clic en él.",
@@ -805,7 +831,10 @@
 			"Exportar y Cerrar proyecto: sin atajo (menú Archivo)"
 		],
 		"projectTitle": "Proyecto",
-		"projectItems": ["Ctrl+G: Nuevo grafcet", "Ctrl+L: Nuevo ladder"],
+		"projectItems": [
+			"Ctrl+G: Nuevo grafcet",
+			"Ctrl+L: Nuevo ladder"
+		],
 		"editTitle": "Edición",
 		"editItems": [
 			"Ctrl+Z: Deshacer",

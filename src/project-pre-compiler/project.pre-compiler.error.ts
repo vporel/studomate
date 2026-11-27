@@ -2,6 +2,7 @@ export type ProjectPreCompilerErrorSource = {
 	sourceType:
 		| "grafcet"
 		| "grafcet-step"
+		| "grafcet-macro-step"
 		| "grafcet-transition"
 		| "grafcet-action"
 		| "ladder"
@@ -16,6 +17,12 @@ export class ProjectPreCompilerErrorSourceBuilder {
 
 	static buildStepSource(stepId: string): ProjectPreCompilerErrorSource {
 		return { sourceType: "grafcet-step", sourceId: stepId };
+	}
+
+	static buildMacroStepSource(
+		macroStepId: string,
+	): ProjectPreCompilerErrorSource {
+		return { sourceType: "grafcet-macro-step", sourceId: macroStepId };
 	}
 
 	static buildTransitionSource(

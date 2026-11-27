@@ -1,6 +1,7 @@
 import { ACTION_HANDLES_TO_TYPES } from "../action.schema";
 import Connection, { ConnectionSide } from "../connection.schema";
 import Element, { ElementType } from "../element.schema";
+import { MACRO_STEP_HANDLES_TO_TYPES } from "../macro-step.schema";
 import { JUNCTION_AND_END_HANDLES_TO_TYPES } from "../junction-and-end.schema";
 import { JUNCTION_AND_START_HANDLES_TO_TYPES } from "../junction-and-start.schema";
 import { JUNCTION_OR_END_HANDLES_TO_TYPES } from "../junction-or-end.schema";
@@ -21,6 +22,7 @@ export const HANDLES_TO_TYPES_MAP: Record<
 	"junction-or-start": JUNCTION_OR_START_HANDLES_TO_TYPES,
 	"junction-or-end": JUNCTION_OR_END_HANDLES_TO_TYPES,
 	step: STEP_HANDLES_TO_TYPES,
+	"macro-step": MACRO_STEP_HANDLES_TO_TYPES,
 	"step-referral-source": STEP_REFERRAL_SOURCE_HANDLES_TO_TYPES,
 	"step-referral-target": STEP_REFERRAL_TARGET_HANDLES_TO_TYPES,
 	transition: TRANSITION_HANDLES_TO_TYPES,

@@ -2,6 +2,7 @@ import { Dialect } from "@/expression-language/dialect.enum";
 import { Environment } from "@/simulator/interpreter/environment/environment";
 import Element from "@/schemas/grafcet/element.schema";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import Program from "@/schemas/program/program.schema";
 import ProjectAnalyserIssue from "@/project-analyser/project.analyser.issue";
 
 export type ElementAnalyseIsolatedOptions = {
@@ -37,5 +38,6 @@ export default abstract class GrafcetElementAnalyser<E extends Element<any>> {
 		grafcet: Grafcet,
 		environment: Environment,
 		dialect: Dialect,
+		programs: Record<string, Program>,
 	): ProjectAnalyserIssue[];
 }
