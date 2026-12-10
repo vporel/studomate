@@ -22,7 +22,7 @@ export function syncMountedPrograms(state: ProgramManagers): void {
  * their snapshots hold what was rewritten (old mnemonics, numbers, keywords). The others keep
  * theirs.
  */
-export function clearRewrittenProgramsStacks(
+export function clearRewrittenProgramsCommandsStacks(
 	state: ProgramManagers,
 	newProject: Project,
 	previous: Project,
@@ -61,5 +61,5 @@ export default function adoptRewrittenPrograms(
 	previous: Project,
 ): void {
 	syncMountedPrograms(state);
-	clearRewrittenProgramsStacks(state, newProject, previous);
+	clearRewrittenProgramsCommandsStacks(state, newProject, previous);
 }

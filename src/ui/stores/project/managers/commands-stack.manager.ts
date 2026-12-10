@@ -1,15 +1,15 @@
-import { refuseEdit } from "../editability";
-import {
-	clearRewrittenProgramsStacks,
-	syncMountedPrograms,
-} from "./rewritten-programs";
 import CommandsStack from "@/schemas/commands/commands-stack.schema";
 import AbstractProjectCommand from "@/schemas/project/commands/abstract-project.command";
 import Project from "@/schemas/project/project.schema";
+import { refuseEdit } from "../editability";
 import {
 	ProjectStoreGetFunction,
 	ProjectStoreSetFunction,
 } from "../project.store";
+import {
+	clearRewrittenProgramsCommandsStacks,
+	syncMountedPrograms,
+} from "./rewritten-programs";
 
 export default class ProjectCommandsStackManager {
 	private static COMMANDS_STACK_SIZE = 100;
@@ -91,7 +91,11 @@ export default class ProjectCommandsStackManager {
 			newProject.dialect === previous.dialect
 		)
 			return;
-		clearRewrittenProgramsStacks(this.getStoreState(), newProject, previous);
+		clearRewrittenProgramsCommandsStacks(
+			this.getStoreState(),
+			newProject,
+			previous,
+		);
 	}
 
 	private hasRenamedVariable(newProject: Project, previous: Project): boolean {

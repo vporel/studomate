@@ -9,7 +9,7 @@
 		"heading": "Simulación",
 		"autoOpenHmi": {
 			"label": "Abrir automáticamente la vista de simulación",
-			"description": "Al entrar en simulación, cambia automáticamente a la pestaña \"Simulación HMI\" si el proyecto tiene al menos una página HMI; si no, abre la pestaña de la escena 3D si el proyecto tiene una escena."
+			"description": "Al entrar en simulación, abre automáticamente la pestaña de la escena 3D si el proyecto tiene una escena; si no, cambia a la pestaña \"Simulación HMI\" si el proyecto tiene al menos una página HMI."
 		}
 	},
 	"defaultDialect": {

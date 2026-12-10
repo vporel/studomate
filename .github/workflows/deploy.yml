@@ -2,7 +2,7 @@ name: Déploiement
 
 # GitHub construit l'application et publie le résultat sur la branche `deploy`.
 # GitHub ne déploie rien : c'est au serveur de télécharger ce build depuis la branche
-# `deploy`, via un cron (voir ../deploy-o2switch/pull-deploy.sh).
+# `deploy`, via un cron (voir ~/deploy-scripts/pull-deploy.sh sur le serveur).
 
 on:
   push:

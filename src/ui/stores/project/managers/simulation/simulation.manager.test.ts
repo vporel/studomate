@@ -392,18 +392,19 @@ describe("SimulationManager", () => {
 			return opened;
 		}
 
-		it("ouvre la page HMI, et pas la scène 3D, quand le projet a les deux", () => {
+		it("ouvre la scène 3D, et pas la page HMI, quand le projet a les deux", () => {
 			const opened = start({
 				hmiPage: true,
 				sceneId: "carton-sorting",
 			});
-			expect(opened.hmi).toHaveBeenCalledTimes(1);
-			expect(opened.scene).not.toHaveBeenCalled();
+			expect(opened.scene).toHaveBeenCalledTimes(1);
+			expect(opened.hmi).not.toHaveBeenCalled();
 		});
 
-		it("ouvre la scène 3D quand le projet n'a pas de page HMI", () => {
-			const opened = start({ sceneId: "carton-sorting" });
-			expect(opened.scene).toHaveBeenCalledTimes(1);
+		it("ouvre la page HMI quand le projet n'a pas de scène 3D", () => {
+			const opened = start({ hmiPage: true });
+			expect(opened.hmi).toHaveBeenCalledTimes(1);
+			expect(opened.scene).not.toHaveBeenCalled();
 		});
 
 		it("laisse le gestionnaire d'affichage signaler une ouverture bloquée par le navigateur", () => {

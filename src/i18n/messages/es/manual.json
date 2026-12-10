@@ -144,7 +144,7 @@
 			"Idioma de la interfaz: francés, inglés o español. El selector de idioma del encabezado de las páginas públicas (inicio, manual) es independiente y no afecta a la aplicación;",
 			"Lenguaje de expresiones predeterminado: FR (ET, OU, NON...) o EN (AND, OR, NOT...), aplicado a los nuevos proyectos en blanco. El lenguaje de un proyecto existente se cambia en sus propiedades;",
 			"Ubicación de almacenamiento predeterminada: local o en la nube, usada para el primer guardado de un proyecto nuevo;",
-			"Abrir automáticamente la vista de simulación: al iniciar la simulación, cambia a la pestaña \"Simulación HMI\" si el proyecto tiene una página HMI y, si no, a la escena 3D si el proyecto tiene una."
+			"Abrir automáticamente la vista de simulación: al iniciar la simulación, abre la escena 3D si el proyecto tiene una y, si no, cambia a la pestaña \"Simulación HMI\" si el proyecto tiene una página HMI."
 		]
 	},
 	"projects": {
@@ -770,7 +770,7 @@
 			"Los valores de las variables se actualizan en tiempo real.",
 			"Si el proyecto está vinculado a una escena 3D, sus sensores alimentan las entradas asociadas y las salidas del programa controlan la escena (consulta la sección Escena 3D).",
 			"Los editores de grafcet y de ladder son de solo lectura.",
-			"Al iniciar la simulación, la pestaña \"Simulación HMI\" se abre automáticamente si el proyecto contiene páginas HMI; sin ninguna página HMI, se abre en su lugar la escena 3D si el proyecto tiene una (consulta la sección Escena 3D). Esta apertura automática se puede desactivar en Archivo → Preferencias."
+			"Al iniciar la simulación, la escena 3D se abre automáticamente si el proyecto tiene una (consulta la sección Escena 3D); sin escena 3D, se abre en su lugar la pestaña \"Simulación HMI\" si el proyecto contiene páginas HMI. Esta apertura automática se puede desactivar en Archivo → Preferencias."
 		],
 		"watchTitle": "Tablas de observación y modificación de variables",
 		"watchIntro": "El panel lateral derecho muestra las tablas de observación y modificación de variables, con cuatro pestañas:",
