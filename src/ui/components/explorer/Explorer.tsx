@@ -17,6 +17,7 @@ import ExplorerContextMenu from "./context-menu/ExplorerContextMenu";
 import { ExplorerContextMenuElement } from "./context-menu/explorer-context-menu";
 import useContextMenuState from "@/ui/lib/context-menu/useContextMenuState";
 import { useProjectStore } from "../projects/ProjectContext";
+import useExplorerExpansion from "./useExplorerExpansion";
 
 export const treeItemStyles: CustomTreeItemStyles = {
 	root: {
@@ -37,6 +38,7 @@ export const treeItemStyles: CustomTreeItemStyles = {
 const Explorer = ({ style }: { style?: React.CSSProperties }) => {
 	const t = useT("explorer");
 	const explorerRef = useRef<HTMLDivElement>(null);
+	const expansion = useExplorerExpansion();
 	const project = useProjectStore((state) => state.project);
 	const onLadder = useProjectStore(
 		(state) => state.activeScopeType === "ladder",
@@ -77,10 +79,7 @@ const Explorer = ({ style }: { style?: React.CSSProperties }) => {
 			}}
 		>
 			<ExplorerHeader />
-			<SimpleTreeView
-				aria-label={t("ariaLabel")}
-				defaultExpandedItems={["variables", "programs", "hmi", "configuration"]}
-			>
+			<SimpleTreeView aria-label={t("ariaLabel")} {...expansion}>
 				<CustomTreeItem
 					itemId="configuration"
 					label={t("sections.configuration")}

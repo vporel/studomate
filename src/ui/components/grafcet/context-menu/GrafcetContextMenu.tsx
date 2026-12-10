@@ -13,6 +13,9 @@ import useBooleanState from "@/ui/lib/hooks/useBooleanState";
 import useExportProgramPdf from "@/ui/pdf/useExportProgramPdf";
 import type { PdfExportProgramConfig } from "@/ui/pdf/usePdfExport";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
+import { getDefaultPageReset } from "@/ui/utils/grafcet/grafcet-page-resize";
+import { GRAFCET_DEFAULT_PAGE_SIZE } from "@/schemas/grafcet/grafcet.schema";
+import { toast } from "react-toastify";
 import { XYPosition } from "@xyflow/react";
 import { useCallback, useMemo, useState } from "react";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
@@ -44,8 +47,11 @@ import transitionContextMenuItems from "./transition-context-menu-items";
  */
 const GrafcetContextMenu = ({
 	flowDimensions,
+	pageResizable,
 }: {
 	flowDimensions: { width: number; height: number };
+	/** False in an embedded editor, where the page keeps the size of the exercise. */
+	pageResizable: boolean;
 }) => {
 	const { contextMenuEvents } = useGrafcetContext();
 	const [element, setElement] = useState<GrafcetContextMenuElement>({
@@ -84,6 +90,7 @@ const GrafcetContextMenu = ({
 	const tMenuRaw = useT("grafcetEditor.menu");
 	const tActionTypesRaw = useT("grafcetEditor.actionTypes");
 	const tActionModesRaw = useT("grafcetEditor.actionModes");
+	const tToasts = useT("toasts");
 	const tMenu = useMemo<MenuTranslate>(
 		() => (key, values) => tMenuRaw(key as never, values as never),
 		[tMenuRaw],
@@ -101,6 +108,18 @@ const GrafcetContextMenu = ({
 	const menuItems: ContextMenuItemType[][] = useMemo(() => {
 		const items: ContextMenuItemType[][] = [];
 		if (element.type == "pane") {
+			const { width, height } = grafcet.getPageSize();
+			const enlarged =
+				width !== GRAFCET_DEFAULT_PAGE_SIZE.width ||
+				height !== GRAFCET_DEFAULT_PAGE_SIZE.height;
+			const onResetPageSize =
+				canEdit && enlarged
+					? () => {
+							const reset = getDefaultPageReset(grafcet);
+							if (reset) workflowManager.resizePage(reset);
+							else toast.error(tToasts("pageResetContentTooLarge"));
+						}
+					: null;
 			items.push(
 				...paneContextMenuItems(
 					viewManager,
@@ -109,6 +128,7 @@ const GrafcetContextMenu = ({
 					canPaste,
 					tMenu,
 					canExport ? onExport : null,
+					pageResizable ? onResetPageSize : undefined,
 				),
 			);
 		} else {
@@ -200,11 +220,13 @@ const GrafcetContextMenu = ({
 		grafcetId,
 		getDialect,
 		canEdit,
+		pageResizable,
 		simulationManager,
 		forcedVariables,
 		getPrograms,
 		openExpansion,
 		tMenu,
+		tToasts,
 		tActionTypes,
 		tActionModes,
 	]);

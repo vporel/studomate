@@ -19,6 +19,7 @@ function setup({
 	disabled = false,
 	zoom = null as number | null,
 	elementType = "step" as "step" | "transition",
+	initial = false,
 } = {}) {
 	(useGrafcetStore as unknown as jest.Mock).mockImplementation(
 		selectorImplementation({ zoom }),
@@ -32,7 +33,7 @@ function setup({
 			<GrafcetTool
 				element={
 					elementType === "step"
-						? { type: "step", extraData: {} }
+						? { type: "step", extraData: { initial } }
 						: { type: "transition" }
 				}
 				disabled={disabled}
@@ -49,6 +50,22 @@ describe("GrafcetTool", () => {
 		expect(
 			document.querySelector(".grafcet-toolbar__step"),
 		).toBeInTheDocument();
+	});
+
+	it.each([
+		["transition", "Transition"],
+		["step", "Étape"],
+	] as const)("nomme l'outil %s au survol", async (elementType, label) => {
+		setup({ elementType });
+
+		fireEvent.mouseOver(screen.getByLabelText(label));
+
+		expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+	});
+
+	it("distingue l'étape initiale", () => {
+		setup({ initial: true });
+		expect(screen.getByLabelText("Étape initiale")).toBeInTheDocument();
 	});
 
 	it("est activé en mode DESIGN", () => {

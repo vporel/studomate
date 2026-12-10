@@ -16,6 +16,7 @@ import { useGrafcetStore } from "../context/GrafcetContext";
 import React, { type FC, useState } from "react";
 import GrafcetHandle from "./GrafcetHandle";
 import GrafcetNode from "./GrafcetNode";
+import { isStepNumberDraft, parseStepNumber } from "./step-number-text";
 import StepNumberInput from "./StepNumberInput";
 import useOpenMacroExpansion from "./useOpenMacroExpansion";
 
@@ -26,8 +27,8 @@ export type MacroStepNodeProps = NodeProps<MacroStepNodeType>;
 /** Distance, in px, between the top or bottom of the square and its horizontal line. */
 const LINE_OFFSET = 7;
 
-/** The number takes the colours of the square, which change in simulation and on hover. */
-const INHERITED_COLORS = { background: "transparent", color: "inherit" };
+/** The number takes the colour of the square, which changes in simulation and on hover. */
+const INHERITED_COLOR = { color: "inherit" };
 
 const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 	const th = useTheme();
@@ -61,11 +62,8 @@ const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 		if (draft === null) return;
 		setDraft(null);
 		//A pasted text goes through the keyboard filter of the input
-		if (!/^\d*$/.test(draft)) return;
-		workflowManager.setMacroNumber(
-			data.expansionId,
-			draft === "" ? "" : Number(draft),
-		);
+		if (!isStepNumberDraft(draft)) return;
+		workflowManager.setMacroNumber(data.expansionId, parseStepNumber(draft));
 	};
 
 	const lineSx = {
@@ -138,7 +136,7 @@ const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 								if (draft !== null) setDraft(value);
 							}}
 							onCommit={commitNumber}
-							style={INHERITED_COLORS}
+							style={INHERITED_COLOR}
 						/>
 					</Box>
 				</Box>

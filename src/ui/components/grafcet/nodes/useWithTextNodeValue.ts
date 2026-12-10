@@ -1,17 +1,14 @@
-import { formatAnalysisIssue } from "@/bridge/analysis-issue-formatter";
-import GrafcetElementAnalyserFactory from "@/project-analyser/analysers/grafcet/element-analyser.factory";
 import { ElementType } from "@/schemas/grafcet/element.schema";
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
-import { useLocaleContext } from "@/ui/i18n/LocaleProvider";
 import {
 	Dispatch,
 	SetStateAction,
 	useCallback,
 	useEffect,
-	useMemo,
 	useState,
 } from "react";
-import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
+import { useGrafcetStore } from "../context/GrafcetContext";
+import useElementError from "./useElementError";
 
 /** How the text typed in a node maps to its data, when it is more than one property. */
 export type TextNodeValueCodec = {
@@ -24,8 +21,7 @@ export default function useWithTextNodeValue(
 	nodeType: ElementType,
 	data: any,
 	valueProperty: string,
-	transformToNumberBeforeSave: boolean = false,
-	/** Stable across renders. Replaces `valueProperty` and the number transformation. */
+	/** Stable across renders. Replaces `valueProperty`. */
 	codec?: TextNodeValueCodec,
 ): [
 	value: string,
@@ -35,8 +31,6 @@ export default function useWithTextNodeValue(
 	saveValue: () => void,
 	error: string | false,
 ] {
-	const { store } = useGrafcetContext();
-	const { locale } = useLocaleContext();
 	const workflowManager = useGrafcetStore((state) => state.workflowManager);
 	const read = useCallback(
 		(source: any): string =>
@@ -55,25 +49,11 @@ export default function useWithTextNodeValue(
 		[canEdit],
 	);
 	const [error, setError] = useState<string | false>(false);
-	const analyser = useMemo(
-		() => GrafcetElementAnalyserFactory.getAnalyser(nodeType),
-		[nodeType],
-	);
-	const transformValue = useCallback(
-		(v: string) => {
-			let transformedValue: any = v;
-			if (transformToNumberBeforeSave) {
-				transformedValue =
-					v === "" || isNaN(parseInt(v)) || parseInt(v) < 0 ? "" : parseInt(v);
-			}
-			return transformedValue;
-		},
-		[transformToNumberBeforeSave],
-	);
+	const getError = useElementError(nodeId, nodeType);
 	const toData = useCallback(
 		(text: string): Record<string, unknown> =>
-			codec ? codec.write(text) : { [valueProperty]: transformValue(text) },
-		[codec, valueProperty, transformValue],
+			codec ? codec.write(text) : { [valueProperty]: text },
+		[codec, valueProperty],
 	);
 	const saveValue = useCallback(() => {
 		workflowManager.updateNodeData(nodeId, toData(value));
@@ -89,21 +69,9 @@ export default function useWithTextNodeValue(
 	const setValue = useCallback(
 		(newValue: string) => {
 			_setValue(newValue);
-			//Check errors
-			const { grafcet, getDialect } = store!.getState();
-			const elementCopy = grafcet!.getElementById(nodeId)!.copy();
-			elementCopy.updateData(toData(newValue));
-			const issues =
-				analyser?.analyseIsolated(elementCopy, {
-					allowEmptyContent: true,
-					dialect: getDialect(),
-				}) ?? [];
-			const errors = issues.filter((issue) => issue.severity === "error");
-			setError(
-				errors.length > 0 ? formatAnalysisIssue(errors[0], locale) : false,
-			);
+			setError(getError(toData(newValue)));
 		},
-		[toData, nodeId, store, analyser, locale],
+		[toData, getError],
 	);
 
 	return [value, setValue, editing, setEditing, saveValue, error];

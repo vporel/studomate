@@ -5,7 +5,7 @@ import { JunctionData } from "@/schemas/grafcet/junction.schema";
 import { useGrafcetStore } from "@/ui/components/grafcet/context/GrafcetContext";
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
 import { act, renderHook } from "@testing-library/react";
-import { selectorImplementation } from "@tests/utils/store-mocks";
+import { grafcetStoreState } from "@tests/utils/store-mocks";
 import { useUpdateNodeInternals } from "@xyflow/react";
 import useKeyboardEventsHandler from "./useKeyboardEventsHandler";
 
@@ -57,7 +57,9 @@ describe("useKeyboardEventsHandler", () => {
 
 	beforeEach(() => {
 		(useGrafcetStore as jest.Mock).mockImplementation(
-			selectorImplementation({ workflowManager }),
+			grafcetStoreState({
+				workflowManager,
+			}),
 		);
 		(useUpdateNodeInternals as jest.Mock).mockReturnValue(updateNodeInternals);
 		(useCanEditActivePage as jest.Mock).mockReturnValue(true);

@@ -13,6 +13,8 @@ export default class Comment extends Element<CommentData> {
 		height: 40,
 	};
 
+	static MIN_DIMENSIONS: Dimensions = Comment.DEFAULT_DIMENSIONS;
+
 	static generateDefaultData(): CommentData {
 		return {
 			text: "Commentaire",

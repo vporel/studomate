@@ -12,6 +12,7 @@ const WHATS_NEW_SLIDE_IDS = [
 	"edgeReceptivities",
 	"multipleInitialSteps",
 	"macroSteps",
+	"grafcetPageAndProperties",
 ] as const;
 
 export type WhatsNewSlideId = (typeof WHATS_NEW_SLIDE_IDS)[number];

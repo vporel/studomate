@@ -44,7 +44,6 @@ const StepReferralTargetNode: FC<StepReferralTargetNodeProps> = ({
 		"step-referral-target",
 		data,
 		"sourceStepNumber",
-		true,
 		TARGET_REFERRAL_CODEC,
 	);
 

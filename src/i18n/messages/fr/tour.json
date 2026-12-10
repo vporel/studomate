@@ -44,6 +44,10 @@
 				"canvas": {
 					"title": "Canevas",
 					"description": "Déposez vos éléments ici. Double-cliquez sur une étape, une transition ou une action pour modifier son texte ; le clic droit ouvre un menu d'actions."
+				},
+				"properties": {
+					"title": "Propriétés",
+					"description": "Réglez ici l'élément sélectionné, ou les dimensions de la page. Ce panneau se ferme avec sa croix, et se rouvre avec l'icône à droite de la barre d'outils."
 				}
 			}
 		},

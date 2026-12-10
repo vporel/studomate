@@ -15,12 +15,14 @@ import usePageEditingEnabled from "@/ui/components/projects/usePageEditingEnable
 import { Box, Typography } from "@mui/material";
 import {
 	MouseEvent as ReactMouseEvent,
+	Ref,
 	useCallback,
 	useEffect,
 	useRef,
 	useState,
 } from "react";
 import { SNAP_GRID } from "@/ui/components/hmi/logic/constants";
+import EditorPropertiesPanel from "@/ui/components/properties/EditorPropertiesPanel";
 import HmiCanvasSidebarSection from "./HmiCanvasSidebarSection";
 import HmiObjectsPanel from "./HmiObjectsPanel";
 import HmiPagePropertiesPanel from "./HmiPagePropertiesPanel";
@@ -39,9 +41,11 @@ import useHmiWidgetResize, {
 interface HmiCanvasProps {
 	isSimulation: boolean;
 	zoom: number;
+	/** Set on the area that scrolls around the canvas, the sidebar excluded. */
+	scrollAreaRef?: Ref<HTMLDivElement>;
 }
 
-const HmiCanvas = ({ isSimulation, zoom }: HmiCanvasProps) => {
+const HmiCanvas = ({ isSimulation, zoom, scrollAreaRef }: HmiCanvasProps) => {
 	const t = useT("hmiEditor.panel");
 	const hmiPage = useHmiStore((s) => s.hmiPage);
 	const selectedWidgetIds = useHmiStore((s) => s.selectedWidgetIds);
@@ -234,137 +238,142 @@ const HmiCanvas = ({ isSimulation, zoom }: HmiCanvasProps) => {
 	const soleSelectedWidget =
 		selectedWidgets.length === 1 ? selectedWidgets[0] : null;
 
-	// Un seul bloc de la colonne latérale déplié à la fois (voir `HmiCanvasSidebarSection`).
-	const [expandedSection, setExpandedSection] = useState<
-		"properties" | "objects"
-	>("properties");
+	const [collapsedSections, setCollapsedSections] = useState({
+		properties: false,
+		objects: false,
+	});
+	const toggleSection = (section: keyof typeof collapsedSections) =>
+		setCollapsedSections((collapsed) => ({
+			...collapsed,
+			[section]: !collapsed[section],
+		}));
 
 	return (
-		<Box
-			sx={{
-				display: "flex",
-				gap: 1,
-				justifyContent: "center",
-				alignItems: "flex-start",
-				p: 1,
-				height: "100%",
-				overflow: "auto",
-			}}
-		>
-			{/* Conteneur aux dimensions zoomées — clippe le canvas transformé */}
+		<Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
 			<Box
-				data-tour="canvas"
-				ref={canvasWrapperRef}
-				onDragOver={onDragOver}
-				onDrop={onDrop}
+				ref={scrollAreaRef}
 				sx={{
-					position: "relative",
-					overflow: "hidden",
-					width: HMI_CANVAS_WIDTH * zoom,
-					height: HMI_CANVAS_HEIGHT * zoom,
-					flexShrink: 0,
+					flex: 1,
+					minWidth: 0,
+					overflow: "auto",
+					backgroundColor: "rgb(235,235,235)",
+					p: 2,
 				}}
 			>
-				{/* Canvas réel mis à l'échelle depuis le coin supérieur gauche */}
 				<Box
-					onClick={handleCanvasClick}
-					onContextMenu={handleCanvasContextMenu}
-					onMouseDown={handleCanvasMouseDown}
 					sx={{
-						width: HMI_CANVAS_WIDTH,
-						height: HMI_CANVAS_HEIGHT,
-						backgroundColor: "#fff",
-						backgroundImage: !editable
-							? "none"
-							: "linear-gradient(to right, #e8e8e8 1px, transparent 1px), linear-gradient(to bottom, #e8e8e8 1px, transparent 1px)",
-						backgroundSize: `${SNAP_GRID}px ${SNAP_GRID}px`,
-						border: "1px solid #ccc",
-						boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-						position: "relative",
-						transformOrigin: "top left",
-						transform: `scale(${zoom})`,
+						display: "flex",
+						justifyContent: "safe center",
+						alignItems: "flex-start",
+						p: 1,
 					}}
 				>
-					{Object.values(hmiPage.widgets).map((widget) => {
-						const isSelected = selectedWidgetIds.includes(widget.id);
-						return (
-							<HmiWidgetItem
-								key={widget.id}
-								widget={widget}
-								isSelected={isSelected}
-								isSimulation={isSimulation}
-								editable={editable}
-								showResizeHandle={
-									editable && isSelected && soleSelectedWidget?.id === widget.id
-								}
-								previewOffset={
-									isSelected && dragPreview?.widgetIds.includes(widget.id)
-										? { dx: dragPreview.dx, dy: dragPreview.dy }
-										: undefined
-								}
-								previewSize={
-									soleSelectedWidget?.id === widget.id
-										? (geometryPreview?.size ?? undefined)
-										: undefined
-								}
-								previewPosition={
-									soleSelectedWidget?.id === widget.id
-										? (geometryPreview?.position ?? undefined)
-										: undefined
-								}
-								onSetVariableValue={setVariableValue}
-								onTriggerEvent={triggerWidgetEvent}
-								onDragStart={handleWidgetDragStart}
-								onResizeStart={handleWidgetResizeStart}
-								onContextMenu={handleWidgetContextMenu}
-							/>
-						);
-					})}
-
-					{marqueeRect && (
+					{/* Conteneur aux dimensions zoomées — clippe le canvas transformé */}
+					<Box
+						data-tour="canvas"
+						ref={canvasWrapperRef}
+						onDragOver={onDragOver}
+						onDrop={onDrop}
+						sx={{
+							position: "relative",
+							overflow: "hidden",
+							width: HMI_CANVAS_WIDTH * zoom,
+							height: HMI_CANVAS_HEIGHT * zoom,
+							flexShrink: 0,
+						}}
+					>
+						{/* Canvas réel mis à l'échelle depuis le coin supérieur gauche */}
 						<Box
+							onClick={handleCanvasClick}
+							onContextMenu={handleCanvasContextMenu}
+							onMouseDown={handleCanvasMouseDown}
 							sx={{
-								position: "absolute",
-								left: marqueeRect.x,
-								top: marqueeRect.y,
-								width: marqueeRect.width,
-								height: marqueeRect.height,
-								border: "1px solid #1976d2",
-								backgroundColor: "rgba(25, 118, 210, 0.1)",
-								pointerEvents: "none",
+								width: HMI_CANVAS_WIDTH,
+								height: HMI_CANVAS_HEIGHT,
+								backgroundColor: "#fff",
+								backgroundImage: !editable
+									? "none"
+									: "linear-gradient(to right, #e8e8e8 1px, transparent 1px), linear-gradient(to bottom, #e8e8e8 1px, transparent 1px)",
+								backgroundSize: `${SNAP_GRID}px ${SNAP_GRID}px`,
+								border: "1px solid #ccc",
+								boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+								position: "relative",
+								transformOrigin: "top left",
+								transform: `scale(${zoom})`,
 							}}
-						/>
-					)}
-				</Box>
+						>
+							{Object.values(hmiPage.widgets).map((widget) => {
+								const isSelected = selectedWidgetIds.includes(widget.id);
+								return (
+									<HmiWidgetItem
+										key={widget.id}
+										widget={widget}
+										isSelected={isSelected}
+										isSimulation={isSimulation}
+										editable={editable}
+										showResizeHandle={
+											editable &&
+											isSelected &&
+											soleSelectedWidget?.id === widget.id
+										}
+										previewOffset={
+											isSelected && dragPreview?.widgetIds.includes(widget.id)
+												? { dx: dragPreview.dx, dy: dragPreview.dy }
+												: undefined
+										}
+										previewSize={
+											soleSelectedWidget?.id === widget.id
+												? (geometryPreview?.size ?? undefined)
+												: undefined
+										}
+										previewPosition={
+											soleSelectedWidget?.id === widget.id
+												? (geometryPreview?.position ?? undefined)
+												: undefined
+										}
+										onSetVariableValue={setVariableValue}
+										onTriggerEvent={triggerWidgetEvent}
+										onDragStart={handleWidgetDragStart}
+										onResizeStart={handleWidgetResizeStart}
+										onContextMenu={handleWidgetContextMenu}
+									/>
+								);
+							})}
 
-				<HmiContextMenu
-					visible={contextMenuVisible}
-					element={contextMenuElement}
-					position={contextMenuPosition}
-					onClose={closeContextMenu}
-					canvasWidth={HMI_CANVAS_WIDTH * zoom}
-					canvasHeight={HMI_CANVAS_HEIGHT * zoom}
-				/>
+							{marqueeRect && (
+								<Box
+									sx={{
+										position: "absolute",
+										left: marqueeRect.x,
+										top: marqueeRect.y,
+										width: marqueeRect.width,
+										height: marqueeRect.height,
+										border: "1px solid #1976d2",
+										backgroundColor: "rgba(25, 118, 210, 0.1)",
+										pointerEvents: "none",
+									}}
+								/>
+							)}
+						</Box>
+
+						<HmiContextMenu
+							visible={contextMenuVisible}
+							element={contextMenuElement}
+							position={contextMenuPosition}
+							onClose={closeContextMenu}
+							canvasWidth={HMI_CANVAS_WIDTH * zoom}
+							canvasHeight={HMI_CANVAS_HEIGHT * zoom}
+						/>
+					</Box>
+				</Box>
 			</Box>
 
 			{inspectable && (
-				<Box
-					data-tour="properties"
-					sx={{
-						width: 300,
-						flexShrink: 0,
-						display: "flex",
-						flexDirection: "column",
-						gap: 1,
-						// Somme des hauteurs des blocs bornée à celle du canvas affiché — chacun défile
-						// dans son propre espace plutôt que de dépasser (voir `HmiCanvasSidebarSection`).
-						maxHeight: HMI_CANVAS_HEIGHT * zoom,
-					}}
-				>
+				<EditorPropertiesPanel data-tour="properties">
 					<HmiCanvasSidebarSection
 						title={t("properties")}
-						collapsed={expandedSection !== "properties"}
-						onToggle={() => setExpandedSection("properties")}
+						collapsed={collapsedSections.properties}
+						onToggle={() => toggleSection("properties")}
 					>
 						{soleSelectedWidget ? (
 							<HmiWidgetPropertiesPanel
@@ -389,12 +398,12 @@ const HmiCanvas = ({ isSimulation, zoom }: HmiCanvasProps) => {
 					<HmiCanvasSidebarSection
 						title={t("objects")}
 						fillRemainingSpace
-						collapsed={expandedSection !== "objects"}
-						onToggle={() => setExpandedSection("objects")}
+						collapsed={collapsedSections.objects}
+						onToggle={() => toggleSection("objects")}
 					>
 						<HmiObjectsPanel />
 					</HmiCanvasSidebarSection>
-				</Box>
+				</EditorPropertiesPanel>
 			)}
 
 			{soleSelectedWidget && (

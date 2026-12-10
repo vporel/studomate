@@ -12,7 +12,7 @@ describe("editor tour step builders", () => {
 	});
 
 	it.each([
-		["grafcet", ["toolbar", "canvas"]],
+		["grafcet", ["toolbar", "canvas", "properties"]],
 		["ladder", ["toolbar", "systemBlocks", "addSection", "canvas"]],
 		["hmi", ["toolbar", "canvas", "properties"]],
 	] as const)(

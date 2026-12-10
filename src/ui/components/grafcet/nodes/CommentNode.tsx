@@ -22,14 +22,14 @@ const CommentNode: FC<CommentNodeProps> = ({
 	const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 	const borderColor = selected ? th.palette.primary.main : "black";
 	const [editingText, setEditingText, editing, setEditing, saveText, error] =
-		useWithTextNodeValue(id, "comment", data, "text", false);
+		useWithTextNodeValue(id, "comment", data, "text");
 
 	return (
 		<>
 			<NodeResizer
 				isVisible={selected}
-				minWidth={Comment.DEFAULT_DIMENSIONS.width}
-				minHeight={Comment.DEFAULT_DIMENSIONS.height}
+				minWidth={Comment.MIN_DIMENSIONS.width}
+				minHeight={Comment.MIN_DIMENSIONS.height}
 			/>
 			<GrafcetNode
 				id={id}

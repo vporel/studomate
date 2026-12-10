@@ -44,6 +44,10 @@
 				"canvas": {
 					"title": "Canvas",
 					"description": "Drop your elements here. Double-click a step, a transition or an action to edit its text; right-click opens an action menu."
+				},
+				"properties": {
+					"title": "Properties",
+					"description": "Set up the selected element here, or the size of the page. Close this panel with its cross, and reopen it with the icon on the right of the toolbar."
 				}
 			}
 		},

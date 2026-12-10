@@ -23,6 +23,8 @@
 	"view": {
 		"title": "View",
 		"explorer": "Explorer",
+		"grafcetEditor": "Grafcet editor",
+		"properties": "Properties",
 		"crossReferences": "Cross-references",
 		"analysisResults": "Analysis results",
 		"scene3d": "3D scene",

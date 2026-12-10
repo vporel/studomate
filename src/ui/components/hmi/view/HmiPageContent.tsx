@@ -4,7 +4,7 @@ import ZoomControls from "@/ui/components/app-toolbar/ZoomControls";
 import HmiWidgetToolbarItem from "@/ui/components/hmi/toolbar/HmiWidgetToolbarItem";
 import Page from "@/ui/components/pages/Page";
 import FlexBox from "@/ui/lib/boxes/FlexBox";
-import { Box, Divider } from "@mui/material";
+import { Divider } from "@mui/material";
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePageEditingEnabled from "@/ui/components/projects/usePageEditingEnabled";
 import { useT } from "@/ui/i18n/useT";
@@ -26,8 +26,6 @@ import HmiCanvas from "./HmiCanvas";
 
 /** Space taken around the canvas: the scroll area padding and the canvas row padding, on each axis. */
 const CANVAS_SURROUND_PX = 2 * 16 + 2 * 8;
-/** Width of the editing sidebar and the gap separating it from the canvas. */
-const SIDEBAR_WIDTH_PX = 300 + 8;
 
 interface HmiPageContentProps {
 	hmiPageId: string;
@@ -71,10 +69,7 @@ const HmiPageContent = ({
 		const refit = () =>
 			setZoom(
 				getHmiFitZoom({
-					availableWidth:
-						area.clientWidth -
-						CANVAS_SURROUND_PX -
-						(showPalette ? SIDEBAR_WIDTH_PX : 0),
+					availableWidth: area.clientWidth - CANVAS_SURROUND_PX,
 					availableHeight: area.clientHeight - CANVAS_SURROUND_PX,
 					minZoom: FIT_ZOOM_MIN,
 				}),
@@ -82,7 +77,7 @@ const HmiPageContent = ({
 		const observer = new ResizeObserver(refit);
 		observer.observe(area);
 		return () => observer.disconnect();
-	}, [fitting, showPalette]);
+	}, [fitting]);
 
 	return (
 		<Page pageId={tabPageId ?? hmiPageId} sx={{ flexDirection: "column" }}>
@@ -145,17 +140,11 @@ const HmiPageContent = ({
 				/>
 			</FlexBox>
 
-			<Box
-				ref={scrollAreaRef}
-				sx={{
-					flex: 1,
-					overflow: "auto",
-					backgroundColor: "rgb(235,235,235)",
-					p: 2,
-				}}
-			>
-				<HmiCanvas isSimulation={isSimulation} zoom={zoom} />
-			</Box>
+			<HmiCanvas
+				isSimulation={isSimulation}
+				zoom={zoom}
+				scrollAreaRef={scrollAreaRef}
+			/>
 		</Page>
 	);
 };

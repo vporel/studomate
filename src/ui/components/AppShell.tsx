@@ -9,9 +9,8 @@ import AppMenuBar from "@/ui/components/header/menu-bar/AppMenuBar";
 import TitleBar from "@/ui/components/header/title-bar/TitleBar";
 import AppTour from "@/ui/components/product-tour/app-tour/AppTour";
 import PagesView from "@/ui/components/pages/PagesView";
-import SidePanel, {
-	useSidePanelContent,
-} from "@/ui/components/side-panel/SidePanel";
+import SidePanel from "@/ui/components/side-panel/SidePanel";
+import useSidePanelContent from "@/ui/components/side-panel/useSidePanelContent";
 import {
 	getSidePanelWidth,
 	setSidePanelWidth,

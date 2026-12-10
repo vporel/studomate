@@ -15,6 +15,10 @@
 		"macroSteps": {
 			"title": "Macro-étapes",
 			"body": "Structurez un grand GRAFCET avec les macro-étapes de la norme IEC 60848 : posez une macro-étape depuis la barre d'outils, puis double-cliquez dessus pour détailler son expansion, entre son étape d'entrée et son étape de sortie. La variable XM1 indique que la macro M1 est en cours."
+		},
+		"grafcetPageAndProperties": {
+			"title": "Pages GRAFCET redimensionnables et panneau Propriétés",
+			"body": "Votre grafcet dépasse la page A4 ? Tirez l'un de ses bords ou de ses coins pour l'agrandir. Et le nouveau panneau Propriétés, à droite de l'éditeur, règle l'élément sélectionné (réceptivité, action, numéro d'étape…) ou les dimensions de la page. Vous pouvez le fermer via Affichage > Éditeur grafcet > Propriétés."
 		}
 	}
 }

@@ -159,15 +159,6 @@ describe("TransitionNode", () => {
 		});
 	});
 
-	it("fond transparent au repos, gris clair pendant l'édition", () => {
-		setup({ expression: "I0" });
-		expect(expressionTextarea()).toHaveStyle({ background: "transparent" });
-
-		fireEvent.doubleClick(document.querySelector(".grafcet-transition-node")!);
-		expect(expressionTextarea()).toHaveStyle({
-			background: "rgb(238, 238, 238)",
-		});
-	});
 	describe("raccourcis des fronts", () => {
 		function edit(expression: string) {
 			const mocks = setup({ expression });
@@ -263,9 +254,7 @@ describe("TransitionNode", () => {
 		it("le double-clic sur le texte démarre l'édition", () => {
 			setup({ expression: "I0" });
 			fireEvent.doubleClick(textZone());
-			expect(expressionTextarea()).toHaveStyle({
-				background: "rgb(238, 238, 238)",
-			});
+			expect(expressionTextarea()).toHaveStyle({ pointerEvents: "all" });
 		});
 
 		it("le miroir caché reprend l'expression saisie", () => {

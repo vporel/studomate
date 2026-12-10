@@ -1,3 +1,5 @@
+import PageResizeCommand from "@/schemas/grafcet/commands/page-resize.command";
+import type { PageResize } from "@/ui/utils/grafcet/grafcet-page-resize";
 import JunctionHelper from "@/schemas/grafcet/helpers/junction.helper";
 import { clamp } from "@/lib/number";
 import Grafcet, {
@@ -48,8 +50,7 @@ import type {
 	GrafcetNodeType,
 } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
 import {
-	GRAFCET_PAGE_DIMENSIONS,
-	GRAFCET_PAGE_EXTENT,
+	getGrafcetPageExtent,
 	grafcetConnectionFromXYFlowConnectionOrEdge,
 } from "@/ui/utils/grafcet/grafcet-utils";
 import {
@@ -199,7 +200,9 @@ export default class GrafcetWorkflowManager {
 				if (movedIds.has(element.id)) continue;
 				if (!follows && change.dragging) continue;
 				const base = livePosition(element);
-				const [, [extentRight, extentBottom]] = GRAFCET_PAGE_EXTENT;
+				const [, [extentRight, extentBottom]] = getGrafcetPageExtent(
+					grafcet.getPageSize(),
+				);
 				const maxX = extentRight - element.size.width;
 				const maxY = extentBottom - element.size.height;
 				followerChanges.push({
@@ -712,6 +715,37 @@ export default class GrafcetWorkflowManager {
 		]);
 	}
 
+	resizeNode(nodeId: string, size: Dimensions): void {
+		const { grafcet, commandsStackManager } = this.getStoreState();
+		const element = grafcet.getElementById(nodeId);
+		if (
+			!element ||
+			(element.size.width === size.width && element.size.height === size.height)
+		)
+			return;
+		commandsStackManager.executeOperation([
+			new ElementsUpdateCommand([
+				{
+					type: element.type,
+					id: nodeId,
+					size: { ...size },
+					previousSize: { ...element.size },
+				},
+			]),
+		]);
+	}
+
+	resizePage({ size, offset }: PageResize): void {
+		const { grafcet, commandsStackManager } = this.getStoreState();
+		commandsStackManager.executeOperation([
+			new PageResizeCommand({
+				size,
+				previousSize: { ...grafcet.getPageSize() },
+				offset,
+			}),
+		]);
+	}
+
 	/**
 	 * Insère une branche dans une jonction à la position `insertIndex` de
 	 * `branchesOrder`. Données, position et taille du nœud changent en une seule
@@ -723,7 +757,7 @@ export default class GrafcetWorkflowManager {
 			element.data,
 			element.size.width,
 			element.position.x,
-			GRAFCET_PAGE_DIMENSIONS.width,
+			this.getStoreState().grafcet.getPageSize().width,
 			insertIndex,
 			createRandomId(),
 		);

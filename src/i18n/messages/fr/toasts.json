@@ -25,6 +25,7 @@
 	"shareRevokeFailed": "Impossible de révoquer le partage.",
 	"shareLoginPrompt": "Connectez-vous pour partager ce projet.",
 	"edgeOnEmptyReceptivity": "Front non appliqué : la réceptivité est vide.",
+	"pageResetContentTooLarge": "Le contenu dépasse le format A4 : rapprochez les éléments avant de revenir à ce format.",
 	"edgeOnUnreadableReceptivity": "Front non appliqué : la réceptivité contient une erreur de syntaxe.",
 	"nestedEdge": "Front non appliqué : la réceptivité en contient déjà un, et les fronts ne peuvent pas être imbriqués.",
 	"pasteWrongScope": "Impossible de coller ici : le presse-papiers contient des éléments d'un autre type de page.",

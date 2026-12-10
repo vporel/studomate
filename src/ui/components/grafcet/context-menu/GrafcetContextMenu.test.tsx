@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { i18nWrapper } from "@tests/utils/i18n";
 import { createClipboardStore } from "@/ui/stores/shared/clipboard.store";
@@ -10,10 +11,13 @@ import { act } from "react";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
+import StepBuilder from "@/schemas/grafcet/builders/step.builder";
+import { toast } from "react-toastify";
 import GrafcetContextMenu from "./GrafcetContextMenu";
 
 jest.mock("@/ui/components/projects/ProjectContext");
 jest.mock("../context/GrafcetContext");
+jest.mock("react-toastify", () => ({ toast: { error: jest.fn() } }));
 
 const exportProgramPdf = jest.fn().mockResolvedValue(undefined);
 jest.mock("@/ui/pdf/program-pdf", () => ({
@@ -24,13 +28,15 @@ jest.mock("@/ui/services/analytics", () => ({
 	default: jest.fn(),
 }));
 
-const grafcet = { id: "g1", name: "Feu tricolore" };
+const grafcet = new Grafcet("g1", "Feu tricolore");
+const resizePage = jest.fn();
 
 function setup({
 	editingEnabled = true,
 	mode = ProjectMode.DESIGN,
 	canExport = true,
 	element = { type: "pane" } as { type: string },
+	pageResizable = true,
 } = {}) {
 	const events = mitt();
 	(useGrafcetContext as jest.Mock).mockReturnValue({
@@ -39,7 +45,7 @@ function setup({
 	(useGrafcetStore as unknown as jest.Mock).mockImplementation(
 		selectorImplementation({
 			viewManager: { getNodes: () => [{ id: "n1" }], getEdges: () => [] },
-			workflowManager: {},
+			workflowManager: { resizePage },
 			copyCutPasteManager: { pasteElements: jest.fn() },
 			grafcet,
 			macroExpansions: { getPrograms: () => ({}) },
@@ -56,9 +62,13 @@ function setup({
 			project: { name: "Mon projet" },
 		}),
 	);
-	render(<GrafcetContextMenu flowDimensions={{ width: 800, height: 600 }} />, {
-		wrapper: i18nWrapper(),
-	});
+	render(
+		<GrafcetContextMenu
+			flowDimensions={{ width: 800, height: 600 }}
+			pageResizable={pageResizable}
+		/>,
+		{ wrapper: i18nWrapper() },
+	);
 	act(() => {
 		events.emit("show", {
 			element,
@@ -113,5 +123,66 @@ describe("GrafcetContextMenu — export", () => {
 		});
 
 		expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+	});
+});
+
+describe("GrafcetContextMenu: page size", () => {
+	beforeEach(() => grafcet.setPageSize({ width: 1000, height: 1200 }));
+	afterEach(() => {
+		grafcet.pageSize = undefined;
+		grafcet.steps = {};
+	});
+
+	const resetItem = () =>
+		screen.queryByText("Revenir au format A4")?.closest('[role="menuitem"]');
+
+	it("brings an enlarged page back to A4", () => {
+		setup();
+
+		expect(resetItem()).not.toHaveAttribute("aria-disabled", "true");
+		fireEvent.click(resetItem()!);
+
+		expect(resizePage).toHaveBeenCalledWith({
+			size: { width: 794, height: 1123 },
+			offset: { x: 0, y: 0 },
+		});
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it("explains, without resizing, that the content does not fit in A4", () => {
+		//From one side of the page to the other: wider than A4 wherever it moves
+		grafcet.steps = {
+			s1: new StepBuilder().id("s1").number(1).position(10, 10).build(),
+			s2: new StepBuilder().id("s2").number(2).position(900, 10).build(),
+		};
+		setup();
+
+		expect(resetItem()).not.toHaveAttribute("aria-disabled", "true");
+		fireEvent.click(resetItem()!);
+
+		expect(resizePage).not.toHaveBeenCalled();
+		expect(toast.error).toHaveBeenCalledWith(
+			"Le contenu dépasse le format A4 : rapprochez les éléments avant de revenir à ce format.",
+		);
+	});
+
+	it("greys the reset out on a page that is already A4", () => {
+		grafcet.pageSize = undefined;
+		setup();
+
+		expect(resetItem()).toHaveAttribute("aria-disabled", "true");
+	});
+
+	it("greys the reset out on a read-only project", () => {
+		setup({ editingEnabled: false });
+
+		expect(resetItem()).toHaveAttribute("aria-disabled", "true");
+	});
+
+	it("leaves the reset out when the page cannot be resized", () => {
+		setup({ pageResizable: false });
+
+		expect(resetItem()).toBeUndefined();
+		expect(screen.getByText("Coller")).toBeInTheDocument();
 	});
 });

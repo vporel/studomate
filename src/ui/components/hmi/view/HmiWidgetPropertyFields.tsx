@@ -7,7 +7,8 @@ import {
 	HMI_WIDGET_UI,
 	HmiWidgetPropertyField,
 } from "@/ui/components/hmi/widgets/hmi-widget-ui";
-import useCommittedField from "@/ui/lib/hooks/useCommittedField";
+import PropertyNumberField from "@/ui/components/properties/PropertyNumberField";
+import PropertyTextField from "@/ui/components/properties/PropertyTextField";
 import useFormatInputBehavior from "@/ui/components/variables/useFormatInputBehavior";
 import {
 	Box,
@@ -22,8 +23,6 @@ import { useT } from "@/ui/i18n/useT";
 import useBoundInputBehavior from "./useBoundInputBehavior";
 
 type PropertyField = HmiWidgetPropertyField<HmiWidgetData>;
-type NumberField = Extract<PropertyField, { kind: "number" }>;
-type TextFieldSpec = Extract<PropertyField, { kind: "text" }>;
 
 /** Regroupe deux champs couleur qui se suivent (Remplissage/Contour, Couleur allumé/éteint) pour
  * les poser sur une même ligne ; tout autre champ reste seul, dans l'ordre des descripteurs. */
@@ -129,12 +128,13 @@ const HmiWidgetPropertyFields = ({ widget }: { widget: HmiWidget }) => {
 
 		if (field.kind === "number") {
 			return (
-				<NumberPropertyField
-					field={field}
-					widget={widget}
-					data={data}
+				<PropertyNumberField
+					label={t(field.label as never)}
+					value={field.get(data)}
+					min={field.min}
+					max={field.max}
 					disabled={isLocked(field)}
-					apply={apply}
+					onCommit={(value) => apply(field.set(widget.data, value))}
 				/>
 			);
 		}
@@ -152,7 +152,16 @@ const HmiWidgetPropertyFields = ({ widget }: { widget: HmiWidget }) => {
 			);
 		}
 
-		return <TextPropertyField field={field} widget={widget} apply={apply} />;
+		return (
+			<PropertyTextField
+				label={t(field.label as never)}
+				value={field.get(widget.data)}
+				multiline={field.multiline}
+				minRows={field.multiline ? 2 : undefined}
+				enterBreaksLine={field.multiline}
+				onCommit={(value) => apply(field.set(widget.data, value))}
+			/>
+		);
 	};
 
 	// A disabled field does not emit mouse events: the tooltip listens on its wrapper.
@@ -178,94 +187,6 @@ const HmiWidgetPropertyFields = ({ widget }: { widget: HmiWidget }) => {
 				),
 			)}
 		</>
-	);
-};
-
-/** Champ numérique à validation différée : la frappe reste locale, la commande n'est enregistrée
- * qu'au blur ou sur Entrée (voir `useCommittedField`). */
-const NumberPropertyField = ({
-	field,
-	widget,
-	data,
-	disabled,
-	apply,
-}: {
-	field: NumberField;
-	widget: HmiWidget;
-	/** `widget.data` with the fields imposed by the bound input's behavior applied. */
-	data: HmiWidgetData;
-	disabled: boolean;
-	apply: (data: HmiWidgetData) => void;
-}) => {
-	const t = useT("hmiEditor");
-	const committed = useCommittedField<number>({
-		value: field.get(data),
-		parse: (text) => {
-			if (text.trim() === "" || Number.isNaN(Number(text))) return null;
-			let n = Number(text);
-			if (field.min !== undefined) n = Math.max(field.min, n);
-			if (field.max !== undefined) n = Math.min(field.max, n);
-			return n;
-		},
-		onCommit: (value) => apply(field.set(widget.data, value)),
-	});
-
-	return (
-		<TextField
-			label={t(field.label as never)}
-			size="small"
-			type="number"
-			fullWidth
-			disabled={disabled}
-			slotProps={{
-				htmlInput: {
-					min: field.min,
-					max: field.max,
-					onKeyDown: committed.onKeyDown,
-				},
-			}}
-			value={committed.value}
-			onChange={committed.onChange}
-			onBlur={committed.onBlur}
-		/>
-	);
-};
-
-/** Champ texte à validation différée. En multiligne, Entrée insère un retour à la ligne (pas de
- * blur) : la validation ne se fait alors qu'au blur. */
-const TextPropertyField = ({
-	field,
-	widget,
-	apply,
-}: {
-	field: TextFieldSpec;
-	widget: HmiWidget;
-	apply: (data: HmiWidgetData) => void;
-}) => {
-	const t = useT("hmiEditor");
-	const multiline = !!field.multiline;
-	const committed = useCommittedField<string>({
-		value: field.get(widget.data),
-		onCommit: (value) => apply(field.set(widget.data, value)),
-	});
-
-	return (
-		<TextField
-			label={t(field.label as never)}
-			size="small"
-			fullWidth
-			multiline={multiline}
-			minRows={multiline ? 2 : undefined}
-			slotProps={{
-				inputLabel: { shrink: true },
-				htmlInput: {
-					onKeyDown: multiline ? undefined : committed.onKeyDown,
-				},
-			}}
-			value={committed.value}
-			onChange={committed.onChange}
-			onBlur={committed.onBlur}
-		/>
 	);
 };
 

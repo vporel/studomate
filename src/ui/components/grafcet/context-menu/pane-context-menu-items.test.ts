@@ -27,6 +27,7 @@ function items(
 		canPaste,
 		identityT,
 		onExport,
+		null,
 	);
 }
 
@@ -34,14 +35,14 @@ beforeEach(() => onExport.mockClear());
 
 describe("paneContextMenuItems", () => {
 	it("désactive 'Tout sélectionner' et 'Exporter' quand le flow est vide", () => {
-		const [[selectAllItem], , [exportItem]] = items(fakeViewManager([], []));
+		const [[selectAllItem], , , [exportItem]] = items(fakeViewManager([], []));
 
 		expect(selectAllItem.disabled).toBe(true);
 		expect(exportItem.disabled).toBe(true);
 	});
 
 	it("active 'Tout sélectionner' et 'Exporter' dès qu'il y a au moins un nœud", () => {
-		const [[selectAllItem], , [exportItem]] = items(
+		const [[selectAllItem], , , [exportItem]] = items(
 			fakeViewManager([{ id: "n1" }], []),
 		);
 
@@ -50,7 +51,7 @@ describe("paneContextMenuItems", () => {
 	});
 
 	it("déclenche l'export au clic sur 'Exporter'", () => {
-		const [, , [exportItem]] = items(fakeViewManager([{ id: "n1" }], []));
+		const [, , , [exportItem]] = items(fakeViewManager([{ id: "n1" }], []));
 
 		exportItem.onClick();
 
@@ -84,6 +85,47 @@ describe("paneContextMenuItems", () => {
 
 		const [, [pasteEnabled]] = items(fakeViewManager([], []), true);
 		expect(pasteEnabled.disabled).toBe(false);
+	});
+
+	it("grise le retour au format A4 quand il n'est pas possible", () => {
+		const [, , [resetItem]] = items(fakeViewManager([], []));
+
+		expect(resetItem.disabled).toBe(true);
+	});
+
+	it("déclenche le retour au format A4 quand il est possible", () => {
+		const onReset = jest.fn();
+		const [, , [resetItem]] = paneContextMenuItems(
+			fakeViewManager([], []),
+			fakeCopyCutPasteManager(),
+			SCREEN_POSITION,
+			false,
+			identityT,
+			null,
+			onReset,
+		);
+
+		resetItem.onClick();
+
+		expect(resetItem.disabled).toBe(false);
+		expect(onReset).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves the reset out when it is undefined, the export following the paste", () => {
+		const groups = paneContextMenuItems(
+			fakeViewManager([{ id: "n1" }], []),
+			fakeCopyCutPasteManager(),
+			SCREEN_POSITION,
+			false,
+			identityT,
+			onExport,
+			undefined,
+		);
+
+		expect(groups.flat().map((item) => item.label)).not.toContain(
+			"resetPageSize",
+		);
+		expect(groups[2][0].label).toBe("export");
 	});
 
 	it("colle à la position écran du clic droit", () => {

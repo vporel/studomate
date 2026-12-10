@@ -357,6 +357,8 @@
 		],
 		"canvasOutro1": "Les éléments se positionnent sur une grille pour faciliter l'alignement. En mode Simulation, le canvas passe en lecture seule.",
 		"canvasOutro2": "Copier / Couper / Coller (Ctrl+C, Ctrl+X, Ctrl+V) fonctionnent sur la sélection courante, y compris les sélections multi-éléments. Les éléments collés sont placés légèrement décalés par rapport aux originaux.",
+		"canvasPageSize": "La page est au format A4 portrait. Pour l'agrandir, tirez l'un de ses bords ou de ses coins. Elle peut être réduite jusqu'au contenu, sans descendre sous le format A4, et le clic droit sur le canvas propose de revenir à ce format. Dans le PDF, une page plus grande est réduite pour tenir sur une feuille.",
+		"canvasProperties": "Le panneau Propriétés, à droite du canvas, montre les réglages de l'élément sélectionné, ou les dimensions de la page quand rien n'est sélectionné. Il se ferme avec sa croix ou via Affichage > Éditeur grafcet > Propriétés, et se rouvre avec l'icône à droite de la barre d'outils. Il n'est proposé qu'en mode conception, sur un grafcet modifiable, et se retire quand la scène 3D occupe le panneau latéral droit.",
 		"stepsTitle": "Étapes",
 		"stepsIntro": "Les étapes représentent les états stables du système. Une étape peut être active ou inactive à tout moment de l'exécution.",
 		"symbolsFigureAlt": "Les symboles du GRAFCET : étape inactive, étape active, étape initiale à double contour, transition avec sa réceptivité, action accrochée à une étape, liaison orientée avec une flèche de retour",

@@ -3,6 +3,7 @@ import ElementsUpdateCommand from "@/schemas/grafcet/commands/elements-update.co
 import ActionBuilder from "@/schemas/grafcet/builders/action.builder";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
+import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import {
 	ActionData,
 	ActionExecutionMode,
@@ -65,6 +66,41 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 
 			expect(commands).toHaveLength(0);
 		});
+
+		it.each([
+			["une action", "action-1", () => grafcetWithBooleanAction("moteur")],
+			[
+				"une transition",
+				"transition-1",
+				() =>
+					new GrafcetBuilder()
+						.addTransition(
+							new TransitionBuilder()
+								.id("transition-1")
+								.expression("capteur")
+								.build(),
+						)
+						.build(),
+			],
+		])(
+			"accepte un texte libre dans %s seulement quand l'analyseur est désactivé",
+			(_label, nodeId, buildGrafcet) => {
+				const grafcet = buildGrafcet();
+				const typeFreeText = () =>
+					ElementsCommandsFactory.onNodeDataChange(
+						nodeId,
+						{ expression: "acheminer du carton" } as Partial<ActionData>,
+						grafcet,
+						Dialect.FR,
+					).commands;
+
+				expect(typeFreeText()).toHaveLength(0);
+
+				grafcet.excludedFromExecution = true;
+
+				expect(typeFreeText()).toHaveLength(1);
+			},
+		);
 
 		function grafcetWithBooleanAction(expression: string) {
 			return new GrafcetBuilder()

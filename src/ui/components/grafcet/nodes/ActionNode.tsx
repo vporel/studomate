@@ -43,7 +43,7 @@ const ActionNode: FC<ActionNodeProps> = ({
 		setEditing,
 		saveExpression,
 		error,
-	] = useWithTextNodeValue(id, "action", data, "expression", false);
+	] = useWithTextNodeValue(id, "action", data, "expression");
 	const grafcetId = useGrafcetStore((state) => state.grafcet.id);
 	const pageVisible = usePageVisible();
 
@@ -72,10 +72,10 @@ const ActionNode: FC<ActionNodeProps> = ({
 		<>
 			<NodeResizer
 				isVisible={selected}
-				minWidth={Action.DEFAULT_DIMENSIONS.width}
-				minHeight={Action.DEFAULT_DIMENSIONS.height}
-				maxWidth={Action.DEFAULT_DIMENSIONS.width * 3}
-				maxHeight={Action.DEFAULT_DIMENSIONS.height * 2}
+				minWidth={Action.MIN_DIMENSIONS.width}
+				minHeight={Action.MIN_DIMENSIONS.height}
+				maxWidth={Action.MAX_DIMENSIONS.width}
+				maxHeight={Action.MAX_DIMENSIONS.height}
 			/>
 			<GrafcetHandle
 				limit={1}

@@ -7,6 +7,7 @@ import WHATS_NEW_SLIDE_IDS, {
 	type WhatsNewSlideId,
 } from "@/whats-new/whats-new-slides";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
+import AspectRatioIcon from "@mui/icons-material/AspectRatio";
 import CloseIcon from "@mui/icons-material/Close";
 import LayersIcon from "@mui/icons-material/Layers";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
@@ -26,6 +27,7 @@ const SLIDE_ICONS: Record<WhatsNewSlideId, typeof SwapVertIcon> = {
 	edgeReceptivities: SwapVertIcon,
 	multipleInitialSteps: AccountTreeIcon,
 	macroSteps: LayersIcon,
+	grafcetPageAndProperties: AspectRatioIcon,
 };
 
 export default function WhatsNewModal({ onClose }: { onClose: () => void }) {

@@ -75,7 +75,7 @@ const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
 		setEditing,
 		saveExpression,
 		error,
-	] = useWithTextNodeValue(id, "transition", data, "expression", false);
+	] = useWithTextNodeValue(id, "transition", data, "expression");
 	// La hauteur impérative posée par `onChange` n'est pas réappliquée aux rendus suivants
 	// (blur, montage, mise à jour externe) : sans ce recalcul, la textarea retombe sur sa
 	// hauteur plafonnée et une scrollbar apparaît dès la 2ᵉ ligne.
@@ -246,7 +246,7 @@ const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
 								overflowY: "auto",
 								pointerEvents: !editing ? "none" : "all",
 								color: trueInSimulator ? colorIfTrueInSimulation : "black",
-								background: editing ? th.palette.grey[200] : "transparent",
+								background: "transparent",
 							}}
 						/>
 					</Box>

@@ -27,6 +27,8 @@ export default function GrafcetSection({ selected }: { selected: string }) {
 					<ManualList items={t.raw("canvasItems") as string[]} />
 					<Typography mb={2}>{t("canvasOutro1")}</Typography>
 					<Typography mb={2}>{t("canvasOutro2")}</Typography>
+					<Typography mb={2}>{t("canvasPageSize")}</Typography>
+					<Typography mb={2}>{t("canvasProperties")}</Typography>
 					<Divider sx={{ my: 2 }} />
 				</article>
 			)}

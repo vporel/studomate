@@ -27,6 +27,7 @@ const SCENE3D_DISPLAY_MODE_KEY = "studomate_scene3d_display_mode";
 const SCENE3D_FLOATING_FRAME_KEY = "studomate_scene3d_floating_frame";
 const SIDE_PANEL_WIDTH_KEY = "studomate_side_panel_width";
 const SIDE_PANEL_SCENE_SHARE_KEY = "studomate_side_panel_scene_share";
+const GRAFCET_PROPERTIES_HIDDEN_KEY = "studomate_grafcet_properties_hidden";
 
 /**
  * Lieu de stockage par défaut choisi par l'utilisateur (page Préférences, ou premier
@@ -224,4 +225,13 @@ export function getSidePanelSceneShare(): number | null {
 
 export function setSidePanelSceneShare(percent: number): void {
 	writeString(SIDE_PANEL_SCENE_SHARE_KEY, String(percent));
+}
+
+/** Whether the properties panel of the grafcet editor is shown. `true` until the user hides it. */
+export function getGrafcetPropertiesVisible(): boolean {
+	return readString(GRAFCET_PROPERTIES_HIDDEN_KEY) !== "true";
+}
+
+export function setGrafcetPropertiesVisible(visible: boolean): void {
+	writeString(GRAFCET_PROPERTIES_HIDDEN_KEY, String(!visible));
 }

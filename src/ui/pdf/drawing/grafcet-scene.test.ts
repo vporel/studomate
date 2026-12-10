@@ -13,6 +13,7 @@ import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-
 import StepReferralTargetBuilder from "@/schemas/grafcet/builders/step-referral-target.builder";
 import { DrawOp } from "@/ui/lib/drawing/draw-op";
 import grafcetToScene from "./grafcet-scene";
+import { GRAFCET_DEFAULT_PAGE_SIZE } from "@/schemas/grafcet/grafcet.schema";
 import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import { ActionExecutionMode } from "@/schemas/grafcet/action.schema";
@@ -90,6 +91,28 @@ describe("grafcetToScene — feu tricolore", () => {
 
 	it("le backend SVG sérialise la scène (snapshot)", () => {
 		expect(sceneToSvg(grafcetToScene(firstGrafcet()))).toMatchSnapshot();
+	});
+});
+
+describe("grafcetToScene: page size", () => {
+	const grafcetWithStep = () =>
+		new GrafcetBuilder()
+			.addStep(new StepBuilder().id("s").number(1).position(100, 100).build())
+			.build();
+
+	it("draws the default page of a grafcet without a size", () => {
+		const { width, height } = grafcetToScene(grafcetWithStep());
+
+		expect({ width, height }).toEqual(GRAFCET_DEFAULT_PAGE_SIZE);
+	});
+
+	it("draws an enlarged page at its own size", () => {
+		const grafcet = grafcetWithStep();
+		grafcet.setPageSize({ width: 1000, height: 1400 });
+
+		const { width, height } = grafcetToScene(grafcet);
+
+		expect({ width, height }).toEqual({ width: 1000, height: 1400 });
 	});
 });
 

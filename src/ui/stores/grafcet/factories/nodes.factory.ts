@@ -6,6 +6,13 @@ import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import type { GrafcetNodeType } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
 import AbstractNodesFactory from "@/ui/stores/shared/abstract-nodes.factory";
 
+/** Types whose size can change, and is therefore read back from the domain. */
+const RESIZABLE_TYPES: readonly ElementType[] = [
+	...JUNCTION_TYPES,
+	"action",
+	"comment",
+];
+
 type GrafcetElementEntry = {
 	id: string;
 	element: Element<any>;
@@ -29,10 +36,8 @@ class NodesFactory extends AbstractNodesFactory<
 	}
 
 	/**
-	 * Contrairement aux autres nœuds (taille mesurée par React Flow), la largeur
-	 * d'une jonction est portée par le domaine : elle définit la disposition du
-	 * pivot et des branches. Elle est donc resynchronisée depuis le domaine, sauf
-	 * pendant un redimensionnement où la vue garde la priorité.
+	 * The size of a resizable node is carried by the domain, so that undo, redo and the
+	 * properties panel show on the node. During a resize the view keeps priority.
 	 */
 	protected syncNode(
 		prevNode: GrafcetNodeType,
@@ -40,9 +45,7 @@ class NodesFactory extends AbstractNodesFactory<
 	): GrafcetNodeType {
 		const synced = super.syncNode(prevNode, domain);
 		if (
-			!JUNCTION_TYPES.includes(
-				domain.type as (typeof JUNCTION_TYPES)[number],
-			) ||
+			!RESIZABLE_TYPES.includes(domain.type) ||
 			this.isNodeInGesture(prevNode) ||
 			(synced.width === domain.element.size.width &&
 				synced.height === domain.element.size.height)

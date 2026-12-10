@@ -1,4 +1,6 @@
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
+import ActionBuilder from "@/schemas/grafcet/builders/action.builder";
+import CommentBuilder from "@/schemas/grafcet/builders/comment.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import { StepData } from "@/schemas/grafcet/step.schema";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
@@ -109,6 +111,46 @@ describe("NodesFactory.syncNodes", () => {
 			const nodes = NodesFactory.syncNodes(prev, grafcet) as any[];
 
 			expect(nodes[0].width).toBe(250);
+		});
+
+		const resizableElements = {
+			action: () =>
+				new GrafcetBuilder()
+					.addAction(new ActionBuilder().id("e").build())
+					.build(),
+			comment: () =>
+				new GrafcetBuilder()
+					.addComment(new CommentBuilder().id("e").build())
+					.build(),
+		};
+
+		it.each(Object.keys(resizableElements))(
+			"resynchronises the size of a %s from the domain, after an undo for instance",
+			(type) => {
+				const grafcet =
+					resizableElements[type as keyof typeof resizableElements]();
+				const prev = NodesFactory.syncNodes([], grafcet);
+				grafcet.getElementById("e")!.size = { width: 220, height: 70 };
+
+				const nodes = NodesFactory.syncNodes(prev, grafcet) as any[];
+
+				expect(nodes[0]).toMatchObject({ width: 220, height: 70 });
+			},
+		);
+
+		it("leaves the view in charge of the size of an action being resized", () => {
+			const grafcet = resizableElements.action();
+			const prev = NodesFactory.syncNodes([], grafcet).map((n) => ({
+				...n,
+				width: 180,
+				height: 50,
+				resizing: true,
+			})) as GrafcetNodeType[];
+			grafcet.getElementById("e")!.size = { width: 220, height: 70 };
+
+			const nodes = NodesFactory.syncNodes(prev, grafcet) as any[];
+
+			expect(nodes[0]).toMatchObject({ width: 180, height: 50 });
 		});
 
 		it("conserve un champ de vue inconnu de la factory", () => {

@@ -5,7 +5,7 @@ import type { TourTranslator } from "@/ui/components/product-tour/engine/useStar
 
 /** Steps of each editor tour, in display order, under `editors.<kind>.steps` of the messages. */
 export const EDITOR_TOUR_STEP_IDS: Record<EditorTourKind, readonly string[]> = {
-	grafcet: ["toolbar", "canvas"],
+	grafcet: ["toolbar", "canvas", "properties"],
 	ladder: ["toolbar", "systemBlocks", "addSection", "canvas"],
 	hmi: ["toolbar", "canvas", "properties"],
 };

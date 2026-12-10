@@ -6,6 +6,7 @@ import { AppContextProvider } from "@/ui/components/AppContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { i18nWrapper } from "@tests/utils/i18n";
 import { selectorImplementation } from "@tests/utils/store-mocks";
+import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import type { ReactNode } from "react";
 import useViewMenu from "./useViewMenu";
 
@@ -33,7 +34,13 @@ function mockProjectStore({
 	scene3dPageActive = true,
 	scene3dBrowserTabOpen = false,
 	availableModes = ["floating-box", "page", "browser-tab"],
+	grafcetActive = false,
+	mode = ProjectMode.DESIGN,
+	scene3dSidePanelVisible = false,
 }: {
+	scene3dSidePanelVisible?: boolean;
+	grafcetActive?: boolean;
+	mode?: ProjectMode;
 	crossReferenceResultVisible?: boolean;
 	analysisResultVisible?: boolean;
 	scene3d?: object | null;
@@ -50,12 +57,21 @@ function mockProjectStore({
 				analysisResultVisible,
 				scene3dFloatingVisible,
 				scene3dBrowserTabOpen,
+				scene3dSidePanelVisible,
 			},
-			pagesData: scene3dPageOpen
-				? { "scene3d-view": { id: "scene3d-view", type: "scene3d-view" } }
-				: {},
-			activePageId:
-				scene3dPageOpen && scene3dPageActive ? "scene3d-view" : "other",
+			mode,
+			editingEnabled: true,
+			pagesData: {
+				...(scene3dPageOpen
+					? { "scene3d-view": { id: "scene3d-view", type: "scene3d-view" } }
+					: {}),
+				...(grafcetActive ? { g1: { id: "g1", type: "grafcet" } } : {}),
+			},
+			activePageId: grafcetActive
+				? "g1"
+				: scene3dPageOpen && scene3dPageActive
+					? "scene3d-view"
+					: "other",
 			setCrossReferenceResultVisible,
 			setAnalysisResultVisible,
 			project: { scene3d },
@@ -115,6 +131,61 @@ describe("useViewMenu", () => {
 	it("has no 3D scene entry when the project has no scene", () => {
 		const { result } = renderHook(() => useViewMenu(), { wrapper });
 		expect(result.current.items).toHaveLength(2);
+	});
+
+	describe("properties entry", () => {
+		beforeEach(() => localStorage.clear());
+
+		it("is only listed on a grafcet", () => {
+			const { result } = renderHook(() => useViewMenu(), { wrapper });
+			expect(result.current.items).toHaveLength(2);
+		});
+
+		it("is checked by default, and remembers that the panel was hidden", () => {
+			mockProjectStore({ grafcetActive: true });
+			const first = renderHook(() => useViewMenu(), { wrapper });
+			const entry = () => first.result.current.items[2][0].subItems![0];
+			expect(first.result.current.items[2][0].label).toBe("Éditeur grafcet");
+			expect(entry().label).toBe("Propriétés");
+			expect(entry().checked).toBe(true);
+
+			act(() => entry().onClick?.());
+			expect(entry().checked).toBe(false);
+			first.unmount();
+
+			const second = renderHook(() => useViewMenu(), { wrapper });
+			expect(second.result.current.items[2][0].subItems![0].checked).toBe(
+				false,
+			);
+		});
+
+		it("comes just above the 3D scene entry, in the same group", () => {
+			mockProjectStore({
+				grafcetActive: true,
+				scene3d: { sceneId: "carton-sorting", sceneVersion: 1, bindings: {} },
+			});
+			const { result } = renderHook(() => useViewMenu(), { wrapper });
+			expect(result.current.items[2].map((item) => item.label)).toEqual([
+				"Éditeur grafcet",
+				"Scène 3D",
+			]);
+		});
+
+		it("is disabled while the side panel is open", () => {
+			mockProjectStore({
+				grafcetActive: true,
+				scene3dSidePanelVisible: true,
+				scene3d: { sceneId: "carton-sorting", sceneVersion: 1, bindings: {} },
+			});
+			const { result } = renderHook(() => useViewMenu(), { wrapper });
+			expect(result.current.items[2][0].subItems![0].disabled).toBe(true);
+		});
+
+		it("is disabled during the simulation", () => {
+			mockProjectStore({ grafcetActive: true, mode: ProjectMode.SIMULATION });
+			const { result } = renderHook(() => useViewMenu(), { wrapper });
+			expect(result.current.items[2][0].subItems![0].disabled).toBe(true);
+		});
 	});
 
 	describe("3D scene entry", () => {

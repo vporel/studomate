@@ -10,9 +10,8 @@ import {
 	GRAFCET_FLOW_MIN_ZOOM,
 } from "@/ui/stores/grafcet/managers/view.manager";
 import {
+	getGrafcetPageExtent,
 	getPageFitZoom,
-	GRAFCET_PAGE_DIMENSIONS,
-	GRAFCET_PAGE_EXTENT,
 } from "@/ui/utils/grafcet/grafcet-utils";
 import { Box, SxProps, Theme } from "@mui/material";
 import {
@@ -38,6 +37,7 @@ import { useShallow } from "zustand/shallow";
 import GrafcetContextMenu from "../context-menu/GrafcetContextMenu";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 import GrafcetConnectionLine from "../edges/GrafcetConnectionLine";
+import GrafcetPageResizeHandles from "./GrafcetPageResizeHandles";
 import {
 	edgeTypes,
 	GrafcetEdgeType,
@@ -84,6 +84,7 @@ const FIT_VIEW_OPTIONS = {
 };
 
 const FLOW_CONTAINER_SX: SxProps<Theme> = {
+	position: "relative",
 	border: "1px solid lightgray",
 	backgroundClip: "content-box",
 	//Automatic margins center the page and fall back to 0 when it is wider than the container:
@@ -140,15 +141,19 @@ export function GrafcetFlowContent({
 	//page of the application; otherwise the grafcet is fitted to the block.
 	const fitContent = fitToContainer && !editingEnabled;
 	const zoom = useGrafcetStore((state) => state.zoom) ?? 1;
+	const pageSize = useGrafcetStore(
+		useShallow((state) => state.grafcet.getPageSize()),
+	);
+	const pageExtent = useMemo(() => getGrafcetPageExtent(pageSize), [pageSize]);
 	const flowDimensions = useMemo(
 		() =>
 			fitContent
-				? (fitContainerSize ?? GRAFCET_PAGE_DIMENSIONS)
+				? (fitContainerSize ?? pageSize)
 				: {
-						width: GRAFCET_PAGE_DIMENSIONS.width * zoom,
-						height: GRAFCET_PAGE_DIMENSIONS.height * zoom,
+						width: pageSize.width * zoom,
+						height: pageSize.height * zoom,
 					},
-		[fitContent, fitContainerSize, zoom],
+		[fitContent, fitContainerSize, pageSize, zoom],
 	);
 
 	const [containerElement, setContainerElementState] =
@@ -198,9 +203,15 @@ export function GrafcetFlowContent({
 		if (!fitToContainer || fitContent || fitContainerWidth === undefined)
 			return;
 		viewManager.applyZoom(
-			getPageFitZoom(fitContainerWidth, GRAFCET_FLOW_MIN_ZOOM),
+			getPageFitZoom(fitContainerWidth, pageSize.width, GRAFCET_FLOW_MIN_ZOOM),
 		);
-	}, [fitToContainer, fitContent, fitContainerWidth, viewManager]);
+	}, [
+		fitToContainer,
+		fitContent,
+		fitContainerWidth,
+		pageSize.width,
+		viewManager,
+	]);
 
 	const handleInit = useCallback<OnInit<GrafcetNodeType, GrafcetEdgeType>>(
 		(instance) => {
@@ -303,8 +314,8 @@ export function GrafcetFlowContent({
 					selectionOnDrag={true}
 					panOnDrag={fitContent}
 					snapGrid={SNAP_GRID}
-					translateExtent={fitContent ? undefined : GRAFCET_PAGE_EXTENT}
-					nodeExtent={GRAFCET_PAGE_EXTENT}
+					translateExtent={fitContent ? undefined : pageExtent}
+					nodeExtent={pageExtent}
 					onDragOver={handleToolDragOver}
 					onDrop={handleToolDrop}
 					tabIndex={0} //This attribute is necessary so that the flow can be focused with the mouse click
@@ -323,8 +334,14 @@ export function GrafcetFlowContent({
 					onWheelCapture={handleWheelCapture}
 				>
 					<Background bgColor="white" />
-					<GrafcetContextMenu flowDimensions={flowDimensions} />
+					<GrafcetContextMenu
+						flowDimensions={flowDimensions}
+						pageResizable={!fitToContainer}
+					/>
 				</ReactFlow>
+				{canEdit && !fitToContainer && (
+					<GrafcetPageResizeHandles zoom={zoom} />
+				)}
 			</Box>
 		</Box>
 	);

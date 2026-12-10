@@ -3,7 +3,6 @@
 import { JunctionData } from "@/schemas/grafcet/junction.schema";
 import { useGrafcetStore } from "@/ui/components/grafcet/context/GrafcetContext";
 import resolveExtremeBranchDrag from "@/ui/utils/grafcet/junction-extreme-branch-drag";
-import { GRAFCET_PAGE_DIMENSIONS } from "@/ui/utils/grafcet/grafcet-utils";
 import { useStore, useUpdateNodeInternals } from "@xyflow/react";
 import React, { useCallback, useRef } from "react";
 import {
@@ -66,6 +65,9 @@ export default function useBarDrag(
 	const workflowManager = useGrafcetStore((state) => state.workflowManager);
 	const updateNodeInternals = useUpdateNodeInternals();
 	const zoom = useStore((s) => s.transform[2]);
+	const pageWidth = useGrafcetStore(
+		(state) => state.grafcet.getPageSize().width,
+	);
 
 	const stateRef = useRef({ currentPosition, zoom, data, nodeX, width });
 	stateRef.current = { currentPosition, zoom, data, nodeX, width };
@@ -97,7 +99,7 @@ export default function useBarDrag(
 						baseline,
 						edge,
 						dx,
-						GRAFCET_PAGE_DIMENSIONS.width,
+						pageWidth,
 					);
 					const key = `${resolved.nodeX},${resolved.width}`;
 					if (key === lastKey) return;
@@ -177,6 +179,14 @@ export default function useBarDrag(
 			grip.addEventListener("pointerup", finish);
 			grip.addEventListener("pointercancel", finish);
 		},
-		[nodeId, pivot, branchId, width, workflowManager, updateNodeInternals],
+		[
+			pageWidth,
+			nodeId,
+			pivot,
+			branchId,
+			width,
+			workflowManager,
+			updateNodeInternals,
+		],
 	);
 }

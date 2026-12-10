@@ -25,6 +25,7 @@
 	"shareRevokeFailed": "Could not revoke the share.",
 	"shareLoginPrompt": "Sign in to share this project.",
 	"edgeOnEmptyReceptivity": "Edge not applied: the condition is empty.",
+	"pageResetContentTooLarge": "The content does not fit in A4: move the elements closer together before going back to this format.",
 	"edgeOnUnreadableReceptivity": "Edge not applied: the condition has a syntax error.",
 	"nestedEdge": "Edge not applied: the condition already contains one, and edges cannot be nested.",
 	"pasteWrongScope": "Cannot paste here: the clipboard holds elements from a different kind of page.",

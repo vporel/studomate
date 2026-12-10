@@ -75,6 +75,12 @@ describe("StepNumberInput", () => {
 		},
 	);
 
+	it("a un fond transparent, pour ne pas masquer un élément qu'un renvoi chevauche", () => {
+		const { input } = setup();
+
+		expect(input.style.backgroundColor).toBe("transparent");
+	});
+
 	it("n'accepte les événements pointeur que pendant l'édition", () => {
 		expect(setup({ editing: true }).input).toHaveStyle({
 			pointerEvents: "all",

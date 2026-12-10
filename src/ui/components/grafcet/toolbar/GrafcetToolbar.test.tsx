@@ -29,6 +29,7 @@ describe("GrafcetToolbar", () => {
 				mode: ProjectMode.DESIGN,
 				editingEnabled: true,
 				capabilities: { programExecutionExclusionToggle: true },
+				ui: { scene3dSidePanelVisible: false, watchTablesVisible: false },
 			}),
 		);
 		(useGrafcetStore as unknown as jest.Mock).mockImplementation(
@@ -94,6 +95,7 @@ describe("GrafcetToolbar", () => {
 				editingEnabled: true,
 				grafcetsManager,
 				capabilities: { programExecutionExclusionToggle, tools },
+				ui: { scene3dSidePanelVisible: false, watchTablesVisible: false },
 			}),
 		);
 		(useGrafcetStore as unknown as jest.Mock).mockImplementation(

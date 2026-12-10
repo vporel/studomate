@@ -7,7 +7,10 @@ import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage"
 import { act, renderHook } from "@testing-library/react";
 import { selectorImplementation } from "@tests/utils/store-mocks";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
-import useWithTextNodeValue from "./useWithTextNodeValue";
+import { STEP_NUMBER_CODEC } from "./step-number-text";
+import useWithTextNodeValue, {
+	type TextNodeValueCodec,
+} from "./useWithTextNodeValue";
 
 jest.mock("../context/GrafcetContext");
 jest.mock("@/ui/components/projects/useCanEditActivePage");
@@ -39,11 +42,15 @@ describe("useWithTextNodeValue", () => {
 	function setup(
 		nodeData: Record<string, unknown>,
 		valueProperty = "number",
-		transformToNumber = true,
+		codec: TextNodeValueCodec | null = STEP_NUMBER_CODEC,
 		dialect = Dialect.FR,
+		excludedFromExecution = false,
 	) {
 		const element = makeStepElement(nodeData);
-		const grafcet = { getElementById: jest.fn(() => element) };
+		const grafcet = {
+			excludedFromExecution,
+			getElementById: jest.fn(() => element),
+		};
 		const store = {
 			getState: jest.fn(() => ({ grafcet, getDialect: () => dialect })),
 		};
@@ -57,7 +64,7 @@ describe("useWithTextNodeValue", () => {
 				"step",
 				nodeData,
 				valueProperty,
-				transformToNumber,
+				codec ?? undefined,
 			),
 		);
 	}
@@ -114,9 +121,8 @@ describe("useWithTextNodeValue", () => {
 	});
 
 	it("reports an error when the value fails isolated validation", () => {
-		// transformToNumberBeforeSave=false lets a non-integer string reach the analyser as-is;
-		// with the default true it would be sanitized to "" or a valid integer beforehand.
-		const { result } = setup({ number: 3 }, "number", false);
+		//Without a codec, a non-integer string reaches the analyser as-is
+		const { result } = setup({ number: 3 }, "number", null);
 
 		act(() => result.current[1]("-1"));
 
@@ -126,7 +132,22 @@ describe("useWithTextNodeValue", () => {
 		);
 	});
 
-	it("saves the transformed value to the store", () => {
+	it("reports no error when the analyser of the grafcet is disabled", () => {
+		const { result } = setup(
+			{ number: 3 },
+			"number",
+			undefined,
+			Dialect.FR,
+			true,
+		);
+
+		act(() => result.current[1]("-1"));
+
+		expect(result.current[0]).toBe("-1");
+		expect(result.current[5]).toBe(false);
+	});
+
+	it("saves the value written by the codec to the store", () => {
 		const { result } = setup({ number: 3 });
 
 		act(() => result.current[1]("7"));
@@ -135,7 +156,7 @@ describe("useWithTextNodeValue", () => {
 		expect(updateNodeData).toHaveBeenCalledWith("node-1", { number: 7 });
 	});
 
-	it("treats a non-numeric value as empty when transforming to number", () => {
+	it("saves through the codec, a non-numeric value as empty", () => {
 		const { result } = setup({ number: 3 });
 
 		act(() => result.current[1]("abc"));
@@ -161,7 +182,12 @@ describe("useWithTextNodeValue", () => {
 		jest
 			.spyOn(GrafcetElementAnalyserFactory, "getAnalyser")
 			.mockReturnValueOnce({ analyseIsolated } as never);
-		const { result } = setup({ number: 1 }, "number", true, Dialect.EN);
+		const { result } = setup(
+			{ number: 1 },
+			"number",
+			STEP_NUMBER_CODEC,
+			Dialect.EN,
+		);
 
 		act(() => result.current[1]("2"));
 

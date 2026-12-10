@@ -25,6 +25,7 @@
 	"shareRevokeFailed": "No se pudo revocar el uso compartido.",
 	"shareLoginPrompt": "Inicia sesión para compartir este proyecto.",
 	"edgeOnEmptyReceptivity": "Flanco no aplicado: la receptividad está vacía.",
+	"pageResetContentTooLarge": "El contenido no cabe en A4: acerca los elementos antes de volver a este formato.",
 	"edgeOnUnreadableReceptivity": "Flanco no aplicado: la receptividad tiene un error de sintaxis.",
 	"nestedEdge": "Flanco no aplicado: la receptividad ya contiene uno, y los flancos no se pueden anidar.",
 	"pasteWrongScope": "No se puede pegar aquí: el portapapeles contiene elementos de otro tipo de página.",

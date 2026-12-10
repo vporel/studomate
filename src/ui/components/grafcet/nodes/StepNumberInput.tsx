@@ -48,6 +48,8 @@ const StepNumberInput = ({
 			textAlign: "center",
 			border: "none",
 			outline: "none",
+			//A referral can overlap another element, which must stay visible
+			backgroundColor: "transparent",
 			pointerEvents: !editing ? "none" : "all",
 			...style,
 		}}

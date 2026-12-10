@@ -4,12 +4,13 @@
 import { act, fireEvent } from "@testing-library/react";
 import { renderWithI18n as render } from "@tests/utils/i18n";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
+import { GRAFCET_DEFAULT_PAGE_SIZE } from "@/schemas/grafcet/grafcet.schema";
+import { Dimensions } from "@/schemas/grafcet/shared-types";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 import { fakeStoreApi, selectorImplementation } from "@tests/utils/store-mocks";
 import { GRAFCET_FLOW_MIN_ZOOM } from "@/ui/stores/grafcet/managers/view.manager";
-import { GRAFCET_PAGE_DIMENSIONS } from "@/ui/utils/grafcet/grafcet-utils";
 import GrafcetFlow from "./GrafcetFlow";
 
 jest.mock("@/ui/components/projects/ProjectContext");
@@ -60,8 +61,10 @@ function mockStores(
 	viewManager: Record<string, unknown>,
 	editingEnabled = true,
 	zoom: number | null = null,
+	pageSize?: Dimensions,
 ) {
 	const grafcet = new GrafcetBuilder().id("g1").build();
+	grafcet.pageSize = pageSize;
 
 	(useProjectStore as unknown as jest.Mock).mockImplementation(
 		selectorImplementation({
@@ -134,8 +137,8 @@ describe("GrafcetFlow", () => {
 			mockStores({}, true, 1);
 			const { container } = render(<GrafcetFlow />);
 			expect(frameOf(container)).toHaveStyle({
-				width: `${GRAFCET_PAGE_DIMENSIONS.width}px`,
-				height: `${GRAFCET_PAGE_DIMENSIONS.height}px`,
+				width: `${GRAFCET_DEFAULT_PAGE_SIZE.width}px`,
+				height: `${GRAFCET_DEFAULT_PAGE_SIZE.height}px`,
 			});
 		});
 
@@ -143,8 +146,8 @@ describe("GrafcetFlow", () => {
 			mockStores({}, true, zoom);
 			const { container } = render(<GrafcetFlow />);
 			expect(frameOf(container)).toHaveStyle({
-				width: `${GRAFCET_PAGE_DIMENSIONS.width * zoom}px`,
-				height: `${GRAFCET_PAGE_DIMENSIONS.height * zoom}px`,
+				width: `${GRAFCET_DEFAULT_PAGE_SIZE.width * zoom}px`,
+				height: `${GRAFCET_DEFAULT_PAGE_SIZE.height * zoom}px`,
 			});
 		});
 
@@ -152,8 +155,35 @@ describe("GrafcetFlow", () => {
 			mockStores({}, true, null);
 			const { container } = render(<GrafcetFlow />);
 			expect(frameOf(container)).toHaveStyle({
-				width: `${GRAFCET_PAGE_DIMENSIONS.width}px`,
+				width: `${GRAFCET_DEFAULT_PAGE_SIZE.width}px`,
 			});
+		});
+
+		it("a la taille propre au grafcet, transmise aux limites du flow", () => {
+			mockStores({}, true, 1, { width: 1000, height: 1500 });
+			const { container } = render(<GrafcetFlow />);
+			expect(frameOf(container)).toHaveStyle({
+				width: "1000px",
+				height: "1500px",
+			});
+			expect(reactFlowProps.nodeExtent).toEqual([
+				[0, 0],
+				[998, 1498],
+			]);
+		});
+
+		it("porte les poignées de redimensionnement quand le grafcet est modifiable", () => {
+			mockStores({}, true, 1);
+			const { container } = render(<GrafcetFlow />);
+			expect(
+				container.querySelectorAll("[data-page-resize-handle]"),
+			).toHaveLength(8);
+		});
+
+		it("n'a pas de poignées en lecture seule", () => {
+			mockStores({}, false, 1);
+			const { container } = render(<GrafcetFlow />);
+			expect(container.querySelector("[data-page-resize-handle]")).toBeNull();
 		});
 
 		it("se centre par des marges automatiques, sans translation", () => {
@@ -268,13 +298,20 @@ describe("GrafcetFlow", () => {
 			resizePage(500, 400);
 
 			expect(applyZoom).toHaveBeenLastCalledWith(
-				expect.closeTo(500 / GRAFCET_PAGE_DIMENSIONS.width),
+				expect.closeTo(500 / GRAFCET_DEFAULT_PAGE_SIZE.width),
 			);
 			expect(setViewportPinned).toHaveBeenLastCalledWith(true);
 			expect(instance.fitView).not.toHaveBeenCalled();
 			expect(container.querySelector("#grafcet-g1")).toHaveStyle({
 				overflow: "auto",
 			});
+		});
+
+		it("n'a pas de poignées de redimensionnement, même modifiable", () => {
+			mockStores({ rfInstance: rfInstance() }, true, 1);
+			const { container } = render(<GrafcetFlow fitToContainer />);
+
+			expect(container.querySelector("[data-page-resize-handle]")).toBeNull();
 		});
 
 		it("suit la largeur du bloc, mais pas sa hauteur", () => {

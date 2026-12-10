@@ -357,6 +357,8 @@
 		],
 		"canvasOutro1": "Los elementos se ajustan a una cuadrícula para facilitar la alineación. En modo Simulación, el lienzo pasa a ser de solo lectura.",
 		"canvasOutro2": "Copiar / Cortar / Pegar (Ctrl+C, Ctrl+X, Ctrl+V) funcionan sobre la selección actual, incluidas las selecciones de varios elementos. Los elementos pegados se colocan ligeramente desplazados respecto a los originales.",
+		"canvasPageSize": "La página tiene formato A4 vertical. Para ampliarla, arrastre uno de sus bordes o esquinas. Puede reducirse hasta el contenido, sin bajar del formato A4, y el clic derecho en el lienzo permite volver a ese formato. En el PDF, una página más grande se reduce para caber en una hoja.",
+		"canvasProperties": "El panel Propiedades, a la derecha del lienzo, muestra los ajustes del elemento seleccionado, o las dimensiones de la página cuando no hay nada seleccionado. Se cierra con su cruz o desde Ver > Editor grafcet > Propiedades, y se vuelve a abrir con el icono a la derecha de la barra de herramientas. Solo se ofrece en modo diseño, en un grafcet editable, y se retira cuando la escena 3D ocupa el panel lateral derecho.",
 		"stepsTitle": "Etapas",
 		"stepsIntro": "Las etapas representan los estados estables del sistema. Una etapa puede estar activa o inactiva en cualquier momento de la ejecución.",
 		"symbolsFigureAlt": "Símbolos de GRAFCET: etapa inactiva, etapa activa, etapa inicial con doble contorno, transición con su receptividad, acción asociada a una etapa, enlace orientado con flecha de retorno",

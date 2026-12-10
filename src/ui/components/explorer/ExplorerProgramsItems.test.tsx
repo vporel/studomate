@@ -6,13 +6,27 @@ import { SimpleTreeView } from "@mui/x-tree-view/SimpleTreeView";
 import { i18nWrapper } from "@tests/utils/i18n";
 import { selectorImplementation } from "@tests/utils/store-mocks";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import { treeItemClasses } from "@mui/x-tree-view/TreeItem";
 import Project from "@/schemas/project/project.schema";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { useProjectStore } from "../projects/ProjectContext";
 import ExplorerProgramsItems from "./ExplorerProgramsItems";
+import useExplorerExpansion from "./useExplorerExpansion";
 import { MACRO_EXPANSION_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 
 jest.mock("../projects/ProjectContext");
+
+const Tree = () => {
+	const { expandedItems, onExpandedItemsChange } = useExplorerExpansion();
+	return (
+		<SimpleTreeView
+			expandedItems={expandedItems}
+			onExpandedItemsChange={onExpandedItemsChange}
+		>
+			<ExplorerProgramsItems styles={{}} onContextMenu={jest.fn()} />
+		</SimpleTreeView>
+	);
+};
 
 function setup(project: Project, overrides: object = {}) {
 	(useProjectStore as jest.Mock).mockImplementation(
@@ -25,12 +39,7 @@ function setup(project: Project, overrides: object = {}) {
 			...overrides,
 		}),
 	);
-	return render(
-		<SimpleTreeView>
-			<ExplorerProgramsItems styles={{}} onContextMenu={jest.fn()} />
-		</SimpleTreeView>,
-		{ wrapper: i18nWrapper() },
-	);
+	return render(<Tree />, { wrapper: i18nWrapper() });
 }
 
 describe("ExplorerProgramsItems", () => {
@@ -93,5 +102,89 @@ describe("ExplorerProgramsItems — macro expansions", () => {
 		setup(buildProject(), { mode: ProjectMode.SIMULATION });
 
 		expect(itemOf("Expansion_M1")).not.toHaveAttribute("draggable", "true");
+	});
+});
+
+describe("ExplorerProgramsItems — collapsing macro expansions", () => {
+	//Standard > Expansion_M1 (the macro-step is what links an expansion to its owner)
+	const buildProject = () => {
+		const project = new Project("p1", "P", "");
+		const owner = new Grafcet("g1", "Standard");
+		project.addProgram(owner);
+		const expansion = project.createMacroExpansion();
+		owner.addElements([
+			{
+				type: "macro-step",
+				id: "m1",
+				data: { expansionId: expansion.id },
+				position: { x: 0, y: 0 },
+			},
+		]);
+		return project;
+	};
+	const itemOf = (name: string) => screen.getByText(name).closest("li")!;
+	const chevronOf = (name: string) =>
+		itemOf(name).querySelector(`.${treeItemClasses.iconContainer}`)!;
+	const openPage = jest.fn();
+	const renderTree = () =>
+		setup(buildProject(), { pagesManager: { openPage } });
+
+	beforeEach(() => openPage.mockClear());
+
+	it("nests an expansion under its owner, expanded by default", () => {
+		renderTree();
+
+		expect(itemOf("Standard")).toHaveAttribute("aria-expanded", "true");
+		expect(itemOf("Standard")).toContainElement(itemOf("Expansion_M1"));
+	});
+
+	it("collapses from the chevron without opening the grafcet", () => {
+		renderTree();
+
+		fireEvent.click(chevronOf("Standard"));
+
+		expect(itemOf("Standard")).toHaveAttribute("aria-expanded", "false");
+		expect(openPage).not.toHaveBeenCalled();
+	});
+
+	it("opens the grafcet from its name without collapsing it", () => {
+		renderTree();
+
+		fireEvent.click(screen.getByText("Standard"));
+
+		expect(itemOf("Standard")).toHaveAttribute("aria-expanded", "true");
+		expect(openPage).toHaveBeenCalledTimes(1);
+		expect(openPage).toHaveBeenCalledWith(
+			expect.objectContaining({ id: "g1" }),
+		);
+	});
+
+	it("opens a program without expansions from anywhere on its row", () => {
+		renderTree();
+
+		fireEvent.click(chevronOf("Expansion_M1"));
+
+		expect(openPage).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens only the expansion when it is clicked", () => {
+		renderTree();
+
+		fireEvent.click(screen.getByText("Expansion_M1"));
+
+		expect(openPage).toHaveBeenCalledTimes(1);
+		expect(openPage).toHaveBeenCalledWith(
+			expect.objectContaining({ title: "Expansion_M1" }),
+		);
+	});
+
+	it("does not let the owner overwrite the data of a dragged expansion", () => {
+		const project = buildProject();
+		setup(project);
+		const setData = jest.fn();
+
+		fireEvent.dragStart(itemOf("Expansion_M1"), { dataTransfer: { setData } });
+
+		expect(setData).toHaveBeenCalledTimes(1);
 	});
 });
