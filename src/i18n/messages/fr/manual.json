@@ -144,7 +144,7 @@
 			"Langue de l'interface : français, anglais ou espagnol. Le sélecteur de langue du bandeau des pages publiques (accueil, manuel) est distinct et ne concerne pas l'application ;",
 			"Langage des expressions par défaut : FR (ET, OU, NON...) ou EN (AND, OR, NOT...), appliqué aux nouveaux projets vierges. Le langage d'un projet existant se change dans ses propriétés ;",
 			"Lieu de stockage par défaut : local ou cloud, utilisé pour le premier enregistrement d'un projet neuf ;",
-			"Ouvrir automatiquement la vue de simulation : à l'entrée en simulation, bascule sur l'onglet « Simulation HMI » si le projet a une page HMI, sinon sur la scène 3D si le projet en a une."
+			"Ouvrir automatiquement la vue de simulation : à l'entrée en simulation, ouvre la scène 3D si le projet en a une, sinon bascule sur l'onglet « Simulation HMI » si le projet a une page HMI."
 		]
 	},
 	"projects": {
@@ -770,7 +770,7 @@
 			"Les valeurs des variables sont mises à jour en temps réel.",
 			"Si le projet est lié à une scène 3D, ses capteurs alimentent les entrées liées et les sorties du programme commandent la scène (voir la section Scène 3D).",
 			"Les éditeurs grafcet et ladder sont en lecture seule.",
-			"À l'entrée en simulation, l'onglet « Simulation HMI » s'ouvre automatiquement si le projet contient des pages HMI ; sans page HMI, c'est la scène 3D qui s'ouvre si le projet en a une (voir la section Scène 3D). Cette ouverture automatique se désactive dans Fichier → Préférences."
+			"À l'entrée en simulation, la scène 3D s'ouvre automatiquement si le projet en a une (voir la section Scène 3D) ; sans scène 3D, c'est l'onglet « Simulation HMI » qui s'ouvre si le projet contient des pages HMI. Cette ouverture automatique se désactive dans Fichier → Préférences."
 		],
 		"watchTitle": "Tables de visualisation et de modification des variables",
 		"watchIntro": "Le panneau latéral droit affiche les tables de visualisation et de modification des variables avec quatre onglets :",

@@ -9,7 +9,7 @@
 		"heading": "Simulation",
 		"autoOpenHmi": {
 			"label": "Automatically open the simulation view",
-			"description": "When entering simulation, automatically switch to the \"Simulation HMI\" tab if the project has at least one HMI page, otherwise open the 3D scene tab if the project has a scene."
+			"description": "When entering simulation, automatically open the 3D scene tab if the project has a scene, otherwise switch to the \"Simulation HMI\" tab if the project has at least one HMI page."
 		}
 	},
 	"defaultDialect": {

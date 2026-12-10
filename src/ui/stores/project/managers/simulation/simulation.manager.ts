@@ -259,16 +259,15 @@ export default class SimulationManager {
 	}
 
 	/**
-	 * Shows what the user simulates: the main HMI page when the project has one, otherwise the
-	 * tab of its 3D scene. Returns whether one of them was shown.
+	 * Shows what the user simulates: the tab of its 3D scene when the project has one, otherwise
+	 * the main HMI page. Returns whether one of them was shown.
 	 */
 	private openSimulationView(): boolean {
 		const { project, hmiManager, scene3dDisplayManager } = this.getStoreState();
-		if (hmiManager.openHmiSimulationPageIfAny()) return true;
 		const scene = project?.scene3d;
-		if (!scene || !getSceneDescriptor(scene.sceneId, scene.sceneVersion))
-			return false;
-		return scene3dDisplayManager.open();
+		if (scene && getSceneDescriptor(scene.sceneId, scene.sceneVersion))
+			return scene3dDisplayManager.open();
+		return hmiManager.openHmiSimulationPageIfAny();
 	}
 
 	/**
