@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { createRef } from "react";
 import { HmiWidget } from "@/schemas/hmi/hmi-widget.schema";
 import { useHmiStore } from "@/ui/components/hmi/HmiContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
@@ -40,7 +41,24 @@ jest.mock("./useHmiCanvasDrop", () => ({
 jest.mock("./useHmiMarqueeSelect");
 jest.mock("./HmiCanvasSidebarSection", () => ({
 	__esModule: true,
-	default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+	default: ({
+		title,
+		collapsed,
+		onToggle,
+		children,
+	}: {
+		title: string;
+		collapsed: boolean;
+		onToggle: () => void;
+		children: React.ReactNode;
+	}) => (
+		<>
+			<button aria-expanded={!collapsed} onClick={onToggle}>
+				{title}
+			</button>
+			{children}
+		</>
+	),
 }));
 jest.mock("./HmiObjectsPanel", () => ({
 	__esModule: true,
@@ -161,6 +179,40 @@ beforeEach(() => {
 });
 
 describe("HmiCanvas", () => {
+	it("anchors the properties step of the editor tour on the sidebar", () => {
+		const { container } = setup();
+		expect(container.querySelector('aside[data-tour="properties"]')).not.toBe(
+			null,
+		);
+	});
+
+	it("opens both sidebar sections, and collapses each one on its own", () => {
+		const { getByText } = setup();
+		const properties = getByText("Propriétés");
+		const objects = getByText("Objets");
+		expect(properties).toHaveAttribute("aria-expanded", "true");
+		expect(objects).toHaveAttribute("aria-expanded", "true");
+
+		fireEvent.click(properties);
+		expect(properties).toHaveAttribute("aria-expanded", "false");
+		expect(objects).toHaveAttribute("aria-expanded", "true");
+
+		fireEvent.click(properties);
+		expect(properties).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("gives the zoom a scroll area that leaves out the sidebar", () => {
+		const scrollAreaRef = createRef<HTMLDivElement>();
+		setup();
+		const { container } = renderWithI18n(
+			<HmiCanvas isSimulation={false} zoom={1} scrollAreaRef={scrollAreaRef} />,
+		);
+
+		const sidebar = container.querySelector("aside")!;
+		expect(scrollAreaRef.current).not.toBeNull();
+		expect(scrollAreaRef.current!.contains(sidebar)).toBe(false);
+	});
+
 	describe("widget selection", () => {
 		it("selects only the pressed widget and starts dragging it", () => {
 			const { getByTestId } = setup({ selected: ["b"] });

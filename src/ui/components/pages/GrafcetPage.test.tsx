@@ -34,6 +34,12 @@ jest.mock("../grafcet/flow/GrafcetFlow", () => {
 	};
 });
 
+jest.mock("../grafcet/properties/GrafcetPropertiesPanel", () => {
+	return function GrafcetPropertiesPanelMock() {
+		return <div>properties</div>;
+	};
+});
+
 describe("GrafcetPage", () => {
 	const grafcet = new GrafcetBuilder().id("grafcet-1").name("Test").build();
 
@@ -59,6 +65,15 @@ describe("GrafcetPage", () => {
 			{ display: "none" },
 		);
 		expect(screen.getByText("toolbar")).toBeInTheDocument();
+	});
+
+	it("has no properties panel when the grafcet is fitted to its container", () => {
+		setup("grafcet-1");
+		expect(screen.getByText("properties")).toBeInTheDocument();
+
+		render(<GrafcetPage initialGrafcet={grafcet} fitToContainer />);
+
+		expect(screen.getAllByText("properties")).toHaveLength(1);
 	});
 
 	it("keeps the toolbar of a project that cannot be edited, its tools greyed out and its zoom available", () => {

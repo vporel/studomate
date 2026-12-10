@@ -16,6 +16,7 @@ import { useGrafcetStore } from "../context/GrafcetContext";
 import React, { type FC, useState } from "react";
 import GrafcetHandle from "./GrafcetHandle";
 import GrafcetNode from "./GrafcetNode";
+import { isStepNumberDraft, parseStepNumber } from "./step-number-text";
 import StepNumberInput from "./StepNumberInput";
 import useOpenMacroExpansion from "./useOpenMacroExpansion";
 
@@ -61,11 +62,8 @@ const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 		if (draft === null) return;
 		setDraft(null);
 		//A pasted text goes through the keyboard filter of the input
-		if (!/^\d*$/.test(draft)) return;
-		workflowManager.setMacroNumber(
-			data.expansionId,
-			draft === "" ? "" : Number(draft),
-		);
+		if (!isStepNumberDraft(draft)) return;
+		workflowManager.setMacroNumber(data.expansionId, parseStepNumber(draft));
 	};
 
 	const lineSx = {

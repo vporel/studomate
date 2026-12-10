@@ -1,5 +1,7 @@
 import Connection from "@/schemas/grafcet//connection.schema";
+import type Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { ElementType } from "@/schemas/grafcet/element.schema";
+import { Dimensions } from "@/schemas/grafcet/shared-types";
 import { ACTION_HANDLE_SOURCE_NEXT } from "@/schemas/grafcet/action.schema";
 import { STEP_HANDLE_SOURCE_ACTION } from "@/schemas/grafcet/step.schema";
 import { GrafcetEdgeType } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
@@ -9,6 +11,7 @@ import {
 	ReactFlowInstance,
 	Connection as XYFlowConnection,
 } from "@xyflow/react";
+import grafcetHandlePosition from "./grafcet-handle-position";
 
 const CONNECTION_LINE_Y_OFFSET = 20;
 /** Offset, in px, between the ends of a link below which it is drawn straight. */
@@ -19,25 +22,27 @@ const STRAIGHT_LINK_TOLERANCE = 3;
  */
 const CONNECTION_RETURN_MIN_BACKTRACK = 10;
 
-/** Dimensions en pixels de la surface de dessin d'un GRAFCET : une page A4 portrait
- * (210 × 297 mm à 96 dpi). Taille fixe — le format n'est pas configurable. */
-export const GRAFCET_PAGE_DIMENSIONS = { width: 794, height: 1123 };
+/** Width, in px, of the page border: elements stay inside it. */
+export const GRAFCET_PAGE_BORDER = 2;
 
 /** Area of the page the elements are kept in and the view is limited to (React Flow `nodeExtent` and `translateExtent`). */
-export const GRAFCET_PAGE_EXTENT: [[number, number], [number, number]] = [
-	[0, 0],
-	[GRAFCET_PAGE_DIMENSIONS.width - 2, GRAFCET_PAGE_DIMENSIONS.height - 2],
-];
+export function getGrafcetPageExtent({
+	width,
+	height,
+}: Dimensions): [[number, number], [number, number]] {
+	return [
+		[0, 0],
+		[width - GRAFCET_PAGE_BORDER, height - GRAFCET_PAGE_BORDER],
+	];
+}
 
 /** Zoom that fits the page width in a container `containerWidth` wide, between `minZoom` and 1. */
 export function getPageFitZoom(
 	containerWidth: number,
+	pageWidth: number,
 	minZoom: number,
 ): number {
-	return Math.min(
-		1,
-		Math.max(minZoom, containerWidth / GRAFCET_PAGE_DIMENSIONS.width),
-	);
+	return Math.min(1, Math.max(minZoom, containerWidth / pageWidth));
 }
 
 /**
@@ -131,6 +136,12 @@ const HORIZONTAL_SOURCE_HANDLES: (string | null | undefined)[] = [
 	ACTION_HANDLE_SOURCE_NEXT,
 ];
 
+export function isHorizontalSourceHandle(
+	sourceHandle: string | null | undefined,
+): boolean {
+	return HORIZONTAL_SOURCE_HANDLES.includes(sourceHandle);
+}
+
 /** Route of a link according to its source handle: horizontal from the action handle of a step or the next handle of an action. */
 export function getHandleConnectionLinePoints(
 	sourceHandle: string | null | undefined,
@@ -139,7 +150,7 @@ export function getHandleConnectionLinePoints(
 	toX: number,
 	toY: number,
 ): [number, number][] {
-	return HORIZONTAL_SOURCE_HANDLES.includes(sourceHandle)
+	return isHorizontalSourceHandle(sourceHandle)
 		? getHorizontalConnectionLinePoints(fromX, fromY, toX, toY)
 		: getConnectionLinePoints(fromX, fromY, toX, toY);
 }
@@ -226,4 +237,36 @@ export function grafcetConnectionFromXYFlowConnectionOrEdge(
 		},
 		data,
 	);
+}
+
+/** How far React Flow starts and ends a link beyond the elements: half of a handle. */
+const HANDLE_OVERHANG = 3;
+
+/**
+ * Absolute vertices of a link, its ends touching the elements. Without stored points, it is routed
+ * from where the editor's handles end: their overhang can turn a link between two nearly level
+ * elements into a return loop.
+ */
+export function connectionVertices(
+	grafcet: Grafcet,
+	connection: Grafcet["connections"][number],
+): [number, number][] | null {
+	const source = grafcet.getElementById(connection.source.id);
+	const target = grafcet.getElementById(connection.target.id);
+	if (!source || !target) return null;
+	const s = grafcetHandlePosition(source, connection.source.handle);
+	const t = grafcetHandlePosition(target, connection.target.handle);
+	if (connection.data?.points?.length) {
+		return [s, ...connection.data.points, t];
+	}
+	const horizontal = isHorizontalSourceHandle(connection.source.handle);
+	const [dx, dy] = horizontal ? [HANDLE_OVERHANG, 0] : [0, HANDLE_OVERHANG];
+	const route = getHandleConnectionLinePoints(
+		connection.source.handle,
+		s[0] + dx,
+		s[1] + dy,
+		t[0] - dx,
+		t[1] - dy,
+	);
+	return [s, ...route.slice(1, -1), t];
 }

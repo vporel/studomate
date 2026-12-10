@@ -14,10 +14,10 @@ import { HMI_WIDGET_UI } from "@/ui/components/hmi/widgets/hmi-widget-ui";
 import { READ_ONLY_ZONES } from "@/schemas/variable/variable.schema";
 import VariableSelector from "@/ui/components/variables/VariableSelector";
 import { useT } from "@/ui/i18n/useT";
-import useCommittedField from "@/ui/lib/hooks/useCommittedField";
+import PropertyTextField from "@/ui/components/properties/PropertyTextField";
 import BoltIcon from "@mui/icons-material/Bolt";
 import TuneIcon from "@mui/icons-material/Tune";
-import { Box, Button, TextField } from "@mui/material";
+import { Box, Button } from "@mui/material";
 import HmiWidgetGeometryFields from "./HmiWidgetGeometryFields";
 import HmiWidgetPropertyFields from "./HmiWidgetPropertyFields";
 import { HmiWidgetRect } from "./useHmiWidgetResize";
@@ -53,58 +53,30 @@ const HmiWidgetPropertiesPanel = ({
 		Object.values(widgets).some(
 			(w) => w.id !== widget.id && w.name === name.trim(),
 		);
-	const nameField = useCommittedField({
-		value: widget.name,
-		onCommit: (name) => updateWidget(widget.id, { name }),
-		reject: (name) => name.trim() === "" || nameIsTaken(name),
-	});
-	const nameConflicts = nameIsTaken(nameField.value);
-
-	const labelField = useCommittedField({
-		value: "label" in widget.data ? widget.data.label : "",
-		onCommit: (label) => {
-			if ("label" in widget.data)
-				updateWidget(widget.id, { data: { ...widget.data, label } });
-		},
-	});
-
 	return (
 		<Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, p: 1.5 }}>
 			<Box
 				inert={readOnly}
 				sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}
 			>
-				<TextField
+				<PropertyTextField
 					label={t("name")}
-					size="small"
-					slotProps={{
-						inputLabel: { shrink: true },
-						htmlInput: { onKeyDown: nameField.onKeyDown },
-					}}
-					value={nameField.value}
-					onChange={nameField.onChange}
-					onBlur={nameField.onBlur}
-					sx={{
-						"& .MuiInputBase-input": {
-							color: nameConflicts ? "error.main" : undefined,
-						},
-					}}
+					value={widget.name}
+					onCommit={(name) => updateWidget(widget.id, { name })}
+					reject={(name) => name.trim() === "" || nameIsTaken(name)}
+					getError={nameIsTaken}
 				/>
 				{/* Une forme (rectangle, ellipse, texte) n'a pas de variable "principale" — voir
 			`RectangleData`/`EllipseData`/`TextData`. Le `in` rétrécit l'union `widget.data`
 			(même idiome que `HmiWidgetItem`). */}
 				{"variable" in widget.data && variableBinding && (
 					<>
-						<TextField
+						<PropertyTextField
 							label={t("label")}
-							size="small"
-							slotProps={{
-								inputLabel: { shrink: true },
-								htmlInput: { onKeyDown: labelField.onKeyDown },
-							}}
-							value={labelField.value}
-							onChange={labelField.onChange}
-							onBlur={labelField.onBlur}
+							value={widget.data.label}
+							onCommit={(label) =>
+								updateWidget(widget.id, { data: { ...widget.data, label } })
+							}
 						/>
 						<VariableSelector
 							label={t("boundVariable")}

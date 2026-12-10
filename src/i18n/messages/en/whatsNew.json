@@ -15,6 +15,10 @@
 		"macroSteps": {
 			"title": "Macro-steps",
 			"body": "Structure a large GRAFCET with the macro-steps of IEC 60848: place a macro-step from the toolbar, then double-click it to detail its expansion, between its entry step and its exit step. The XM1 variable tells that macro M1 is in progress."
+		},
+		"grafcetPageAndProperties": {
+			"title": "Resizable Grafcet pages and a Properties panel",
+			"body": "Has your grafcet outgrown the A4 page? Drag one of its sides or corners to enlarge it. And the new Properties panel, on the right of the editor, sets up the selected element (transition condition, action, step number…) or the size of the page. You can close it from View > Grafcet editor > Properties."
 		}
 	}
 }

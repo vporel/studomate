@@ -38,7 +38,7 @@ export default function transitionContextMenuItems(
 	return [items];
 }
 
-const EDGE_CHOICES: { edge: EdgeType | null; labelKey: string }[] = [
+export const EDGE_CHOICES: { edge: EdgeType | null; labelKey: string }[] = [
 	{ edge: null, labelKey: "edgeNone" },
 	{ edge: "rising", labelKey: "edgeRising" },
 	{ edge: "falling", labelKey: "edgeFalling" },
@@ -56,26 +56,33 @@ function edgeItem(
 		grafcet.getElementByIdAndType<Transition>(transitionId, "transition")?.data
 			.expression ?? "";
 	const info = getReceptivityEdgeInfo(expression, dialect);
-	const apply = (edge: EdgeType | null) => {
-		//A receptivity being typed is saved on blur, before the edge is applied to it
-		const focused = document.activeElement;
-		if (isTextEntryTarget(focused)) (focused as HTMLElement).blur();
-		workflowManager.updateNodeData(transitionId, (data) => {
-			const { expression } = data as TransitionData;
-			const refusal = getRefusalToastKey(expression, edge, dialect);
-			if (refusal) toast.error(getT("toasts")(refusal));
-			return { expression: setReceptivityEdge(expression, edge, dialect) };
-		});
-	};
 	return {
 		label: t("edge"),
 		disabled: info === "assignment",
 		subItems: EDGE_CHOICES.map(({ edge, labelKey }) => ({
 			label: t(labelKey),
 			checked: typeof info !== "string" && info.outerEdge === edge,
-			onClick: () => apply(edge),
+			onClick: () =>
+				applyReceptivityEdge(workflowManager, transitionId, edge, dialect),
 		})),
 	};
+}
+
+export function applyReceptivityEdge(
+	workflowManager: GrafcetWorkflowManager,
+	transitionId: string,
+	edge: EdgeType | null,
+	dialect: Dialect,
+): void {
+	//A receptivity being typed is saved on blur, before the edge is applied to it
+	const focused = document.activeElement;
+	if (isTextEntryTarget(focused)) (focused as HTMLElement).blur();
+	workflowManager.updateNodeData(transitionId, (data) => {
+		const { expression } = data as TransitionData;
+		const refusal = getRefusalToastKey(expression, edge, dialect);
+		if (refusal) toast.error(getT("toasts")(refusal));
+		return { expression: setReceptivityEdge(expression, edge, dialect) };
+	});
 }
 
 /** Message explaining why a choice leaves the receptivity unchanged, if it has to be told. */

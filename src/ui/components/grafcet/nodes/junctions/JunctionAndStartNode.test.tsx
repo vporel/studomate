@@ -8,7 +8,7 @@ import {
 	useGrafcetContext,
 	useGrafcetStore,
 } from "@/ui/components/grafcet/context/GrafcetContext";
-import { selectorImplementation } from "@tests/utils/store-mocks";
+import { grafcetStoreState } from "@tests/utils/store-mocks";
 import JunctionAndStartNode, {
 	JunctionAndStartNodeType,
 } from "./JunctionAndStartNode";
@@ -36,7 +36,7 @@ function setup({
 		contextMenuEvents: { on: jest.fn(), off: jest.fn(), emit: jest.fn() },
 	});
 	(useGrafcetStore as unknown as jest.Mock).mockImplementation(
-		selectorImplementation({
+		grafcetStoreState({
 			workflowManager: { updateNodeData, deleteJunctionBranch },
 			highlightedNodesIds: [],
 		}),

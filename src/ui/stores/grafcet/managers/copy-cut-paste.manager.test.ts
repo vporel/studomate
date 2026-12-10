@@ -114,6 +114,40 @@ describe("GrafcetCopyCutPasteManager", () => {
 			expect(store.getState().grafcet.getInitialSteps()).toHaveLength(2);
 		});
 
+		it("pastes an entry step as an ordinary, deletable step", () => {
+			const store = createGrafcetStore(
+				new GrafcetBuilder()
+					.id("g1")
+					.addStep(
+						new StepBuilder()
+							.id("step-1")
+							.macroRole("entry")
+							.position(0, 0)
+							.build(),
+					)
+					.build(),
+				new CommandsStack<Grafcet>(100),
+				() => Dialect.FR,
+				clipboard,
+			);
+			store.getState().viewManager.rfInstance = fakeRfInstance();
+			selectStep(store);
+			store.getState().copyCutPasteManager.copySelectedElements();
+
+			const { addedNodes } = store
+				.getState()
+				.copyCutPasteManager.pasteElements();
+
+			expect((addedNodes[0].data as StepData).macroRole).toBeUndefined();
+			expect(addedNodes[0].deletable).toBeUndefined();
+			expect(
+				store.getState().grafcet.steps[addedNodes[0].id].data.macroRole,
+			).toBeUndefined();
+			expect(store.getState().grafcet.steps["step-1"].data.macroRole).toBe(
+				"entry",
+			);
+		});
+
 		it("attribue à l'étape collée un numéro différent de l'original", () => {
 			const store = buildStore();
 			selectStep(store);
@@ -342,6 +376,19 @@ describe("GrafcetCopyCutPasteManager", () => {
 					});
 				},
 			);
+
+			it("keeps the group inside an enlarged page, beyond the A4 limits", () => {
+				const store = buildSizedStore();
+				store.getState().grafcet.setPageSize({ width: 1000, height: 1400 });
+
+				const result = store
+					.getState()
+					.copyCutPasteManager.pasteElements({ x: 990, y: 1390 });
+
+				//Bounding box 100 x 160, kept within 1000 x 1400
+				expect(pastedPosition(result, 3)).toEqual({ x: 900, y: 1240 });
+				expect(pastedPosition(result, 4)).toEqual({ x: 900, y: 1340 });
+			});
 
 			it("sans souris, décale tout le groupe de 10 sans retrancher la moitié des tailles", () => {
 				const store = buildSizedStore();

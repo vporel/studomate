@@ -30,6 +30,8 @@ import {
 	setScene3dFloatingFrame,
 	setSidePanelSceneShare,
 	setSidePanelWidth,
+	getGrafcetPropertiesVisible,
+	setGrafcetPropertiesVisible,
 } from "./preferences.storage";
 import { installMemoryLocalStorage } from "@tests/utils/local-storage-stub";
 
@@ -41,6 +43,14 @@ describe("preferences.storage", () => {
 	});
 
 	afterEach(() => restoreLocalStorage());
+
+	it("shows the grafcet properties panel until it is hidden", () => {
+		expect(getGrafcetPropertiesVisible()).toBe(true);
+		setGrafcetPropertiesVisible(false);
+		expect(getGrafcetPropertiesVisible()).toBe(false);
+		setGrafcetPropertiesVisible(true);
+		expect(getGrafcetPropertiesVisible()).toBe(true);
+	});
 
 	it("retourne null tant qu'aucune préférence n'a été enregistrée", () => {
 		expect(getPreferredSaveLocation()).toBeNull();

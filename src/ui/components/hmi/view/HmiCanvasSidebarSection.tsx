@@ -9,12 +9,9 @@ import { useT } from "@/ui/i18n/useT";
 interface HmiCanvasSidebarSectionProps {
 	title: string;
 	children: ReactNode;
-	/** Peut rétrécir sous sa hauteur naturelle pour que la colonne entière (voir `HmiCanvas`) ne
-	 * dépasse jamais la hauteur du canvas — le contenu défile alors dans l'espace restant plutôt
-	 * que de pousser les autres blocs hors champ. */
+	/** Takes the height left by the other sections, and never less than a few rows. The others
+	 * take the height of their content, and shrink when the column lacks room. */
 	fillRemainingSpace?: boolean;
-	/** Repli contrôlé par le parent (voir `HmiCanvas`) : un seul bloc de la colonne déplié à la
-	 * fois. */
 	collapsed: boolean;
 	onToggle: () => void;
 }
@@ -35,10 +32,12 @@ const HmiCanvasSidebarSection = ({
 				display: "flex",
 				flexDirection: "column",
 				minHeight: 0,
-				flex: fillRemainingSpace && !collapsed ? 1 : "0 0 auto",
-				backgroundColor: "#fff",
-				border: "1px solid #e0e0e0",
-				borderRadius: 1,
+				flex: collapsed
+					? "0 0 auto"
+					: fillRemainingSpace
+						? "1 0 160px"
+						: "0 1 auto",
+				borderBottom: "1px solid #e0e0e0",
 			}}
 		>
 			<Box
@@ -46,6 +45,7 @@ const HmiCanvasSidebarSection = ({
 					display: "flex",
 					alignItems: "center",
 					justifyContent: "space-between",
+					flexShrink: 0,
 					px: 1.5,
 					py: 1,
 				}}

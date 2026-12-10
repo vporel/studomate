@@ -5,7 +5,6 @@ import type {
 	GrafcetEdgeType,
 	GrafcetNodeType,
 } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
-import { GRAFCET_PAGE_DIMENSIONS } from "@/ui/utils/grafcet/grafcet-utils";
 import {
 	GrafcetStoreGetFunction,
 	GrafcetStoreSetFunction,
@@ -204,20 +203,18 @@ export default class GrafcetCopyCutPasteManager extends AbstractCopyCutPasteMana
 			: null;
 		if (flowMouse && flowMouse.x >= 0 && flowMouse.y >= 0) {
 			const bounds = rfInstance.getNodesBounds(copiedNodes);
+			const pageSize = this.getStoreState().grafcet.getPageSize();
 			const clamp = (value: number, size: number, limit: number) =>
 				Math.max(0, Math.min(value, limit - size));
 			return {
 				x:
-					clamp(
-						flowMouse.x - bounds.width / 2,
-						bounds.width,
-						GRAFCET_PAGE_DIMENSIONS.width,
-					) - bounds.x,
+					clamp(flowMouse.x - bounds.width / 2, bounds.width, pageSize.width) -
+					bounds.x,
 				y:
 					clamp(
 						flowMouse.y - bounds.height / 2,
 						bounds.height,
-						GRAFCET_PAGE_DIMENSIONS.height,
+						pageSize.height,
 					) - bounds.y,
 			};
 		}

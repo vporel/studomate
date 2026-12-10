@@ -1,5 +1,10 @@
+import ActionBuilder from "@/schemas/grafcet/builders/action.builder";
+import ConnectionBuilder from "@/schemas/grafcet/builders/connection.builder";
+import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
+import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import {
-	GRAFCET_PAGE_DIMENSIONS,
+	connectionVertices,
+	getGrafcetPageExtent,
 	getConnectionLinePoints,
 	getHandleConnectionLinePoints,
 	getHorizontalConnectionLinePoints,
@@ -175,25 +180,28 @@ describe("grafcetConnectionFromXYFlowConnectionOrEdge", () => {
 	});
 });
 
-describe("GRAFCET_PAGE_DIMENSIONS", () => {
-	it("correspond à une page A4 portrait en pixels (96 dpi)", () => {
-		expect(GRAFCET_PAGE_DIMENSIONS).toEqual({ width: 794, height: 1123 });
+describe("getGrafcetPageExtent", () => {
+	it("garde les éléments à l'intérieur de la bordure de la page", () => {
+		expect(getGrafcetPageExtent({ width: 900, height: 1200 })).toEqual([
+			[0, 0],
+			[898, 1198],
+		]);
 	});
 });
 
 describe("getPageFitZoom", () => {
-	const { width: PAGE_WIDTH } = GRAFCET_PAGE_DIMENSIONS;
+	const PAGE_WIDTH = 1000;
 
 	it("cale le zoom sur la largeur de la page dans un conteneur étroit", () => {
-		expect(getPageFitZoom(PAGE_WIDTH / 1.25, 0.5)).toBeCloseTo(0.8);
+		expect(getPageFitZoom(PAGE_WIDTH / 1.25, PAGE_WIDTH, 0.5)).toBeCloseTo(0.8);
 	});
 
 	it("ne dépasse pas le zoom 1 dans un conteneur plus large que la page", () => {
-		expect(getPageFitZoom(PAGE_WIDTH + 200, 0.5)).toBe(1);
+		expect(getPageFitZoom(PAGE_WIDTH + 200, PAGE_WIDTH, 0.5)).toBe(1);
 	});
 
 	it("ne descend pas sous le zoom minimal", () => {
-		expect(getPageFitZoom(200, 0.5)).toBe(0.5);
+		expect(getPageFitZoom(200, PAGE_WIDTH, 0.5)).toBe(0.5);
 	});
 });
 
@@ -348,5 +356,104 @@ describe("isStraightLinkOffset", () => {
 		expect(getConnectionLinePoints(100, 50, 103, 150)).toHaveLength(4);
 		expect(getHorizontalConnectionLinePoints(100, 50, 180, 52)).toHaveLength(2);
 		expect(getHorizontalConnectionLinePoints(100, 50, 180, 53)).toHaveLength(4);
+	});
+});
+
+describe("connectionVertices", () => {
+	//Steps are 40 × 40, actions 100 × 40.
+	function grafcetWith(
+		positions: Record<string, [number, number]>,
+		sourceHandle = "source:successor",
+		targetHandle = "target:predecessor",
+	) {
+		const builder = new GrafcetBuilder();
+		for (const [id, [x, y]] of Object.entries(positions)) {
+			if (id.startsWith("a"))
+				builder.addAction(new ActionBuilder().id(id).position(x, y).build());
+			else builder.addStep(new StepBuilder().id(id).position(x, y).build());
+		}
+		const grafcet = builder.build();
+		const [sourceId, targetId] = Object.keys(positions);
+		const connection = new ConnectionBuilder()
+			.id("c")
+			.source(
+				sourceId.startsWith("a") ? "action" : "step",
+				sourceId,
+				sourceHandle,
+			)
+			.target(
+				targetId.startsWith("a") ? "action" : "step",
+				targetId,
+				targetHandle,
+			)
+			.build();
+		grafcet.connections = [connection];
+		return { grafcet, connection };
+	}
+
+	it("keeps the stored bends between the two ends", () => {
+		const { grafcet, connection } = grafcetWith({
+			s1: [100, 100],
+			s2: [100, 300],
+		});
+		connection.data = { points: [[50, 200]] };
+
+		expect(connectionVertices(grafcet, connection)).toEqual([
+			[120, 140],
+			[50, 200],
+			[120, 300],
+		]);
+	});
+
+	it("draws a straight vertical link between aligned steps", () => {
+		const { grafcet, connection } = grafcetWith({
+			s1: [100, 100],
+			s2: [100, 300],
+		});
+
+		expect(connectionVertices(grafcet, connection)).toEqual([
+			[120, 140],
+			[120, 300],
+		]);
+	});
+
+	it("draws a horizontal link from the action handle of a step", () => {
+		const { grafcet, connection } = grafcetWith(
+			{ s1: [100, 100], a1: [200, 100] },
+			"source:action",
+			"target:predecessor",
+		);
+
+		expect(connectionVertices(grafcet, connection)).toEqual([
+			[140, 120],
+			[200, 120],
+		]);
+	});
+
+	it("turns a link between nearly level steps into a return loop, like the editor's handles", () => {
+		//Without the 3 px overhang, the target would only be 8 px above the source: no loop
+		const { grafcet, connection } = grafcetWith({
+			s1: [40, 100],
+			s2: [300, 132],
+		});
+
+		expect(connectionVertices(grafcet, connection)).toEqual([
+			[60, 140],
+			[60, 163],
+			[20, 163],
+			[20, 109],
+			[320, 109],
+			[320, 132],
+		]);
+	});
+
+	it("is null when an end of the link no longer exists", () => {
+		const { grafcet, connection } = grafcetWith({
+			s1: [100, 100],
+			s2: [100, 300],
+		});
+		delete grafcet.steps.s2;
+
+		expect(connectionVertices(grafcet, connection)).toBeNull();
 	});
 });

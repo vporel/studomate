@@ -13,15 +13,11 @@ import { StepReferralTargetData } from "@/schemas/grafcet/step-referral-target.s
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
 import StepReferralHelper from "@/schemas/grafcet/helpers/step-referral.helper";
 import { GrafcetRenderContext } from "./grafcet-render-context";
-import {
-	GRAFCET_PAGE_DIMENSIONS,
-	getHandleConnectionLinePoints,
-} from "@/ui/utils/grafcet/grafcet-utils";
+import { connectionVertices } from "@/ui/utils/grafcet/grafcet-utils";
 import { DrawOp, Scene } from "@/ui/lib/drawing/draw-op";
 import getEdgeArrowPolygon, {
 	canCarryEdgeArrow,
 } from "@/ui/utils/grafcet/grafcet-edge-arrow";
-import grafcetHandlePosition from "./grafcet-handle-position";
 import { framePage } from "@/ui/lib/drawing/scene-geometry";
 import { estimateTextWidth, wrapText } from "@/ui/lib/drawing/text-layout";
 
@@ -110,28 +106,6 @@ function receptivityTextOps(text: string, x: number, y: number): DrawOp[] {
 		}
 	}
 	return ops;
-}
-
-/** Coordonnées absolues du tracé d'une connexion (extrémités = handles, coudes = `data.points`). */
-function connectionVertices(
-	grafcet: Grafcet,
-	connection: Grafcet["connections"][number],
-): [number, number][] | null {
-	const source = grafcet.getElementById(connection.source.id);
-	const target = grafcet.getElementById(connection.target.id);
-	if (!source || !target) return null;
-	const s = grafcetHandlePosition(source, connection.source.handle);
-	const t = grafcetHandlePosition(target, connection.target.handle);
-	if (connection.data?.points?.length) {
-		return [s, ...connection.data.points, t];
-	}
-	return getHandleConnectionLinePoints(
-		connection.source.handle,
-		s[0],
-		s[1],
-		t[0],
-		t[1],
-	);
 }
 
 /** Inset, in px, of the two horizontal lines of a macro-step. */
@@ -533,10 +507,6 @@ export default function grafcetToScene(
 		ops.push(...elementOps(element, context, grafcet.macroNumber));
 	}
 
-	return framePage(
-		ops,
-		GRAFCET_PAGE_DIMENSIONS.width,
-		GRAFCET_PAGE_DIMENSIONS.height,
-		MARGIN,
-	);
+	const { width, height } = grafcet.getPageSize();
+	return framePage(ops, width, height, MARGIN);
 }

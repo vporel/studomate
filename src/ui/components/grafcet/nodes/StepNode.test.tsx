@@ -170,6 +170,17 @@ describe("StepNode", () => {
 
 		expect(updateNodeData).toHaveBeenCalledWith("step-1", { number: 5 });
 	});
+
+	it("empties the number when a text that is not only digits is pasted", () => {
+		const { updateNodeData } = setup({ number: 1 });
+		fireEvent.doubleClick(document.querySelector(".grafcet-step-node")!);
+		const input = numberInput();
+
+		fireEvent.change(input, { target: { value: "12a" } });
+		fireEvent.blur(input);
+
+		expect(updateNodeData).toHaveBeenCalledWith("step-1", { number: "" });
+	});
 });
 
 describe("StepNode — entry and exit steps", () => {

@@ -18,15 +18,8 @@ import {
 import { createGrafcetStore } from "../grafcet.store";
 import { actionLink, GrafcetFactory } from "@tests/utils/grafcet-factory";
 
-// On fixe une largeur de page connue pour les assertions d'insertion de branche.
-jest.mock("@/ui/utils/grafcet/grafcet-utils", () => ({
-	...jest.requireActual("@/ui/utils/grafcet/grafcet-utils"),
-	GRAFCET_PAGE_DIMENSIONS: { width: 1000, height: 1400 },
-	GRAFCET_PAGE_EXTENT: [
-		[0, 0],
-		[998, 1398],
-	],
-}));
+/** A page larger than A4, set on the grafcets whose tests check the page bounds. */
+const PAGE_SIZE = { width: 1000, height: 1400 };
 
 function node(
 	id: string,
@@ -1240,11 +1233,12 @@ describe("GrafcetWorkflowManager.handleNodesChange: actions follow their step", 
 
 		it("stops following when it is no longer on the row, and keeps the position it reached", () => {
 			const store = buildStoreWithDistantAction();
+			store.getState().grafcet.setPageSize(PAGE_SIZE);
 			const { workflowManager } = store.getState();
 
 			workflowManager.handleNodesChange([move("s", 100, 300, true)]);
 			workflowManager.handleNodesChange([move("s", 100, 340, true)]);
-			// page height 1400 (mocked): the action stops at y = 1358 while the step goes on
+			// page height 1400: the action stops at y = 1358 while the step goes on
 			workflowManager.handleNodesChange([move("s", 100, 1390, true)]);
 			workflowManager.handleNodesChange([move("s", 100, 1395, true)]);
 			workflowManager.handleNodesChange([move("s", 100, 1395, false)]);
@@ -1266,9 +1260,10 @@ describe("GrafcetWorkflowManager.handleNodesChange: actions follow their step", 
 
 	it("keeps the actions inside the page", () => {
 		const store = buildStoreWithActions();
+		store.getState().grafcet.setPageSize(PAGE_SIZE);
 		const { workflowManager } = store.getState();
 
-		// page height 1400 (mocked), action height 40, extent bottom = 1398
+		// page height 1400, action height 40, extent bottom = 1398
 		workflowManager.handleNodesChange([move("s", 100, 1300, true)]);
 		workflowManager.handleNodesChange([move("s", 100, 1300, false)]);
 
@@ -1502,9 +1497,10 @@ describe("GrafcetWorkflowManager.handleNodesChange: step referrals follow their 
 
 	it("keeps the referral inside the page", () => {
 		const store = buildStoreWithReferrals();
+		store.getState().grafcet.setPageSize(PAGE_SIZE);
 		const { workflowManager } = store.getState();
 
-		// page 1000 x 1400 (mocked), referral 40 x 40: its right limit is x = 958
+		// page 1000 x 1400, referral 40 x 40: its right limit is x = 958
 		workflowManager.handleNodesChange([move("t", 1100, 100, false)]);
 
 		expect(elementPosition(store, "rs").x).toBe(958);

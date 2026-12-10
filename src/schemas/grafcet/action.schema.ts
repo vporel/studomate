@@ -93,6 +93,9 @@ export default class Action extends Element<ActionData> {
 		height: 40,
 	};
 
+	static MIN_DIMENSIONS: Dimensions = Action.DEFAULT_DIMENSIONS;
+	static MAX_DIMENSIONS: Dimensions = { width: 300, height: 80 };
+
 	static generateDefaultData(): ActionData {
 		return {
 			expression: "",

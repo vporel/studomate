@@ -12,6 +12,8 @@ export default function paneContextMenuItems(
 	canPaste: boolean,
 	t: MenuTranslate,
 	onExport: (() => void) | null,
+	/** `null` greys the reset out, `undefined` leaves it out. */
+	onResetPageSize: (() => void) | null | undefined,
 ): {
 	label: string;
 	shortcut?: string;
@@ -42,6 +44,17 @@ export default function paneContextMenuItems(
 				disabled: !canPaste,
 			},
 		],
+		...(onResetPageSize !== undefined
+			? [
+					[
+						{
+							label: t("resetPageSize"),
+							onClick: () => onResetPageSize?.(),
+							disabled: !onResetPageSize,
+						},
+					],
+				]
+			: []),
 		...(onExport
 			? [
 					[

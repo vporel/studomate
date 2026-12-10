@@ -4,7 +4,6 @@ import { JunctionData } from "@/schemas/grafcet/junction.schema";
 import { useGrafcetStore } from "@/ui/components/grafcet/context/GrafcetContext";
 import useCanEditActivePage from "@/ui/components/projects/useCanEditActivePage";
 import { FLOW_GRID_CELL_WIDTH } from "@/ui/constants";
-import { GRAFCET_PAGE_DIMENSIONS } from "@/ui/utils/grafcet/grafcet-utils";
 import resolveExtremeBranchDrag from "@/ui/utils/grafcet/junction-extreme-branch-drag";
 import { useUpdateNodeInternals } from "@xyflow/react";
 import React, { useCallback } from "react";
@@ -24,6 +23,9 @@ export default function useKeyboardEventsHandler(
 	const workflowManager = useGrafcetStore((state) => state.workflowManager);
 	const updatenodeInternals = useUpdateNodeInternals();
 	const canEdit = useCanEditActivePage();
+	const pageWidth = useGrafcetStore(
+		(state) => state.grafcet.getPageSize().width,
+	);
 
 	return useCallback(
 		(e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -72,7 +74,7 @@ export default function useKeyboardEventsHandler(
 						{ data, nodeX, width },
 						edge,
 						step,
-						GRAFCET_PAGE_DIMENSIONS.width,
+						pageWidth,
 					);
 					if (resolved.nodeX !== nodeX || resolved.width !== width) {
 						workflowManager.applyJunctionBranchDrag(nodeId, {
@@ -131,6 +133,7 @@ export default function useKeyboardEventsHandler(
 			width,
 			nodeX,
 			data,
+			pageWidth,
 		],
 	);
 }

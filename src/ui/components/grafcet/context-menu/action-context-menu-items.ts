@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	ActionExecutionMode,
 	ActionType,
 	ACTION_TYPES_TO_EXECUTION_MODES,
 } from "@/schemas/grafcet/action.schema";
@@ -51,16 +50,12 @@ export default function actionContextMenuItems(
 	if (validExecutionModes.length > 0) {
 		part1.push({
 			label: t("actionMode"),
-			subItems: Object.values(ActionExecutionMode)
-				.filter((mode) => validExecutionModes.includes(mode))
-				.map((mode) => ({
-					label: tMode(mode),
-					checked: action.data.executionMode === mode,
-					onClick: () =>
-						workflowManager.updateNodeData(action.id, {
-							executionMode: mode as any,
-						}),
-				})),
+			subItems: validExecutionModes.map((mode) => ({
+				label: tMode(mode),
+				checked: action.data.executionMode === mode,
+				onClick: () =>
+					workflowManager.updateNodeData(action.id, { executionMode: mode }),
+			})),
 		});
 	}
 	items.push(part1);

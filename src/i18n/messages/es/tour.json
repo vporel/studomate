@@ -44,6 +44,10 @@
 				"canvas": {
 					"title": "Lienzo",
 					"description": "Suelta aquí tus elementos. Haz doble clic en una etapa, una transición o una acción para editar su texto; el clic derecho abre un menú de acciones."
+				},
+				"properties": {
+					"title": "Propiedades",
+					"description": "Configura aquí el elemento seleccionado, o las dimensiones de la página. Cierra este panel con su cruz y vuelve a abrirlo con el icono a la derecha de la barra de herramientas."
 				}
 			}
 		},

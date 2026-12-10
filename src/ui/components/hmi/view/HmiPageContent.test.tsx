@@ -25,8 +25,16 @@ jest.mock("@/ui/components/hmi/toolbar/HmiWidgetToolbarItem", () => ({
 }));
 jest.mock("./HmiCanvas", () => ({
 	__esModule: true,
-	default: ({ zoom }: { zoom: number }) => (
-		<div data-testid="canvas" data-zoom={zoom.toFixed(2)} />
+	default: ({
+		zoom,
+		scrollAreaRef,
+	}: {
+		zoom: number;
+		scrollAreaRef: React.Ref<HTMLDivElement>;
+	}) => (
+		<div ref={scrollAreaRef}>
+			<div data-testid="canvas" data-zoom={zoom.toFixed(2)} />
+		</div>
 	),
 }));
 
@@ -156,20 +164,6 @@ describe("HmiPageContent", () => {
 
 			resize(300, 200);
 			expect(zoomOf(getByTestId)).toBe("0.50");
-		});
-
-		it("leaves room for the editing sidebar", () => {
-			(useProjectStore as jest.Mock).mockImplementation(
-				selectorImplementation({ editingEnabled: true }),
-			);
-			const { getByTestId } = renderWithI18n(
-				<HmiPageContent hmiPageId="p" fitToContainer />,
-			);
-			resize(1400, 900);
-
-			expect(zoomOf(getByTestId)).toBe("1.00");
-			resize(1200, 900);
-			expect(Number(zoomOf(getByTestId))).toBeCloseTo(0.84, 2);
 		});
 
 		it("stops following once the user sets the zoom, and follows again on the percentage", () => {

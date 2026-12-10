@@ -4,7 +4,7 @@
 import { renderHook } from "@testing-library/react";
 import { JunctionData } from "@/schemas/grafcet/junction.schema";
 import { useGrafcetStore } from "@/ui/components/grafcet/context/GrafcetContext";
-import { selectorImplementation } from "@tests/utils/store-mocks";
+import { grafcetStoreState } from "@tests/utils/store-mocks";
 import useBarDrag from "./useBarDrag";
 
 jest.mock("@/ui/components/grafcet/context/GrafcetContext");
@@ -40,7 +40,7 @@ function setup(args: Parameters<typeof useBarDrag>) {
 	const updateNodeData = jest.fn();
 	const applyJunctionBranchDrag = jest.fn();
 	(useGrafcetStore as unknown as jest.Mock).mockImplementation(
-		selectorImplementation({
+		grafcetStoreState({
 			workflowManager: {
 				previewJunctionBarPosition,
 				updateNodeData,

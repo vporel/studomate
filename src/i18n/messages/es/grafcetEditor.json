@@ -17,6 +17,7 @@
 		"releaseForce": "Liberar el forzado",
 		"selectAll": "Seleccionar todo",
 		"selectEdges": "Seleccionar los enlaces",
+		"resetPageSize": "Volver al formato A4",
 		"paste": "Pegar",
 		"export": "Exportar",
 		"copy": "Copiar",
@@ -80,5 +81,24 @@
 		"title": "Expansión de M{number}",
 		"owner": "Macroetapa en «{name}»",
 		"unlinked": "No está vinculada a ninguna macroetapa"
+	},
+	"properties": {
+		"title": "Propiedades",
+		"page": "Página",
+		"multipleSelected": "{count} elementos seleccionados",
+		"width": "Anchura",
+		"height": "Altura",
+		"number": "Número",
+		"receptivity": "Receptividad",
+		"edge": "Flanco",
+		"expression": "Expresión",
+		"text": "Texto",
+		"targetStep": "Etapa de destino",
+		"sourceStep": "Etapa de origen",
+		"macroNumber": "Número de macro",
+		"expansion": "Expansión",
+		"addBranch": "Añadir una rama",
+		"deleteBranch": "Eliminar la rama {n}",
+		"close": "Cerrar"
 	}
 }

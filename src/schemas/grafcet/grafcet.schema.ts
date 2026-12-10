@@ -6,20 +6,20 @@ import Action, { ActionType } from "./action.schema";
 import Comment from "./comment.schema";
 import Connection, { HandleType } from "./connection.schema";
 import Element, { ElementConstructor, ElementType } from "./element.schema";
+import MacroStepHelper from "./helpers/macro-step.helper";
+import StepNumberChangeHelper, {
+	type StepNumberChange,
+} from "./helpers/step-number-change.helper";
+import StepReferralSourceHelper from "./helpers/step-referral-source.helper";
+import StepHelper from "./helpers/step.helper";
 import JunctionAndEnd from "./junction-and-end.schema";
 import JunctionAndStart from "./junction-and-start.schema";
 import JunctionOrEnd from "./junction-or-end.schema";
 import JunctionOrStart from "./junction-or-start.schema";
 import MacroStep from "./macro-step.schema";
-import MacroStepHelper from "./helpers/macro-step.helper";
 import { Dimensions, XYPosition } from "./shared-types";
 import StepReferralSource from "./step-referral-source.schema";
 import StepReferralTarget from "./step-referral-target.schema";
-import StepHelper from "./helpers/step.helper";
-import StepNumberChangeHelper, {
-	type StepNumberChange,
-} from "./helpers/step-number-change.helper";
-import StepReferralSourceHelper from "./helpers/step-referral-source.helper";
 import Step, { StepMacroRole } from "./step.schema";
 import Transition from "./transition.schema";
 
@@ -35,6 +35,18 @@ export const GRAFCET_NAME_LABEL = "Grafcet";
 export const MACRO_EXPANSION_NAME_PREFIX = "Expansion_M";
 
 export type GrafcetRole = "standard" | "macro-expansion";
+
+/** A4 portrait at 96 dpi: the smallest page of a grafcet, and the one of a grafcet without `pageSize`. */
+export const GRAFCET_DEFAULT_PAGE_SIZE: Readonly<Dimensions> = {
+	width: 794,
+	height: 1123,
+};
+
+/** Twice A4 on each axis: the largest page of a grafcet. */
+export const GRAFCET_MAX_PAGE_SIZE: Readonly<Dimensions> = {
+	width: GRAFCET_DEFAULT_PAGE_SIZE.width * 2,
+	height: GRAFCET_DEFAULT_PAGE_SIZE.height * 2,
+};
 
 /**
  * Classe de schéma et collection portant chaque type d'élément.
@@ -94,6 +106,9 @@ export default class Grafcet extends Program {
 	readonly type: ProgramType = "grafcet";
 
 	role: GrafcetRole = "standard";
+	/** Size of the drawing area, absent for the default one. */
+	pageSize?: Dimensions;
+
 	/** Number of the macro-step a macro expansion details, empty for a standard grafcet. */
 	macroNumber: number | "" = "";
 
@@ -112,6 +127,35 @@ export default class Grafcet extends Program {
 
 	constructor(id: string, name: string) {
 		super(id, name);
+	}
+
+	getPageSize(): Readonly<Dimensions> {
+		return this.pageSize ?? GRAFCET_DEFAULT_PAGE_SIZE;
+	}
+
+	setPageSize({ width, height }: Dimensions): void {
+		this.pageSize = { width, height };
+	}
+
+	/** Moves every element and every connection point by the same offset. */
+	translateContent(offset: XYPosition): void {
+		if (offset.x === 0 && offset.y === 0) return;
+		for (const element of this.getAllElements()) {
+			element.position = {
+				x: element.position.x + offset.x,
+				y: element.position.y + offset.y,
+			};
+		}
+		for (const connection of this.connections) {
+			if (!connection.data?.points?.length) continue;
+			connection.data = {
+				...connection.data,
+				points: connection.data.points.map(([x, y]) => [
+					x + offset.x,
+					y + offset.y,
+				]),
+			};
+		}
 	}
 
 	getInitialSteps(): Step[] {

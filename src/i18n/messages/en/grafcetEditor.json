@@ -17,6 +17,7 @@
 		"releaseForce": "Release the force",
 		"selectAll": "Select all",
 		"selectEdges": "Select the links",
+		"resetPageSize": "Reset to A4 size",
 		"paste": "Paste",
 		"export": "Export",
 		"copy": "Copy",
@@ -80,5 +81,24 @@
 		"title": "Expansion of M{number}",
 		"owner": "Macro-step in \"{name}\"",
 		"unlinked": "Not linked to a macro-step"
+	},
+	"properties": {
+		"title": "Properties",
+		"page": "Page",
+		"multipleSelected": "{count} elements selected",
+		"width": "Width",
+		"height": "Height",
+		"number": "Number",
+		"receptivity": "Transition condition",
+		"edge": "Edge",
+		"expression": "Expression",
+		"text": "Text",
+		"targetStep": "Destination step",
+		"sourceStep": "Origin step",
+		"macroNumber": "Macro number",
+		"expansion": "Expansion",
+		"addBranch": "Add a branch",
+		"deleteBranch": "Delete branch {n}",
+		"close": "Close"
 	}
 }

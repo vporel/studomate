@@ -18,6 +18,7 @@ import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { usePageVisible } from "@/ui/components/pages/page-visibility-context";
 import { useGrafcetStore } from "../context/GrafcetContext";
 import GrafcetNode from "./GrafcetNode";
+import { STEP_NUMBER_CODEC } from "./step-number-text";
 import StepNumberInput from "./StepNumberInput";
 import useWithTextNodeValue from "./useWithTextNodeValue";
 
@@ -46,7 +47,7 @@ const StepNode: FC<StepNodeProps> = ({ id, data, selected }) => {
 		setEditing,
 		saveNumber,
 		error,
-	] = useWithTextNodeValue(id, "step", data, "number", true);
+	] = useWithTextNodeValue(id, "step", data, "number", STEP_NUMBER_CODEC);
 	const grafcetId = useGrafcetStore((state) => state.grafcet.id);
 	const macroNumber = useGrafcetStore((state) => state.grafcet.macroNumber);
 	const pageVisible = usePageVisible();

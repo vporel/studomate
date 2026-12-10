@@ -13,6 +13,7 @@ import React, { type ReactElement, useCallback } from "react";
 import { useGrafcetStore, useGrafcetStoreApi } from "../context/GrafcetContext";
 import ActionTool from "./ActionTool";
 import CommentTool from "./CommentTool";
+import GrafcetPropertiesTool from "./GrafcetPropertiesTool";
 import GrafcetZoomTools from "./GrafcetZoomTools";
 import JunctionAndEndTool from "./JunctionAndEndTool";
 import JunctionAndStartTool from "./JunctionAndStartTool";
@@ -57,7 +58,14 @@ const TOOL_GROUPS: { id: string; tools: ToolbarTool[] }[] = [
 	{ id: "comment", tools: [{ id: "comment", element: <CommentTool /> }] },
 ];
 
-const GrafcetToolbar = ({ style }: { style?: React.CSSProperties }) => {
+const GrafcetToolbar = ({
+	style,
+	propertiesTool = true,
+}: {
+	style?: React.CSSProperties;
+	/** Absent where the editor has no properties panel. */
+	propertiesTool?: boolean;
+}) => {
 	const grafcetStore = useGrafcetStoreApi();
 	const grafcetId = useGrafcetStore((state) => state.grafcet.id);
 	const getExportConfig = useCallback(
@@ -132,6 +140,7 @@ const GrafcetToolbar = ({ style }: { style?: React.CSSProperties }) => {
 				)}
 				<ExportProgramTool getConfig={getExportConfig} />
 				<GrafcetZoomTools />
+				{propertiesTool && <GrafcetPropertiesTool />}
 			</FlexBox>
 		</FlexBox>
 	);

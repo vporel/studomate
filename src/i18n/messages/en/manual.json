@@ -357,6 +357,8 @@
 		],
 		"canvasOutro1": "Elements snap to a grid to make alignment easier. In Simulation mode the canvas becomes read-only.",
 		"canvasOutro2": "Copy / Cut / Paste (Ctrl+C, Ctrl+X, Ctrl+V) work on the current selection, including multi-element selections. Pasted elements are placed slightly offset from the originals.",
+		"canvasPageSize": "The page is A4 portrait. To enlarge it, drag one of its sides or corners. It can be shrunk down to its content, but not below A4, and right-clicking the canvas offers to reset it to that size. In the PDF, a larger page is scaled down to fit on one sheet.",
+		"canvasProperties": "The Properties panel, to the right of the canvas, shows the settings of the selected element, or the size of the page when nothing is selected. Close it with its cross or from View > Grafcet editor > Properties, and reopen it with the icon on the right of the toolbar. It is only offered in design mode, on an editable grafcet, and steps aside when the 3D scene takes up the right side panel.",
 		"stepsTitle": "Steps",
 		"stepsIntro": "Steps represent the stable states of the system. A step can be active or inactive at any point during execution.",
 		"symbolsFigureAlt": "GRAFCET symbols: inactive step, active step, initial step with a double outline, transition with its receptivity, action attached to a step, directed link with a return arrow",

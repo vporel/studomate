@@ -17,6 +17,7 @@
 		"releaseForce": "Relâcher le forçage",
 		"selectAll": "Tout sélectionner",
 		"selectEdges": "Sélectionner les liaisons",
+		"resetPageSize": "Revenir au format A4",
 		"paste": "Coller",
 		"export": "Exporter",
 		"copy": "Copier",
@@ -80,5 +81,24 @@
 		"title": "Expansion de M{number}",
 		"owner": "Macro-étape dans « {name} »",
 		"unlinked": "Non reliée à une macro-étape"
+	},
+	"properties": {
+		"title": "Propriétés",
+		"page": "Page",
+		"multipleSelected": "{count} éléments sélectionnés",
+		"width": "Largeur",
+		"height": "Hauteur",
+		"number": "Numéro",
+		"receptivity": "Réceptivité",
+		"edge": "Front",
+		"expression": "Expression",
+		"text": "Texte",
+		"targetStep": "Étape de destination",
+		"sourceStep": "Étape d'origine",
+		"macroNumber": "Numéro de macro",
+		"expansion": "Expansion",
+		"addBranch": "Ajouter une branche",
+		"deleteBranch": "Supprimer la branche {n}",
+		"close": "Fermer"
 	}
 }

@@ -1,4 +1,5 @@
 import { GRAFCET_ELEMENT_TYPES } from "./element.schema";
+import ConnectionBuilder from "./builders/connection.builder";
 import Connection from "./connection.schema";
 import Grafcet from "./grafcet.schema";
 import Program from "../program/program.schema";
@@ -509,5 +510,54 @@ describe("Grafcet — claimsMnemonic", () => {
 
 		expect(grafcet.claimsMnemonic("X1")).toBe(false);
 		expect(grafcet.claimsMnemonic("Tempo")).toBe(false);
+	});
+});
+
+describe("Grafcet.translateContent", () => {
+	function grafcetWithLinks(): Grafcet {
+		const grafcet = new Grafcet("g1", "Grafcet");
+		grafcet.addElements([
+			{ type: "step", id: "s1", data: {}, position: { x: 100, y: 100 } },
+		]);
+		const link = (id: string) =>
+			new ConnectionBuilder()
+				.id(id)
+				.source("step", "s1", "source:successor")
+				.target("step", "s1", "target:predecessor")
+				.build();
+		const bent = link("bent");
+		bent.data = { points: [[50, 200]] };
+		const bare = link("bare");
+		bare.data = undefined as never;
+		grafcet.connections = [bent, link("straight"), bare];
+		return grafcet;
+	}
+
+	it("moves the elements and the bends by the offset", () => {
+		const grafcet = grafcetWithLinks();
+
+		grafcet.translateContent({ x: 10, y: -20 });
+
+		expect(grafcet.steps.s1.position).toEqual({ x: 110, y: 80 });
+		expect(grafcet.connections[0].data.points).toEqual([[60, 180]]);
+	});
+
+	it("leaves the links without bends as they were", () => {
+		const grafcet = grafcetWithLinks();
+		const before = JSON.stringify(grafcet.connections.slice(1));
+
+		grafcet.translateContent({ x: 10, y: 10 });
+
+		expect(JSON.stringify(grafcet.connections.slice(1))).toBe(before);
+		expect(grafcet.connections[2].data).toBeUndefined();
+	});
+
+	it("changes nothing with a zero offset", () => {
+		const grafcet = grafcetWithLinks();
+		const before = JSON.stringify(grafcet);
+
+		grafcet.translateContent({ x: 0, y: 0 });
+
+		expect(JSON.stringify(grafcet)).toBe(before);
 	});
 });

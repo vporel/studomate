@@ -2,6 +2,7 @@
 
 import { useAppContext } from "@/ui/components/AppContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
+import useGrafcetPropertiesAvailable from "@/ui/components/grafcet/properties/useGrafcetPropertiesAvailable";
 import { useT } from "@/ui/i18n/useT";
 import { selectScene3dShownMode } from "@/ui/stores/project/managers/3d-scene/scene3d-display.manager";
 import { useMemo } from "react";
@@ -26,6 +27,11 @@ export default function useViewMenu(): AppMenuType {
 		(state) => state.scene3dDisplayManager,
 	);
 	const scene3dShownMode = useProjectStore(selectScene3dShownMode);
+	const activePageId = useProjectStore((state) => state.activePageId ?? "");
+	const grafcetActive = useProjectStore(
+		(state) => state.pagesData?.[state.activePageId ?? ""]?.type === "grafcet",
+	);
+	const propertiesAvailable = useGrafcetPropertiesAvailable(activePageId);
 	const t = useT("menu.view");
 
 	return useMemo(
@@ -57,9 +63,28 @@ export default function useViewMenu(): AppMenuType {
 						onClick: () => setAnalysisResultVisible(!analysisResultVisible),
 					},
 				],
-				...(hasScene3d
-					? [
-							[
+				[
+					...(grafcetActive
+						? [
+								{
+									label: t("grafcetEditor"),
+									subItems: [
+										{
+											label: t("properties"),
+											checked: viewAppearance.grafcetProperties,
+											disabled: !propertiesAvailable,
+											onClick: () =>
+												setViewAppearance({
+													...viewAppearance,
+													grafcetProperties: !viewAppearance.grafcetProperties,
+												}),
+										},
+									],
+								},
+							]
+						: []),
+					...(hasScene3d
+						? [
 								{
 									label: t("scene3d"),
 									subItems: scene3dDisplayManager.availableModes.map(
@@ -73,10 +98,11 @@ export default function useViewMenu(): AppMenuType {
 										}),
 									),
 								},
-							],
-						]
-					: []),
-			],
+							]
+						: []),
+				],
+				//An empty group would still draw its divider
+			].filter((group) => group.length > 0),
 		}),
 		[
 			viewAppearance,
@@ -88,6 +114,8 @@ export default function useViewMenu(): AppMenuType {
 			hasScene3d,
 			scene3dDisplayManager,
 			scene3dShownMode,
+			grafcetActive,
+			propertiesAvailable,
 			t,
 		],
 	);

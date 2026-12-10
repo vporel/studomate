@@ -2,12 +2,10 @@
 
 import Pane from "@/ui/lib/split-pane/Pane";
 import SplitPane from "@/ui/lib/split-pane/SplitPane";
-import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useShallow } from "zustand/shallow";
-import { useProjectStore } from "../projects/ProjectContext";
 import WatchTables from "../watch-tables/WatchTables";
+import useSidePanelContent from "./useSidePanelContent";
 import {
 	getSidePanelSceneShare,
 	setSidePanelSceneShare,
@@ -21,17 +19,6 @@ const Scene3dSidePanel = dynamic(
 
 const DEFAULT_SCENE_SHARE = 55;
 const MIN_PART_HEIGHT = 150;
-
-/** What the side panel on the right of the editors shows; it is hidden when it shows nothing. */
-export function useSidePanelContent() {
-	return useProjectStore(
-		useShallow((state) => ({
-			scene3d: state.ui.scene3dSidePanelVisible && !!state.project?.scene3d,
-			watchTables:
-				state.ui.watchTablesVisible && state.mode === ProjectMode.SIMULATION,
-		})),
-	);
-}
 
 /**
  * The 3D scene above the watch tables, each one taking the whole panel when it is alone. The

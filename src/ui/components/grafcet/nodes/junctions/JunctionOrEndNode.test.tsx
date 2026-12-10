@@ -8,7 +8,7 @@ import {
 	useGrafcetContext,
 	useGrafcetStore,
 } from "@/ui/components/grafcet/context/GrafcetContext";
-import { selectorImplementation } from "@tests/utils/store-mocks";
+import { grafcetStoreState } from "@tests/utils/store-mocks";
 import JunctionOrEndNode, { JunctionOrEndNodeType } from "./JunctionOrEndNode";
 
 jest.mock("@/ui/components/projects/useCanEditActivePage", () => ({
@@ -31,7 +31,10 @@ describe("JunctionOrEndNode", () => {
 			contextMenuEvents: { on: jest.fn(), off: jest.fn(), emit: jest.fn() },
 		});
 		(useGrafcetStore as unknown as jest.Mock).mockImplementation(
-			selectorImplementation({ workflowManager: {}, highlightedNodesIds: [] }),
+			grafcetStoreState({
+				workflowManager: {},
+				highlightedNodesIds: [],
+			}),
 		);
 
 		const props = {
