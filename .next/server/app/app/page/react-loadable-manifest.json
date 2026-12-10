@@ -1,0 +1,31 @@
+{
+  "809513": {
+    "id": 809513,
+    "files": [
+      "static/chunks/233197ae16d1182c.js"
+    ]
+  },
+  "456601": {
+    "id": 456601,
+    "files": [
+      "static/chunks/cf3d0f7073c3ec70.js"
+    ]
+  },
+  "96207": {
+    "id": 96207,
+    "files": [
+      "static/chunks/41a248d83c09e574.js"
+    ]
+  },
+  "23966": {
+    "id": 23966,
+    "files": [
+      "static/chunks/7801685448684919.js",
+      "static/chunks/5bca04caa23ed13e.js",
+      "static/chunks/91d26dabcd68aa06.js",
+      "static/chunks/c1108a08b934b88b.js",
+      "static/chunks/c8e333475af4b8a9.js",
+      "static/chunks/fdb97df4d559b713.css"
+    ]
+  }
+}
