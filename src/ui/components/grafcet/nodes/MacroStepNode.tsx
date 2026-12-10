@@ -26,8 +26,8 @@ export type MacroStepNodeProps = NodeProps<MacroStepNodeType>;
 /** Distance, in px, between the top or bottom of the square and its horizontal line. */
 const LINE_OFFSET = 7;
 
-/** The number takes the colours of the square, which change in simulation and on hover. */
-const INHERITED_COLORS = { background: "transparent", color: "inherit" };
+/** The number takes the colour of the square, which changes in simulation and on hover. */
+const INHERITED_COLOR = { color: "inherit" };
 
 const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 	const th = useTheme();
@@ -138,7 +138,7 @@ const MacroStepNode: FC<MacroStepNodeProps> = ({ id, data, selected }) => {
 								if (draft !== null) setDraft(value);
 							}}
 							onCommit={commitNumber}
-							style={INHERITED_COLORS}
+							style={INHERITED_COLOR}
 						/>
 					</Box>
 				</Box>

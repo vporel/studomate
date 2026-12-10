@@ -91,6 +91,10 @@ export default function useWithTextNodeValue(
 			_setValue(newValue);
 			//Check errors
 			const { grafcet, getDialect } = store!.getState();
+			if (grafcet!.excludedFromExecution) {
+				setError(false);
+				return;
+			}
 			const elementCopy = grafcet!.getElementById(nodeId)!.copy();
 			elementCopy.updateData(toData(newValue));
 			const issues =

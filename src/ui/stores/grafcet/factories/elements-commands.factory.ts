@@ -143,7 +143,7 @@ export default class ElementsCommandsFactory {
 		if (!analyser) return { commands: [] };
 		const elementcopy = element.copy();
 		elementcopy.updateData(newData);
-		if (!isStructuralOnlyChange) {
+		if (!isStructuralOnlyChange && !grafcet.excludedFromExecution) {
 			const issues = analyser.analyseIsolated(elementcopy, {
 				allowEmptyContent: true,
 				dialect,

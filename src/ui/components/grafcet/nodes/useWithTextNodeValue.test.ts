@@ -41,9 +41,13 @@ describe("useWithTextNodeValue", () => {
 		valueProperty = "number",
 		transformToNumber = true,
 		dialect = Dialect.FR,
+		excludedFromExecution = false,
 	) {
 		const element = makeStepElement(nodeData);
-		const grafcet = { getElementById: jest.fn(() => element) };
+		const grafcet = {
+			excludedFromExecution,
+			getElementById: jest.fn(() => element),
+		};
 		const store = {
 			getState: jest.fn(() => ({ grafcet, getDialect: () => dialect })),
 		};
@@ -124,6 +128,15 @@ describe("useWithTextNodeValue", () => {
 		expect(error).toBe(
 			"Le numéro de l'étape doit être un entier positif ou nul.",
 		);
+	});
+
+	it("reports no error when the analyser of the grafcet is disabled", () => {
+		const { result } = setup({ number: 3 }, "number", false, Dialect.FR, true);
+
+		act(() => result.current[1]("-1"));
+
+		expect(result.current[0]).toBe("-1");
+		expect(result.current[5]).toBe(false);
 	});
 
 	it("saves the transformed value to the store", () => {

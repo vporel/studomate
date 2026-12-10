@@ -3,12 +3,18 @@
 import { LadderRole } from "@/schemas/ladder/ladder.schema";
 import { ProgramType } from "@/schemas/program/program.schema";
 import { Box, Chip, Typography } from "@mui/material";
-import { ElementType, Fragment, useEffect } from "react";
+import {
+	ElementType,
+	Fragment,
+	ReactNode,
+	SyntheticEvent,
+	useEffect,
+} from "react";
 import { useT } from "@/ui/i18n/useT";
 import InclinedAccountTreeIcon from "../icons/InclinedAccountTree";
 import LadderIcon from "../icons/LadderIcon";
 import LadderMainIcon from "../icons/LadderMainIcon";
-import CustomTreeItem from "../mui/CustomTreeItem";
+import CustomTreeItem, { isFromIconContainer } from "../mui/CustomTreeItem";
 import { useProjectStore } from "../projects/ProjectContext";
 import useProjectPrograms, {
 	ProjectProgram,
@@ -53,6 +59,11 @@ const TRAILING_CHIP_SX = {
 	"& .MuiChip-label": { px: "6px" },
 };
 
+/** The events of a nested expansion bubble up to the items holding it. */
+function isOwnEvent(e: SyntheticEvent): boolean {
+	return (e.target as Element).closest('[role="treeitem"]') === e.currentTarget;
+}
+
 type RenameEvent =
 	| ExplorerContextMenuEventsOutGrafcetRename
 	| ExplorerContextMenuEventsOutLadderRename;
@@ -63,12 +74,12 @@ const ExplorerProgramItem = ({
 	programType,
 	programRole,
 	macro,
-	depth = 0,
 	styles,
 	onContextMenu,
+	children,
 }: ExplorerItemsProps & {
 	macro?: ProjectProgram["macro"];
-	depth?: number;
+	children?: ReactNode;
 	programId: string;
 	programName: string;
 	programType: ProgramType;
@@ -121,6 +132,9 @@ const ExplorerProgramItem = ({
 		(state) => state.mode === ProjectMode.DESIGN,
 	);
 	const draggableAsMacroStep = !!macro && designMode && labelMode !== "edit";
+	const expandable = !!children;
+	const isChevronEvent = (e: SyntheticEvent) =>
+		expandable && isFromIconContainer(e);
 
 	// Un ladder standard peut être référencé par un bloc "appel de programme" (voir BlockNode) :
 	// glisser-déposer depuis ce menu vers le canevas d'un ladder. Le Main ne peut pas être appelé
@@ -164,11 +178,12 @@ const ExplorerProgramItem = ({
 				)
 			}
 			styles={styles}
-			style={depth > 0 ? { paddingLeft: depth * 12 } : undefined}
+			expandFromIconOnly={expandable}
 			draggable={draggableAsProgramRef || draggableAsMacroStep}
 			onDragStart={
 				draggableAsProgramRef || draggableAsMacroStep
 					? (e) => {
+							if (!isOwnEvent(e)) return;
 							e.dataTransfer.setData(
 								draggableAsMacroStep
 									? MACRO_EXPANSION_DRAG_MIME_TYPE
@@ -182,14 +197,17 @@ const ExplorerProgramItem = ({
 						}
 					: undefined
 			}
-			onClick={() =>
+			onClick={(e) => {
+				if (!isOwnEvent(e) || isChevronEvent(e)) return;
 				pagesManager.openPage({
 					id: programId,
 					type: programType,
 					title: programName,
-				})
-			}
-			onDoubleClick={onDoubleClick}
+				});
+			}}
+			onDoubleClick={(e) => {
+				if (isOwnEvent(e) && !isChevronEvent(e)) onDoubleClick();
+			}}
 			onKeyDown={onKeyDown}
 			inputProps={inputProps}
 			onContextMenu={(e) => {
@@ -197,7 +215,9 @@ const ExplorerProgramItem = ({
 				e.stopPropagation();
 				onContextMenu(e, contextMenuElement);
 			}}
-		/>
+		>
+			{children}
+		</CustomTreeItem>
 	);
 };
 
@@ -207,6 +227,32 @@ const ExplorerProgramsItems = ({
 }: ExplorerItemsProps) => {
 	const t = useT("explorer");
 	const programs = useProjectPrograms();
+
+	/** Renders the programs from `start` that are at `depth`, each holding the deeper ones after it. */
+	const renderLevel = (start: number, depth: number): ReactNode[] => {
+		const items: ReactNode[] = [];
+		for (let i = start; i < programs.length; i++) {
+			const program = programs[i];
+			if (program.depth < depth) break;
+			if (program.depth > depth) continue;
+			const children = renderLevel(i + 1, depth + 1);
+			items.push(
+				<ExplorerProgramItem
+					key={program.id}
+					programId={program.id}
+					programName={program.name}
+					programType={program.type}
+					programRole={program.role}
+					macro={program.macro}
+					styles={styles}
+					onContextMenu={onContextMenu}
+				>
+					{children.length > 0 ? children : undefined}
+				</ExplorerProgramItem>,
+			);
+		}
+		return items;
+	};
 
 	return (
 		<Fragment>
@@ -221,19 +267,7 @@ const ExplorerProgramsItems = ({
 					{t("noPrograms")}
 				</Typography>
 			) : (
-				programs.map((program) => (
-					<ExplorerProgramItem
-						key={program.id}
-						programId={program.id}
-						programName={program.name}
-						programType={program.type}
-						programRole={program.role}
-						macro={program.macro}
-						depth={program.depth}
-						styles={styles}
-						onContextMenu={onContextMenu}
-					/>
-				))
+				renderLevel(0, 0)
 			)}
 		</Fragment>
 	);

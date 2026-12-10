@@ -246,7 +246,7 @@ const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
 								overflowY: "auto",
 								pointerEvents: !editing ? "none" : "all",
 								color: trueInSimulator ? colorIfTrueInSimulation : "black",
-								background: editing ? th.palette.grey[200] : "transparent",
+								background: "transparent",
 							}}
 						/>
 					</Box>

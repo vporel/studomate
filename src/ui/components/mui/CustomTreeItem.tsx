@@ -3,6 +3,7 @@ import { alpha, SxProps } from "@mui/material";
 import Box from "@mui/material/Box";
 import {
 	TreeItemCheckbox,
+	treeItemClasses,
 	TreeItemContent,
 	TreeItemGroupTransition,
 	TreeItemIconContainer,
@@ -15,6 +16,7 @@ import {
 	useTreeItem,
 	UseTreeItemParameters,
 } from "@mui/x-tree-view/useTreeItem";
+import { useTreeItemUtils } from "@mui/x-tree-view/hooks";
 import * as React from "react";
 
 export type CustomTreeItemStyles = {
@@ -40,6 +42,12 @@ interface CustomTreeItemProps
 		onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
 	};
 	styles?: CustomTreeItemStyles;
+	/** A click on the row selects the item without expanding or collapsing it. */
+	expandFromIconOnly?: boolean;
+}
+
+export function isFromIconContainer(e: React.SyntheticEvent): boolean {
+	return !!(e.target as Element).closest(`.${treeItemClasses.iconContainer}`);
 }
 
 const CustomTreeItem = React.forwardRef(function CustomTreeItem(
@@ -57,6 +65,7 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
 		trailing,
 		inputProps,
 		styles,
+		expandFromIconOnly = false,
 		...other
 	} = props;
 
@@ -71,7 +80,21 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
 		status,
 	} = useTreeItem({ id, itemId, children, label, disabled, rootRef: ref });
 
+	const { interactions } = useTreeItemUtils({ itemId, children });
 	const inputRef = React.useRef<HTMLInputElement>(null);
+
+	//`defaultMuiPrevented` drops MUI's own handling of the click, selection included
+	const contentHandlers = expandFromIconOnly
+		? {
+				onClick: (e: React.MouseEvent & { defaultMuiPrevented?: boolean }) => {
+					e.defaultMuiPrevented = true;
+					if (!isFromIconContainer(e)) interactions.handleSelection(e);
+				},
+			}
+		: undefined;
+	const iconContainerHandlers = expandFromIconOnly
+		? { onClick: (e: React.MouseEvent) => interactions.handleExpansion(e) }
+		: undefined;
 
 	React.useEffect(() => {
 		if (labelMode === "edit" && inputRef.current) {
@@ -85,8 +108,11 @@ const CustomTreeItem = React.forwardRef(function CustomTreeItem(
 	return (
 		<TreeItemProvider {...getContextProviderProps()}>
 			<TreeItemRoot {...getRootProps(other)} sx={styles?.root}>
-				<TreeItemContent {...getContentProps()}>
-					<TreeItemIconContainer {...getIconContainerProps()}>
+				<TreeItemContent {...getContentProps(contentHandlers)}>
+					<TreeItemIconContainer
+						className={treeItemClasses.iconContainer}
+						{...getIconContainerProps(iconContainerHandlers)}
+					>
 						<TreeItemIcon status={status} />
 					</TreeItemIconContainer>
 					<TreeItemCheckbox {...getCheckboxProps()} />
