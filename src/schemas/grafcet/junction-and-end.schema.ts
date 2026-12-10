@@ -26,6 +26,7 @@ export const JUNCTION_AND_END_HANDLES_TO_TYPES: Record<
  */
 export const JUNCTION_AND_END_HANDLE_BRANCH_TYPES = [
 	"step",
+	"macro-step",
 ] as const satisfies readonly ElementType[];
 
 export default class JunctionAndEnd extends Junction {

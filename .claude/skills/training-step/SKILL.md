@@ -244,7 +244,7 @@ At the end of the task, run `npx tsc --noEmit` and `npm run lint` (CLAUDE.md cad
 
 ## End-of-task report
 
-Besides the usual summary, the report states what was checked for SEO (CLAUDE.md, public pages):
+Besides the usual summary, the report states what was checked for SEO (`src/app/[locale]/CLAUDE.md`):
 
 - metadata: indexed or `noindex` per kind, `trainingSteps` title and description present in every
   locale, lengths;

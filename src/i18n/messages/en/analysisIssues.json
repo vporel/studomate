@@ -1,5 +1,6 @@
 {
 	"PROJECT_DUPLICATE_STEP_NUMBER_ACROSS_GRAFCETS": "Step number {stepNumber} is used in several grafcets of the project: {grafcetNames}. Each step number must be unique across the whole project.",
+	"PROJECT_DUPLICATE_MACRO_NUMBER": "Macro-step number {macroNumber} is used by several macro-steps of the project: {grafcetNames}. Each macro-step number must be unique across the whole project.",
 	"PROJECT_MISSING_ANALYSER_FOR_NOTATION": "No analyser is available for the \"{notation}\" notation (program \"{programName}\"). This program was not analysed.",
 	"PROJECT_MISSING_MAIN": "The project has no Main program.",
 	"PROJECT_MULTIPLE_MAINS": "The project has {count} Main programs; it should have exactly one.",
@@ -30,14 +31,19 @@
 
 	"GRAFCET_TOO_FEW_STEPS": "The grafcet must contain at least two steps.",
 	"GRAFCET_NO_INITIAL_STEP": "The grafcet has no initial step.",
-	"GRAFCET_MULTIPLE_INITIAL_STEPS": "The grafcet has {count} initial steps. Studomate supports only a single initial step (a tool limitation, not a GRAFCET rule).",
-	"GRAFCET_DISCONNECTED_COMPONENTS": "The grafcet contains several disconnected networks (several separate cycles).",
 	"GRAFCET_CONNECTION_DANGLING_ELEMENT": "A connection references a non-existent element ({elementType} \"{elementId}\").",
 	"GRAFCET_CONNECTION_INVALID_TYPE": "Invalid connection between a \"{sourceType}\" element and a \"{targetType}\" element.",
-	"GRAFCET_UNREACHABLE_STEPS": "Step(s) unreachable from the initial step: {stepNumbers}. This part of the grafcet will never activate.",
+	"GRAFCET_UNREACHABLE_STEPS": "Step(s) unreachable from the initial steps: {stepNumbers}. This part of the grafcet will never activate.",
 	"GRAFCET_DEAD_END_STEPS": "Step(s) with no path back to a cycle: {stepNumbers}. Once reached, the grafcet stays stuck there.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "Variable \"{variableName}\" conflicts with the automatically generated step variable of the same name.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "Timer identifier \"{timerName}\" is used for several timers in this grafcet. Each timer must have a unique identifier within the grafcet.",
+
+	"MACRO_STEP_EXPANSION_MISSING": "The macro-step is not linked to any expansion.",
+	"MACRO_STEP_EXPANSION_SHARED": "The expansion \"{grafcetName}\" is linked to several macro-steps. Each macro-step must have its own expansion.",
+	"MACRO_STEP_NUMBER_EMPTY": "The macro-step number is not set.",
+	"MACRO_STEP_NUMBER_NOT_POSITIVE_INTEGER": "The macro-step number must be a non-negative integer.",
+	"MACRO_EXPANSION_CYCLE": "The expansion \"{grafcetName}\" contains itself, directly or through other macro-steps.",
+	"MACRO_EXPANSION_ENTRY_EXIT_COUNT": "An expansion must contain exactly one entry step and one exit step.",
 
 	"STEP_NUMBER_MISSING": "The step number is not set.",
 	"STEP_NUMBER_NOT_POSITIVE_INTEGER": "The step number must be a non-negative integer.",
@@ -59,6 +65,7 @@
 	"TRANSITION_TIMER_NAME_CONFLICT": "Timer identifier \"{timerName}\" conflicts with an existing variable.",
 
 	"ACTION_EMPTY_EXPRESSION": "The action has no expression.",
+	"ACTION_EDGE_NOT_ALLOWED": "Edges (↑ or ↓) are only allowed in transition conditions.",
 	"ACTION_BOOLEAN_MUST_BE_IDENTIFIER": "A boolean action must be a plain reference to a variable.",
 	"ACTION_NUMERIC_MUST_BE_ASSIGNMENT": "An action on a numeric variable must be an assignment (e.g. Var := X + Y).",
 	"ACTION_STRING_MUST_BE_ASSIGNMENT": "An action on a string variable must be an assignment (e.g. Var := \"Text\").",

@@ -13,12 +13,20 @@ import {
 } from "react";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 
+/** How the text typed in a node maps to its data, when it is more than one property. */
+export type TextNodeValueCodec = {
+	read(data: any): string;
+	write(text: string): Record<string, unknown>;
+};
+
 export default function useWithTextNodeValue(
 	nodeId: string,
 	nodeType: ElementType,
 	data: any,
 	valueProperty: string,
 	transformToNumberBeforeSave: boolean = false,
+	/** Stable across renders. Replaces `valueProperty` and the number transformation. */
+	codec?: TextNodeValueCodec,
 ): [
 	value: string,
 	setValue: (newValue: string) => void,
@@ -30,7 +38,12 @@ export default function useWithTextNodeValue(
 	const { store } = useGrafcetContext();
 	const { locale } = useLocaleContext();
 	const workflowManager = useGrafcetStore((state) => state.workflowManager);
-	const [value, _setValue] = useState(data[valueProperty] + "");
+	const read = useCallback(
+		(source: any): string =>
+			codec ? codec.read(source) : source[valueProperty] + "",
+		[codec, valueProperty],
+	);
+	const [value, _setValue] = useState(() => read(data));
 	const canEdit = useCanEditActivePage();
 	const [editing, setEditingState] = useState(false);
 	const setEditing = useCallback<Dispatch<SetStateAction<boolean>>>(
@@ -57,27 +70,29 @@ export default function useWithTextNodeValue(
 		},
 		[transformToNumberBeforeSave],
 	);
+	const toData = useCallback(
+		(text: string): Record<string, unknown> =>
+			codec ? codec.write(text) : { [valueProperty]: transformValue(text) },
+		[codec, valueProperty, transformValue],
+	);
 	const saveValue = useCallback(() => {
-		workflowManager.updateNodeData(nodeId, {
-			[valueProperty]: transformValue(value),
-		});
-	}, [value, workflowManager, nodeId, valueProperty, transformValue]);
+		workflowManager.updateNodeData(nodeId, toData(value));
+	}, [value, workflowManager, nodeId, toData]);
 
 	useEffect(() => {
 		if (!editing) {
-			_setValue(data[valueProperty] + "");
+			_setValue(read(data));
 			setError(false);
 		}
-	}, [data, editing, valueProperty]);
+	}, [data, editing, read]);
 
 	const setValue = useCallback(
 		(newValue: string) => {
 			_setValue(newValue);
 			//Check errors
-			const transformedValue = transformValue(newValue);
 			const { grafcet, getDialect } = store!.getState();
 			const elementCopy = grafcet!.getElementById(nodeId)!.copy();
-			elementCopy.updateData({ [valueProperty]: transformedValue });
+			elementCopy.updateData(toData(newValue));
 			const issues =
 				analyser?.analyseIsolated(elementCopy, {
 					allowEmptyContent: true,
@@ -88,7 +103,7 @@ export default function useWithTextNodeValue(
 				errors.length > 0 ? formatAnalysisIssue(errors[0], locale) : false,
 			);
 		},
-		[transformValue, nodeId, valueProperty, store, analyser, locale],
+		[toData, nodeId, store, analyser, locale],
 	);
 
 	return [value, setValue, editing, setEditing, saveValue, error];

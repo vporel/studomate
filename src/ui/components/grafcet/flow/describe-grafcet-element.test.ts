@@ -56,15 +56,24 @@ describe("describeGrafcetElement", () => {
 	});
 
 	it("décrit les renvois", () => {
-		expect(describe_("step-referral-source", { targetStepNumber: 5 })).toBe(
-			"Renvoi vers l'étape 5",
-		);
-		expect(describe_("step-referral-target", { sourceStepNumber: 5 })).toBe(
-			"Renvoi depuis l'étape 5",
-		);
-		expect(describe_("step-referral-source", { targetStepNumber: "" })).toBe(
-			"Renvoi vers une étape",
-		);
+		expect(
+			describe_("step-referral-source", {
+				targetStepNumber: 5,
+				targetKind: "step",
+			}),
+		).toBe("Renvoi vers l'étape 5");
+		expect(
+			describe_("step-referral-target", {
+				sourceStepNumber: 5,
+				sourceKind: "step",
+			}),
+		).toBe("Renvoi depuis l'étape 5");
+		expect(
+			describe_("step-referral-source", {
+				targetStepNumber: "",
+				targetKind: "step",
+			}),
+		).toBe("Renvoi vers une étape");
 	});
 
 	it("décrit les jonctions via le libellé de type", () => {

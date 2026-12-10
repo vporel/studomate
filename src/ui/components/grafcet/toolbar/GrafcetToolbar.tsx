@@ -18,6 +18,7 @@ import JunctionAndEndTool from "./JunctionAndEndTool";
 import JunctionAndStartTool from "./JunctionAndStartTool";
 import JunctionOrEndTool from "./JunctionOrEndTool";
 import JunctionOrStartTool from "./JunctionOrStartTool";
+import MacroStepTool from "./MacroStepTool";
 import StepReferralSourceTool from "./StepReferralSourceTool";
 import StepReferralTargetTool from "./StepReferralTargetTool";
 import StepTool from "./StepTool";
@@ -32,6 +33,7 @@ const TOOL_GROUPS: { id: string; tools: ToolbarTool[] }[] = [
 		tools: [
 			{ id: "step-initial", element: <StepTool initial={true} /> },
 			{ id: "step", element: <StepTool /> },
+			{ id: "macro-step", element: <MacroStepTool /> },
 			{ id: "action", element: <ActionTool /> },
 			{ id: "transition", element: <TransitionTool /> },
 		],

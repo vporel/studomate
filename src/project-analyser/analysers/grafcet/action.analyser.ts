@@ -1,5 +1,9 @@
 import ActionHelper from "@/schemas/grafcet/helpers/action.helper";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import Program from "@/schemas/program/program.schema";
+import { ASTNode } from "@/expression-language/ast/nodes/ast-node";
+import FinderVisitor from "@/expression-language/ast/visitors/finder.visitor";
 import { Dialect } from "@/expression-language/dialect.enum";
 import { parseExpressionCached } from "@/expression-language/parse-expression-cached";
 import { Environment } from "@/simulator/interpreter/environment/environment";
@@ -44,6 +48,17 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 			this.collectInvalidExpression(issues, source, () => {
 				action.getExpressionLines().forEach((line) => {
 					const { ast: node } = parseExpressionCached(line, dialect);
+					//An edge is the only thing reported about the line that holds it
+					if (ActionAnalyser.containsEdge(node)) {
+						issues.push(
+							new ProjectAnalyserIssue(
+								"error",
+								"ACTION_EDGE_NOT_ALLOWED",
+								source,
+							),
+						);
+						return;
+					}
 					if (
 						action.data.type === ActionType.BOOLEAN_VARIABLE &&
 						node.type !== "IDENTIFIER"
@@ -107,6 +122,36 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 	}
 
 	/**
+	 * The activity variables of the steps and macros of the grafcet and of every other executed
+	 * grafcet. A grafcet that is not executed generates none: their names stay free.
+	 */
+	private static getStepVariableMnemonics(
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): Set<string> {
+		const others = Object.values(programs).filter(
+			(program): program is Grafcet =>
+				program.type === "grafcet" &&
+				program.id !== grafcet.id &&
+				program.isExecutedAmong(programs),
+		);
+		return new Set(
+			[grafcet, ...others]
+				.flatMap((member) => [
+					...Object.values(member.steps).map((step) =>
+						StepHelper.getVariableMnemonic(step, member),
+					),
+					MacroStepHelper.getActivityMnemonic(member),
+				])
+				.filter((mnemonic): mnemonic is string => mnemonic !== null),
+		);
+	}
+
+	private static containsEdge(node: ASTNode): boolean {
+		return new FinderVisitor("EDGE_EXPRESSION").visit(node).length > 0;
+	}
+
+	/**
 	 * A chain of actions detached from any step is reported once, on its first action that is
 	 * analysed in context (text actions are not), or on each of its actions when it loops.
 	 */
@@ -131,6 +176,7 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 		grafcet: Grafcet,
 		env: Environment,
 		dialect: Dialect,
+		programs: Record<string, Program> = {},
 	): ProjectAnalyserIssue[] {
 		if (action.data.type === ActionType.TEXT) return [];
 
@@ -172,6 +218,8 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 			this.collectInvalidExpression(issues, source, () => {
 				action.getExpressionLines().forEach((line) => {
 					const { ast: node } = parseExpressionCached(line, dialect);
+					//Already reported by `analyseIsolated`
+					if (ActionAnalyser.containsEdge(node)) return;
 					const semanticAnalyser = new SemanticAnalyserVisitor(env, {
 						unauthorizedNodes: ["TIMER_BLOCK", "TIMER_STRING_DECLARATION"],
 					});
@@ -249,11 +297,9 @@ export default class ActionAnalyser extends GrafcetElementAnalyser<Action> {
 				);
 			}
 
-			const stepVariableMnemonics = new Set(
-				Object.values(grafcet.steps).flatMap((s) => {
-					const n = StepHelper.getValidNumber(s.data);
-					return n === null ? [] : [StepHelper.getStepVariableMnemonic(n)];
-				}),
+			const stepVariableMnemonics = ActionAnalyser.getStepVariableMnemonics(
+				grafcet,
+				programs,
 			);
 			if (stepVariableMnemonics.has(writtenVariableName)) {
 				issues.push(

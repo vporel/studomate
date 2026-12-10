@@ -14,6 +14,7 @@
 		"grafcet-actions": "Acciones",
 		"grafcet-junctions": "Divergencias y convergencias",
 		"grafcet-referrals": "Remisiones",
+		"grafcet-macro-steps": "Macroetapas",
 		"grafcet-comments": "Comentarios",
 		"grafcet-connections": "Enlaces",
 		"ladder": "Ladder",
@@ -138,9 +139,10 @@
 			"Conexión: una vez cargada, la aplicación funciona sin red (edición, simulación, escena 3D, enlace con Arduino, este manual) y se puede instalar desde el navegador. La primera visita en un dispositivo necesita conexión, igual que los proyectos en la nube, los enlaces para compartir, las cuentas y las demás páginas del sitio. En un aula de prácticas cuyo perfil se borra al cerrar la sesión, abre la aplicación al inicio de la sesión mientras haya red."
 		],
 		"preferencesTitle": "Preferencias",
-		"preferencesBody": "Archivo → Preferencias abre la página de ajustes de la aplicación, que tiene tres opciones:",
+		"preferencesBody": "Archivo → Preferencias abre la página de ajustes de la aplicación:",
 		"preferencesItems": [
 			"Idioma de la interfaz: francés, inglés o español. El selector de idioma del encabezado de las páginas públicas (inicio, manual) es independiente y no afecta a la aplicación;",
+			"Lenguaje de expresiones predeterminado: FR (ET, OU, NON...) o EN (AND, OR, NOT...), aplicado a los nuevos proyectos en blanco. El lenguaje de un proyecto existente se cambia en sus propiedades;",
 			"Ubicación de almacenamiento predeterminada: local o en la nube, usada para el primer guardado de un proyecto nuevo;",
 			"Abrir automáticamente la vista de simulación: al iniciar la simulación, cambia a la pestaña \"Simulación HMI\" si el proyecto tiene una página HMI y, si no, a la escena 3D si el proyecto tiene una."
 		]
@@ -340,7 +342,7 @@
 	"grafcet": {
 		"title": "Grafcet",
 		"p1": "Un grafcet es un diagrama funcional que representa el comportamiento secuencial de un sistema automatizado. Studomate te permite crear y editar grafcets con un editor gráfico interactivo.",
-		"scopeBody": "Lo que Studomate gestiona: etapas (una única etapa inicial), transiciones con una receptividad y una temporización, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales (consulta la sección Límites).",
+		"scopeBody": "Lo que Studomate gestiona: etapas, transiciones con una receptividad, una temporización y flancos, acciones continuas, por flanco y almacenadas (Set y Reset), divergencias y convergencias en Y y en O, remisiones, comentarios y el forzado de una etapa en simulación. Lo que no gestiona: macroetapas, encapsulación, órdenes de forzado de grafcets parciales, acciones condicionales o por evento (consulta la sección Límites).",
 		"canvasTitle": "Lienzo",
 		"canvasIntro": "El lienzo es la zona de trabajo principal del grafcet. Ofrece las siguientes interacciones:",
 		"canvasItems": [
@@ -371,8 +373,8 @@
 			"Nombre: la etiqueta que se muestra en la etapa"
 		],
 		"stepsBody1": "Para cambiar el nombre o el número de una etapa, haz doble clic en el campo correspondiente. En simulación, las etapas activas aparecen resaltadas.",
-		"stepsBody2": "Con clic derecho en una etapa, puedes establecerla como etapa inicial: útil para cambiar la etapa inicial de un grafcet existente sin recrear la etapa.",
-		"stepsBody3": "Limitación: un grafcet solo puede tener una etapa inicial. La norma permite una situación inicial formada por varias etapas activas al mismo tiempo (por ejemplo, una por rama de una construcción paralela); Studomate no lo admite. Para iniciar varias ramas en paralelo, usa una única etapa inicial seguida de una transición \"TRUE\" que lleve a una divergencia en Y: las ramas se activan justo después del arranque.",
+		"stepsBody2": "Con clic derecho en una etapa, se marca o desmarca la opción \"Etapa inicial\", sin recrear la etapa.",
+		"stepsBody3": "Un grafcet tiene una o varias etapas iniciales, por ejemplo una por rama de una construcción paralela. También puede contener varias secuencias independientes, cada una con su etapa inicial, que evolucionan por separado. Cuando ya no queda ninguna etapa activa en una secuencia (remisiones incluidas), Studomate vuelve a activar sus etapas iniciales. Mientras quede al menos una de sus etapas activa, no se reactiva nada.",
 		"stepsBody4": "Cada etapa numerada n expone una variable booleana Xn, verdadera mientras la etapa está activa. Se puede usar en cualquier expresión del proyecto (receptividad de una transición, acción, contacto de ladder) para reaccionar a la actividad de una etapa. También puedes definir tus propias variables X0, X1… (por ejemplo, para construir la lógica de un ciclo en ladder sin grafcet): el mnemónico Xn no está reservado. El análisis solo señala el caso en que un grafcet contiene realmente una etapa n mientras existe también una variable Xn.",
 		"stepsBody5": "Forzar una etapa durante la simulación: clic derecho en la etapa y luego \"Forzar activa\", \"Forzar inactiva\" o \"Liberar el forzado\" (la entrada marcada indica el forzado actual). Útil para colocar a un estudiante a mitad de ciclo o para aislar un fallo al depurar. La etapa conserva el valor impuesto mientras dure el forzado, aunque una transición debiera cambiarlo; un candado y un borde de advertencia lo señalan. El forzado nunca franquea una transición: forzar una etapa como activa no desactiva las etapas anteriores. Se elimina al detener la simulación.",
 		"transitionsTitle": "Transiciones",
@@ -400,14 +402,22 @@
 			"Las variantes \"5s/X10/2s\" (retardo a la desactivación) y \"X10/5s\" no se aceptan: el análisis notifica una temporización mal formada"
 		],
 		"transitionsTimerOutro": "La temporización es verdadera cuando su entrada ha permanecido verdadera durante toda la duración, y vuelve a ser falsa en cuanto la entrada cae: la cuenta atrás se reinicia por tanto desde cero cada vez que se activa la etapa. Durante la simulación, el tiempo transcurrido de cada temporización se muestra junto a su transición. Cuando una transición contiene varias, cada una se etiqueta con su identificador o, si no lo tiene, con su duración.",
+		"transitionsEdgeTitle": "Flancos ascendente y descendente",
+		"transitionsEdgeBody": "Para reaccionar a un cambio de valor en lugar de a su nivel, la receptividad usa los flancos de la norma IEC 60848: \"↑\" (flanco ascendente, de falso a verdadero) y \"↓\" (flanco descendente, de verdadero a falso). Un flanco solo es verdadero durante un ciclo del autómata. Los símbolos son los mismos en los dos lenguajes de expresiones.",
+		"transitionsEdgeItems": [
+			"El flanco se aplica a una variable booleana (\"↑start\"), a la actividad de una etapa (\"↑X3\") o a una expresión booleana entre paréntesis (\"↑(a AND b)\", \"↓(level > 80)\", \"↑(5s/X1)\")",
+			"Se combina con el resto de la receptividad: \"↑start AND ready\", \"↑a OR ↑b\", \"NOT ↑a\"",
+			"Escritura: mientras modificas la receptividad, Alt+↑ y Alt+↓ (⌥ en Mac) insertan el símbolo en la posición del cursor. El menú \"Flanco en la receptividad\", al hacer clic derecho en la transición, aplica un flanco a toda la receptividad o lo quita",
+			"Los flancos solo se aceptan en las receptividades. Un flanco no puede contener otro, ni aparecer en la condición de una temporización. En Ladder, usa los contactos P y N"
+		],
+		"transitionsEdgeOutro": "La transición solo se franquea si el cambio se produce mientras sus etapas anteriores están activas: un cambio anterior a su activación se ignora, y un mismo cambio no franquea dos transiciones sucesivas. No hay flanco en el primer ciclo: una variable ya verdadera al iniciar la simulación no produce ninguno, a diferencia de un contacto P de Ladder.",
 		"transitionsSyntaxTitle": "Sintaxis de las expresiones (receptividades y acciones)",
 		"transitionsSyntaxItems": [
-			"Precedencia, de menor a mayor: OR, AND, NOT, comparaciones, + y −, * y /, menos unario. Así, \"a AND b OR c\" se lee \"(a AND b) OR c\" y \"NOT a = b\" se lee \"NOT (a = b)\". Se pueden usar paréntesis para forzar otra agrupación.",
+			"Precedencia, de menor a mayor: OR, AND, NOT y los flancos ↑ ↓, comparaciones, + y −, * y /, menos unario. Así, \"a AND b OR c\" se lee \"(a AND b) OR c\" y \"NOT a = b\" se lee \"NOT (a = b)\". Del mismo modo, \"↑level > 80\" se lee \"↑(level > 80)\". Se pueden usar paréntesis para forzar otra agrupación.",
 			"Mayúsculas y minúsculas: las palabras clave no distinguen entre ellas (\"and\" equivale a \"AND\"), pero los nombres de variables sí (\"Sensor1\" y \"sensor1\" son dos variables distintas).",
 			"Booleanos: TRUE y FALSE (VRAI y FAUX en el lenguaje francés). Cadenas: entre comillas simples o dobles (\"'Ready'\" o \"\\\"Ready\\\"\"), sin carácter de escape: una cadena no puede contener la comilla que la delimita.",
 			"Funciones: solo existen las conversiones de tipo de la norma (\"DINT_TO_INT(x)\", \"INT_TO_REAL(x)\"..., entre INT, DINT, WORD, DWORD y REAL), y sus nombres permanecen en inglés en cualquier lenguaje de expresiones. No hay ABS, MIN, MAX ni ninguna otra función.",
-			"No existen en el lenguaje: la O exclusiva (XOR) y el módulo (MOD).",
-			"Flancos en una receptividad: no hay sintaxis de flanco (no existe \"↑a\"). Para reaccionar a un cambio de valor, haz que una marca de memoria sea escrita por una bobina de flanco ascendente o descendente en un ladder (verdadera durante un solo ciclo), o por una acción por flanco en una etapa, y luego usa esa variable en la receptividad."
+			"No existen en el lenguaje: la O exclusiva (XOR) y el módulo (MOD)."
 		],
 		"actionsTitle": "Acciones",
 		"actionsIntro": "Las acciones son bloques asociados a las etapas que describen lo que hace el sistema mientras una etapa está activa. Una etapa puede tener varias acciones: se encadenan entre sí (etapa → acción → acción…), y cada acción tiene un punto de conexión a su derecha hacia la siguiente. Una etapa también puede enlazarse directamente con hasta 4 acciones. Una acción soltada a la derecha de otra se encadena con ella y se ajusta contra ella; si ese lugar está ocupado, va al final de la cadena. Eliminar la etapa mantiene la cadena unida: basta con enlazar su primera acción con otra etapa.",
@@ -456,7 +466,31 @@
 			"Remisión de destino: el punto de llegada de la remisión, apunta a la etapa de origen."
 		],
 		"referralsFigureAlt": "Diagrama de una remisión: a la izquierda, la etapa 5 seguida de una transición que lleva a una remisión de origen (flecha hacia abajo, número 0 debajo); a la derecha, una remisión de destino (número 5, flecha hacia abajo) que lleva a la etapa inicial 0.",
-		"referralsOutro": "Una remisión de origen y una de destino se corresponden por el número de etapa al que hacen referencia.",
+		"referralsOutro": "Una remisión de origen y una de destino se corresponden por el número de etapa al que hacen referencia. Una remisión también puede designar una macroetapa (M5), o la etapa de entrada o de salida de la expansión que la contiene (E5, S5): escriba el número precedido de esa letra.",
+		"macroStepsTitle": "Macroetapas",
+		"macroStepsIntro": "Una macroetapa (norma IEC 60848) representa en una sola etapa una parte del grafcet, detallada aparte en su expansión. Permite que la vista de conjunto de un ciclo siga siendo legible. No es un subprograma reutilizable: cada macroetapa tiene su propia expansión y se dibuja una sola vez en el proyecto.",
+		"macroStepsCreateTitle": "Crear una macroetapa",
+		"macroStepsCreateItems": [
+			"Arrastre la herramienta «Macroetapa» de la barra de herramientas al grafcet y conéctela a sus transiciones como una etapa.",
+			"Su expansión se crea al mismo tiempo, con una etapa de entrada y una etapa de salida unidas por una transición. Aparece en el explorador debajo del grafcet que contiene la macroetapa.",
+			"Haga doble clic en la macroetapa para abrir su expansión. Haga doble clic en su etiqueta (M1) para cambiar su número.",
+			"Una expansión puede contener otras macroetapas, pero nunca a sí misma, ni siquiera indirectamente."
+		],
+		"macroStepsVariablesTitle": "Números y variables",
+		"macroStepsVariablesItems": [
+			"Los números de macroetapa son independientes de los números de etapa: la macro M5 y la etapa 5 pueden coexistir.",
+			"XM5 es verdadera mientras al menos una etapa de la expansión de M5 esté activa, incluidas las de las macroetapas que contiene.",
+			"XE5 y XS5 son las variables de la etapa de entrada E5 y de la etapa de salida S5.",
+			"Las demás etapas de la expansión son etapas normales, con un número único en el proyecto. La primera recibe el número de la macro multiplicado por 10 (50 para M5), o el primer número libre siguiente."
+		],
+		"macroStepsBehaviourTitle": "Funcionamiento",
+		"macroStepsBehaviourItems": [
+			"Franquear una transición situada antes de M5 activa E5.",
+			"Las transiciones situadas después de M5 solo pueden franquearse cuando S5 está activa, y al franquearlas solo se desactiva S5. Si otras etapas de la expansión siguen activas, continúan así y XM5 sigue siendo verdadera.",
+			"Una macroetapa no tiene acciones: coloque las acciones en las etapas de la expansión.",
+			"Una expansión puede tener etapas iniciales, activadas en el primer ciclo como las de los demás grafcets. Las etapas de entrada y de salida no pueden ser iniciales."
+		],
+		"macroStepsOrphanBody": "Pegar una macroetapa cuya expansión ya no está vinculada (después de cortarla, por ejemplo) la vincula a esa expansión, que conserva sus números. En los demás casos, al pegar se crea una macroetapa nueva, con el número siguiente y una copia completa de la expansión. Al eliminar una macroetapa se conserva su expansión, mostrada como «sin vincular» en el explorador: entonces no se analiza ni se ejecuta. Para volver a colocar su macroetapa, arrastre la expansión desde el explorador a un grafcet. También puede hacer clic derecho en una macroetapa existente para vincularla a esa expansión, o eliminar la expansión desde el explorador.",
 		"commentsTitle": "Comentarios",
 		"commentsBody1": "Los comentarios son anotaciones de texto libre colocadas en el lienzo. No tienen efecto en la ejecución y solo sirven para documentar el diagrama.",
 		"commentsBody2": "Para cambiar el texto de un comentario, haz doble clic en él.",
@@ -764,7 +798,7 @@
 		"checksTitle": "Tipos de comprobaciones",
 		"checksItems": [
 			"Coherencia del proyecto: ladder Main ausente o duplicado, ladder no llamado por Main, números de etapa duplicados entre grafcets",
-			"Estructura del grafcet: etapa inicial ausente o múltiple, etapas inalcanzables o sin sucesora, enlaces no válidos o ausentes",
+			"Estructura del grafcet: etapa inicial ausente, etapas inalcanzables o sin sucesora, enlaces no válidos o ausentes",
 			"Referencias (origen / destino): la etapa referenciada no existe, referencia sin conexión, referencias circulares",
 			"Estructura del ladder: redes sin bobina, conexiones no válidas",
 			"Bloques del sistema: nombre ausente o duplicado, parámetros (PT, PV, control, ET/CV) ausentes, de tipo incorrecto o que hacen referencia a una variable inexistente",
@@ -797,7 +831,10 @@
 			"Exportar y Cerrar proyecto: sin atajo (menú Archivo)"
 		],
 		"projectTitle": "Proyecto",
-		"projectItems": ["Ctrl+G: Nuevo grafcet", "Ctrl+L: Nuevo ladder"],
+		"projectItems": [
+			"Ctrl+G: Nuevo grafcet",
+			"Ctrl+L: Nuevo ladder"
+		],
 		"editTitle": "Edición",
 		"editItems": [
 			"Ctrl+Z: Deshacer",
@@ -815,7 +852,11 @@
 			"Supr: Eliminar el grafcet, ladder o página HMI seleccionado (se pide confirmación, no se activa con Retroceso)"
 		],
 		"inlineTitle": "Edición en línea",
-		"inlineItems": ["Intro: Confirmar el cambio", "Esc: Cancelar el cambio"]
+		"inlineItems": [
+			"Intro: Confirmar el cambio",
+			"Esc: Cancelar el cambio",
+			"Alt+↑ / Alt+↓ (⌥ en Mac): Insertar un flanco ascendente o descendente en una receptividad"
+		]
 	},
 	"hardware": {
 		"title": "Hardware: el Arduino Uno R3",
@@ -912,10 +953,8 @@
 			{
 				"title": "Grafcet",
 				"items": [
-					"una sola etapa inicial por grafcet: para iniciar varias ramas, coloca una etapa inicial seguida de una transición \"TRUE\" y una divergencia en Y (sección Grafcet, Etapas);",
 					"sin macroetapas, sin encapsulación, sin órdenes de forzado para grafcets parciales: el \"forzado\" de Studomate es una herramienta de simulación que impone el valor de una etapa;",
-					"sin acción condicional: una acción no lleva condición propia, colócala en una etapa aparte tras una transición (sección Grafcet, Acciones);",
-					"sin detección de flancos en una condición: usa una variable de memoria escrita por una bobina de flanco o una acción de flanco (sección Grafcet, Transiciones)."
+					"sin acción condicional ni por evento: una acción no lleva condición propia, colócala en una etapa aparte tras una transición (sección Grafcet, Acciones)."
 				]
 			},
 			{

@@ -5,7 +5,7 @@ import Project from "@/schemas/project/project.schema";
 import { useLadderStore } from "@/ui/components/ladder/context/LadderContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { ThemeProvider as AppThemeProvider } from "@/ui/theme/ThemeContext";
-import { PendingSystemBlockCreation } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { PendingSystemBlockCreation } from "@/ui/utils/ladder/pending-system-block";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithI18n } from "@tests/utils/i18n";
 import { selectorImplementation } from "@tests/utils/store-mocks";

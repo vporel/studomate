@@ -63,6 +63,10 @@ class NodesFactory extends AbstractNodesFactory<
 			position: domain.element.position,
 			width: domain.element.size.width,
 			height: domain.element.size.height,
+			//The entry and exit steps of an expansion stay as long as it does
+			...(domain.type === "step" && domain.element.data.macroRole
+				? { deletable: false }
+				: {}),
 		} as GrafcetNodeType;
 	}
 }

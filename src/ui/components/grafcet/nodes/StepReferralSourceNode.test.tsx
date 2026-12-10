@@ -48,7 +48,7 @@ function setup({
 
 	const props = {
 		id: "ref-1",
-		data: { targetStepNumber },
+		data: { targetStepNumber, targetKind: "step" },
 		selected: false,
 		type: "step-referral-source",
 		position: { x: 0, y: 0 },
@@ -92,6 +92,7 @@ describe("StepReferralSourceNode", () => {
 
 		expect(updateNodeData).toHaveBeenCalledWith("ref-1", {
 			targetStepNumber: 9,
+			targetKind: "step",
 		});
 	});
 });

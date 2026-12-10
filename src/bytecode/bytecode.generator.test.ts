@@ -3,6 +3,12 @@ import StatementsBuilder from "@/expression-language/ast/builders/statements.bui
 import ControlsBuilder from "@/expression-language/ast/builders/controls.builder";
 import IdentifiersBuilder from "@/expression-language/ast/builders/identifiers.builder";
 import LiteralsBuilder from "@/expression-language/ast/builders/literals.builder";
+import { AssignStatementNode } from "@/expression-language/ast/nodes/statements";
+import { IdentifierNode } from "@/expression-language/ast/nodes/identifiers";
+import { GrafcetFactory } from "@tests/utils/grafcet-factory";
+import { ProjectFactory } from "@tests/utils/project-factory";
+import { compileProject } from "@tests/utils/test-helpers";
+import { VariableFactory } from "@tests/utils/variable-factory";
 import PLCRoutine from "@/simulator/core/plc/plc-routine";
 import PLCVariable from "@/simulator/core/plc/plc-variable";
 import { getNumericRange } from "@/schemas/variable/variable.schema";
@@ -522,7 +528,11 @@ describe("generateBytecode", () => {
 				[parseStatement("i := 1"), parseStatement("b := TRUE")],
 				null,
 			],
-			["an else branch", [parseStatement("i := 1")], [parseStatement("i := 0")]],
+			[
+				"an else branch",
+				[parseStatement("i := 1")],
+				[parseStatement("i := 0")],
+			],
 		])("keeps the jump form of an if with %s", (_, trueBranch, falseBranch) => {
 			const image = generate({
 				variables: [
@@ -531,7 +541,13 @@ describe("generateBytecode", () => {
 					plcVariable("b:BOOL"),
 				],
 				routines: [
-					[ControlsBuilder.buildIfControlNode(ident("a"), trueBranch, falseBranch)],
+					[
+						ControlsBuilder.buildIfControlNode(
+							ident("a"),
+							trueBranch,
+							falseBranch,
+						),
+					],
 				],
 			});
 			const lines = code(image);
@@ -1088,5 +1104,49 @@ describe("generateBytecode pin range", () => {
 
 	it("accepts a pin outside the Uno range when the range allows it", () => {
 		expect(() => generateOnPin(30, { min: 20, max: 40 })).not.toThrow();
+	});
+});
+
+describe("generateBytecode edges", () => {
+	it("compiles an edge receptivity with the existing instructions only", () => {
+		const compiled = compileProject(
+			ProjectFactory.create(
+				[VariableFactory.createLogicInput("a")],
+				[GrafcetFactory.createSimpleCycle("g", "↑a", "↓a")],
+			),
+		)!;
+		const image = generateBytecode({
+			compiled,
+			ioBindings: [],
+			cyclePeriodMs: 100,
+			pinRange: UNO_PIN_RANGE,
+		});
+		expect(verifyBytecode(image.bytes, 1024, UNO_PIN_RANGE)).toEqual({
+			valid: true,
+		});
+
+		const { variableIndexByName: v } = image.layout;
+		//The grafcet routine starts with the pulse and memory assignments of each edge
+		const [risingPulse, risingMemory, fallingPulse, fallingMemory] =
+			compiled.routines[0]
+				.getInstructions()
+				.slice(0, 4)
+				.map((instruction) => {
+					const { node } = instruction as { node: AssignStatementNode };
+					return v[(node.left as IdentifierNode).value];
+				});
+		expect(code(image).slice(0, 11)).toEqual([
+			`LOAD ${v.a}`,
+			`ANDN ${risingMemory}`,
+			`ANDN ${v._SYS_FIRST_SCAN}`,
+			`STORE ${risingPulse}`,
+			`COPY ${v.a} ${risingMemory}`,
+			`LOAD ${v.a}`,
+			"NOT",
+			`AND ${fallingMemory}`,
+			`ANDN ${v._SYS_FIRST_SCAN}`,
+			`STORE ${fallingPulse}`,
+			`COPY ${v.a} ${fallingMemory}`,
+		]);
 	});
 });

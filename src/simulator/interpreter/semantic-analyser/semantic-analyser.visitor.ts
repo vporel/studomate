@@ -10,6 +10,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "@/expression-language/ast/nodes/expressions";
@@ -23,6 +24,11 @@ import {
 import { AssignStatementNode } from "@/expression-language/ast/nodes/statements";
 import { BaseVisitor } from "@/expression-language/ast/visitors/base.visitor";
 import { Environment } from "../environment/environment";
+import FinderVisitor from "@/expression-language/ast/visitors/finder.visitor";
+import { EDGE_SYMBOLS } from "@/expression-language/edges";
+import InvalidEdgeOperandTypeException from "./exceptions/invalid-edge-operand-type.exception";
+import EdgeInTimerInputException from "./exceptions/edge-in-timer-input.exception";
+import NestedEdgeException from "./exceptions/nested-edge.exception";
 import AssignmentToConstantException from "./exceptions/assignment-to-constant.exception";
 import AssignmentToSystemVariableException from "./exceptions/assignment-to-system-variable.exception";
 import IncompatibleOperandsTypesException from "./exceptions/incompatible-operands-types.exception";
@@ -184,6 +190,20 @@ export default class SemanticAnalyserVisitor extends BaseVisitor<void> {
 				node,
 			);
 		}
+	}
+
+	protected visitEdgeExpressionNode(node: EdgeExpressionNode): void {
+		const [nestedEdge] = new FinderVisitor("EDGE_EXPRESSION").visit(node.expr);
+		if (nestedEdge) throw new NestedEdgeException(node, nestedEdge);
+		const operandType = this.typeAnalyser.visit(node.expr);
+		if (operandType !== "boolean") {
+			throw new InvalidEdgeOperandTypeException(
+				EDGE_SYMBOLS[node.edge],
+				operandType,
+				node,
+			);
+		}
+		this.visit(node.expr);
 	}
 
 	protected visitArithmeticExpressionNode(
@@ -445,6 +465,9 @@ export default class SemanticAnalyserVisitor extends BaseVisitor<void> {
 	protected visitTimerStringDeclarationNode(
 		node: TimerStringDeclarationNode,
 	): void {
+		//Timers are evaluated before edges at each cycle, and an edge only lasts one cycle
+		const [edge] = new FinderVisitor("EDGE_EXPRESSION").visit(node.input);
+		if (edge) throw new EdgeInTimerInputException(node, edge);
 		const inputType = this.typeAnalyser.visit(node.input);
 		if (inputType !== "boolean") {
 			throw new InvalidTimerInputTypeException(

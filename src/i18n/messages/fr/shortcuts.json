@@ -16,6 +16,8 @@
 	"copy": "Copier",
 	"cut": "Couper",
 	"paste": "Coller",
+	"insertRisingEdge": "Insérer un front montant (réceptivité en cours de saisie)",
+	"insertFallingEdge": "Insérer un front descendant (réceptivité en cours de saisie)",
 	"deleteHmiSelection": "Supprimer (sélection HMI)",
 	"deleteKey": "Suppr / Retour arrière"
 }

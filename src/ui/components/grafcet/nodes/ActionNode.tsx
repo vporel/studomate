@@ -1,11 +1,12 @@
 "use client";
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepActivityVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
 import Action, {
 	ACTION_HANDLE_SOURCE_NEXT,
 	ACTION_HANDLE_TARGET_PREDECESSOR,
 	ActionData,
 	ActionExecutionMode,
 	ActionType,
+	STORED_ACTION_LETTERS,
 } from "@/schemas/grafcet/action.schema";
 import ActionHelper from "@/schemas/grafcet/helpers/action.helper";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
@@ -16,7 +17,6 @@ import { Box, Typography, useTheme } from "@mui/material";
 import { Node, NodeProps, NodeResizer, Position } from "@xyflow/react";
 import React, { type FC, useMemo } from "react";
 import { useGrafcetStore } from "../context/GrafcetContext";
-import { useT } from "@/ui/i18n/useT";
 import GrafcetNode from "./GrafcetNode";
 import useWithTextNodeValue from "./useWithTextNodeValue";
 
@@ -32,7 +32,8 @@ const ActionNode: FC<ActionNodeProps> = ({
 	height,
 }) => {
 	const th = useTheme();
-	const tModes = useT("grafcetEditor.actionModes");
+	const storedLetter =
+		data.executionMode && STORED_ACTION_LETTERS[data.executionMode];
 	const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 	const borderColor = selected ? th.palette.primary.main : "black";
 	const [
@@ -55,8 +56,9 @@ const ActionNode: FC<ActionNodeProps> = ({
 	const stepVariableId = useMemo(() => {
 		if (!grafcet) return null;
 		const step = ActionHelper.getStep(id, grafcet);
-		if (!step || !StepHelper.hasNumber(step.data)) return null;
-		return getStepVariableId(grafcetId, step.data.number);
+		if (!step || StepHelper.getVariableMnemonic(step, grafcet) === null)
+			return null;
+		return getStepActivityVariableId(grafcetId, step.data);
 	}, [id, grafcet, grafcetId]);
 
 	const activeInSimulation = useProjectStore(
@@ -193,8 +195,7 @@ const ActionNode: FC<ActionNodeProps> = ({
 						}}
 					/>
 				)}
-				{(data.executionMode === ActionExecutionMode.SET ||
-					data.executionMode === ActionExecutionMode.RESET) && (
+				{storedLetter && (
 					<Box
 						sx={{
 							width: "20px",
@@ -209,9 +210,7 @@ const ActionNode: FC<ActionNodeProps> = ({
 							color: "black",
 						}}
 					>
-						<Typography fontSize="0.8rem">
-							{tModes(data.executionMode).substring(0, 1)}
-						</Typography>
+						<Typography fontSize="0.8rem">{storedLetter}</Typography>
 					</Box>
 				)}
 			</GrafcetNode>

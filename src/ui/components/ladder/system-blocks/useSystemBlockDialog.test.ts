@@ -5,7 +5,7 @@ import { useLadderStore } from "@/ui/components/ladder/context/LadderContext";
 import {
 	PendingSystemBlockCreation,
 	PendingSystemBlockEdit,
-} from "@/ui/utils/ladder/ladder-system-block-drag";
+} from "@/ui/utils/ladder/pending-system-block";
 import { useSystemBlockDialog } from "./useSystemBlockDialog";
 
 jest.mock("@/ui/components/ladder/context/LadderContext");

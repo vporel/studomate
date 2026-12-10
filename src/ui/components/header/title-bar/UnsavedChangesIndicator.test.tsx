@@ -29,7 +29,7 @@ describe("UnsavedChangesIndicator", () => {
 	}
 
 	const autoSaveWarning =
-		"Sauvegarde automatique indisponible — enregistrez manuellement";
+		"Sauvegarde automatique indisponible : enregistrez manuellement";
 
 	afterEach(() => jest.clearAllMocks());
 

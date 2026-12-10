@@ -2,14 +2,20 @@ import { identityT } from "@tests/utils/i18n";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import stepContextMenuItems from "./step-context-menu-items";
 
-function itemsFor(grafcet: Grafcet, inSimulation: boolean) {
-	return stepContextMenuItems({ id: "step-1" } as any, identityT, {
+function itemsFor(
+	grafcet: Grafcet,
+	inSimulation: boolean,
+	{ initial = false, updateNodeData = jest.fn() } = {},
+) {
+	const step = { id: "step-1", data: { number: 0, initial } } as any;
+	return stepContextMenuItems(step, identityT, {
 		inSimulation,
 		grafcet,
-		workflowManager: {} as any,
+		workflowManager: { updateNodeData } as any,
 		stepVariableId: "g1-step-1",
 		simulationManager: {} as any,
 		forcedVariables: {},
+		programs: {},
 	});
 }
 
@@ -38,8 +44,26 @@ describe("stepContextMenuItems", () => {
 		grafcet.excludedFromExecution = true;
 
 		expect(labelsOf(itemsFor(grafcet, false))).toEqual([
+			"initialStep",
 			"addAction",
 			"addTransition",
 		]);
 	});
+
+	it.each([true, false])(
+		"checks the initial entry from the step data (%s) and toggles it",
+		(initial) => {
+			const updateNodeData = jest.fn();
+			const item = itemsFor(new Grafcet("g1", "G"), false, {
+				initial,
+				updateNodeData,
+			})[0][0] as { checked: boolean; onClick: () => void };
+
+			expect(item.checked).toBe(initial);
+			item.onClick();
+			expect(updateNodeData).toHaveBeenCalledWith("step-1", {
+				initial: !initial,
+			});
+		},
+	);
 });

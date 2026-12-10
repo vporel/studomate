@@ -40,6 +40,9 @@ function makeGrafcet(
 		type: "grafcet",
 		transitionObservations: new Map(),
 		steps: stepsMap,
+		initializationNetworks: [],
+		macroSteps: new Map(),
+		macroExpansion: null,
 		stepsMemos,
 		transitions: transitionsMap,
 		actions: new Map(),
@@ -47,7 +50,8 @@ function makeGrafcet(
 			transitions
 				.filter(
 					({ preCompiledTransition: t }) =>
-						t.predecessorStepsIds.length > 0 && t.successorStepsIds.length > 0,
+						t.predecessorStepsMnemonics.length > 0 &&
+						t.successorStepsMnemonics.length > 0,
 				)
 				.map(({ id }) => [
 					id,
@@ -59,7 +63,10 @@ function makeGrafcet(
 		),
 	};
 	const memos = new Map(
-		Array.from(stepsMemos.entries()).map(([id, { node }]) => [id, node]),
+		steps.map(({ id, varName }) => [
+			varName,
+			{ node: stepsMap.get(id)!.node, memo: stepsMemos.get(id)!.node },
+		]),
 	);
 	return { preCompiledGrafcet, memos };
 }
@@ -72,9 +79,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: [],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: [],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -98,9 +106,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: [],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: [],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -124,9 +133,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -162,9 +172,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -192,9 +203,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -224,9 +236,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -256,9 +269,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -295,9 +309,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0", "step-1"],
-				successorStepsIds: ["step-2"],
+				predecessorStepsMnemonics: ["X0", "X1"],
+				successorStepsMnemonics: ["X2"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -343,9 +358,10 @@ describe("TransitionCompiler", () => {
 				node: transitionNode,
 				pureNode: transitionNode,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1", "step-2"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1", "X2"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const { preCompiledGrafcet, memos } = makeGrafcet(
@@ -386,9 +402,10 @@ describe("TransitionCompiler", () => {
 				node: trans1Node,
 				pureNode: trans1Node,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			// trans-2 is lower priority: must exclude trans-1
@@ -396,9 +413,10 @@ describe("TransitionCompiler", () => {
 				node: trans2Node,
 				pureNode: trans2Node,
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-2"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X2"],
 				orPriorityExclusionTransitionIds: ["trans-1"],
 			};
 
@@ -450,18 +468,20 @@ describe("TransitionCompiler", () => {
 				node: timerNode,
 				pureNode: timerOutputRead,
 				timers: [timerNode],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-1"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X1"],
 				orPriorityExclusionTransitionIds: [],
 			};
 			const preCompiledTrans2: PreCompiledTransition = {
 				node: LiteralsBuilder.buildBooleanNode(true),
 				pureNode: LiteralsBuilder.buildBooleanNode(true),
 				timers: [],
+				edges: [],
 				timerElapsedVariables: [],
-				predecessorStepsIds: ["step-0"],
-				successorStepsIds: ["step-2"],
+				predecessorStepsMnemonics: ["X0"],
+				successorStepsMnemonics: ["X2"],
 				orPriorityExclusionTransitionIds: ["trans-1"],
 			};
 
@@ -497,9 +517,10 @@ describe("TransitionCompiler", () => {
 					node,
 					pureNode: node,
 					timers: [],
+					edges: [],
 					timerElapsedVariables: [],
-					predecessorStepsIds: ["step-0"],
-					successorStepsIds: ["step-1"],
+					predecessorStepsMnemonics: ["X0"],
+					successorStepsMnemonics: ["X1"],
 					orPriorityExclusionTransitionIds: [],
 					...overrides,
 				};
@@ -526,25 +547,6 @@ describe("TransitionCompiler", () => {
 				).toThrow("No fired variable found for transition trans-1");
 			});
 
-			it("throws when the memo of a predecessor step is missing", () => {
-				const transition = buildTransition();
-				const { preCompiledGrafcet, memos } = makeGrafcet(steps, [
-					{ id: "trans-1", preCompiledTransition: transition },
-				]);
-				memos.delete("step-0");
-
-				expect(() =>
-					TransitionCompiler.compile(
-						"trans-1",
-						transition,
-						preCompiledGrafcet,
-						memos,
-					),
-				).toThrow(
-					"No memo node found for predecessor step step-0 on transition trans-1",
-				);
-			});
-
 			it("throws when the pre-compiled node of a prior transition is missing", () => {
 				const transition = buildTransition({
 					orPriorityExclusionTransitionIds: ["trans-0"],
@@ -568,7 +570,7 @@ describe("TransitionCompiler", () => {
 				const { preCompiledGrafcet, memos } = makeGrafcet(steps, [
 					{ id: "trans-1", preCompiledTransition: transition },
 				]);
-				preCompiledGrafcet.steps.delete("step-0");
+				memos.delete("X0");
 
 				expect(() =>
 					TransitionCompiler.compile(
@@ -577,7 +579,7 @@ describe("TransitionCompiler", () => {
 						preCompiledGrafcet,
 						memos,
 					),
-				).toThrow("No pre-compiled node found for predecessor step step-0");
+				).toThrow("No pre-compiled step found for X0 on transition trans-1");
 			});
 
 			it("throws when a successor step is not pre-compiled", () => {
@@ -585,7 +587,7 @@ describe("TransitionCompiler", () => {
 				const { preCompiledGrafcet, memos } = makeGrafcet(steps, [
 					{ id: "trans-1", preCompiledTransition: transition },
 				]);
-				preCompiledGrafcet.steps.delete("step-1");
+				memos.delete("X1");
 
 				expect(() =>
 					TransitionCompiler.compile(
@@ -594,7 +596,7 @@ describe("TransitionCompiler", () => {
 						preCompiledGrafcet,
 						memos,
 					),
-				).toThrow("No pre-compiled node found for successor step step-1");
+				).toThrow("No pre-compiled step found for X1 on transition trans-1");
 			});
 		});
 	});

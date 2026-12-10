@@ -1,13 +1,12 @@
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
 import { Environment } from "@/simulator/interpreter/environment/environment";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
-import Step, {
-	STEP_HANDLE_SOURCE_SUCCESSOR,
-} from "@/schemas/grafcet/step.schema";
+import Step from "@/schemas/grafcet/step.schema";
 import ProjectAnalyserIssue from "@/project-analyser/project.analyser.issue";
 import GrafcetElementAnalyser, {
 	ElementAnalyseIsolatedOptions,
 } from "./element.analyser";
+import analyseStepLinks from "./step-links.analyser";
 
 export default class StepAnalyser extends GrafcetElementAnalyser<Step> {
 	/**
@@ -19,6 +18,9 @@ export default class StepAnalyser extends GrafcetElementAnalyser<Step> {
 	): ProjectAnalyserIssue[] {
 		const issues: ProjectAnalyserIssue[] = [];
 		const source = { sourceType: "grafcet-step" as const, sourceId: step.id };
+
+		//Their number derives from the macro of their expansion
+		if (StepHelper.isEntryOrExit(step.data)) return issues;
 
 		if (!StepHelper.hasNumber(step.data)) {
 			if (!allowEmptyContent) {
@@ -67,36 +69,25 @@ export default class StepAnalyser extends GrafcetElementAnalyser<Step> {
 			);
 		}
 
-		if (
-			!StepHelper.hasPredecessor(step.id, grafcet) &&
-			step.data.initial !== true
-		) {
-			//We allow only the initial step to have no predecessor, as it can can be activated through a step referral source
+		const macroRole = grafcet.isMacroExpansion()
+			? step.data.macroRole
+			: undefined;
+		if (step.data.macroRole && !macroRole && !StepHelper.hasNumber(step.data)) {
 			issues.push(
-				new ProjectAnalyserIssue("error", "STEP_NO_PREDECESSOR", source),
+				new ProjectAnalyserIssue("error", "STEP_NUMBER_MISSING", source),
 			);
 		}
 
-		if (!StepHelper.hasSuccessor(step.id, grafcet)) {
-			issues.push(
-				new ProjectAnalyserIssue("error", "STEP_NO_SUCCESSOR", source),
-			);
-		}
-
-		// Le handle « successeur » d'une étape n'accepte qu'une connexion (contrainte de
-		// l'éditeur) : une sélection de séquence doit passer par un élément « divergence en
-		// OU ». Plusieurs transitions branchées directement sur l'étape échappent à cette
-		// contrainte quand le grafcet est construit par script ou importé.
-		if (
-			grafcet.getConnectionsByElementIdAndHandle(
-				step.id,
-				STEP_HANDLE_SOURCE_SUCCESSOR,
-			).length > 1
-		) {
-			issues.push(
-				new ProjectAnalyserIssue("error", "STEP_MULTIPLE_SUCCESSORS", source),
-			);
-		}
+		//An initial step can be activated without a predecessor, and so can the entry step of an
+		//expansion, by the transitions upstream of its macro-step. The exit step is left by the
+		//transitions downstream of that macro-step.
+		issues.push(
+			...analyseStepLinks(step.id, grafcet, source, {
+				requiresPredecessor:
+					step.data.initial !== true && macroRole !== "entry",
+				requiresSuccessor: macroRole !== "exit",
+			}),
+		);
 
 		return issues;
 	}

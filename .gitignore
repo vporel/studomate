@@ -51,3 +51,5 @@ _tmp/
 .env.local
 .env.production.local
 .env.production
+# brag video outputs
+brag-output*/

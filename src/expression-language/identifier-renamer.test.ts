@@ -279,4 +279,12 @@ describe("IdentifierRenamer", () => {
 			).toBe(false);
 		});
 	});
+
+	describe("fronts", () => {
+		it("renomme l'opérande d'un front en gardant le symbole", () => {
+			expect(
+				IdentifierRenamer.rename("↑a ET ↓(a OU b)", { a: "x" }, Dialect.FR),
+			).toBe("↑x ET ↓(x OU b)");
+		});
+	});
 });

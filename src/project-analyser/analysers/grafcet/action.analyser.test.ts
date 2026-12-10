@@ -16,6 +16,49 @@ import { actionLink } from "@tests/utils/grafcet-factory";
 describe("ActionAnalyser", () => {
 	const analyser = new ActionAnalyser();
 
+	describe("edges", () => {
+		const analyseBoth = (expression: string, type: ActionType) => {
+			const action = new ActionBuilder()
+				.id("action-1")
+				.expression(expression)
+				.type(type)
+				.executionMode(ActionExecutionMode.RISING_EDGE)
+				.build();
+			const grafcet = new GrafcetBuilder().addAction(action).build();
+			const env = analyserEnvironment([
+				new VariableBuilder()
+					.id("v1")
+					.mnemonic("a")
+					.type("BOOL")
+					.zone("memory")
+					.build(),
+				new VariableBuilder()
+					.id("v2")
+					.mnemonic("cpt")
+					.type("INT")
+					.zone("memory")
+					.build(),
+			]);
+			return [
+				...analyser.analyseIsolated(action, { dialect: Dialect.FR }),
+				...analyser.analyseInContext(action, grafcet, env, Dialect.FR),
+			].map((i) => i.code);
+		};
+
+		it.each([
+			["↑a", ActionType.BOOLEAN_VARIABLE],
+			["cpt := cpt + (↑a)", ActionType.NUMERIC_VARIABLE],
+			["↓(a ET ↑a)", ActionType.BOOLEAN_VARIABLE],
+		])("reports only the dedicated edge issue: %s", (expression, type) => {
+			const codes = analyseBoth(expression, type).filter(
+				(code) =>
+					code !== "ACTION_NOT_CONNECTED_TO_STEP" &&
+					code !== "ACTION_INCOMPATIBLE_EXECUTION_MODE",
+			);
+			expect(codes).toEqual(["ACTION_EDGE_NOT_ALLOWED"]);
+		});
+	});
+
 	describe("analyseIsolated", () => {
 		it("returns no issues for TEXT action", () => {
 			// Description littérale (niveau 1 GRAFCET), forme normale et attendue.
@@ -306,7 +349,9 @@ describe("ActionAnalyser", () => {
 					Dialect.FR,
 				);
 
-				const issue = issues.find((i) => i.code === "ACTION_INVALID_EXPRESSION");
+				const issue = issues.find(
+					(i) => i.code === "ACTION_INVALID_EXPRESSION",
+				);
 				expect(issue?.cause).toBeInstanceOf(UnauthorizedNodeException);
 				expect((issue?.cause as UnauthorizedNodeException).getNodeType()).toBe(
 					"TIMER_STRING_DECLARATION",

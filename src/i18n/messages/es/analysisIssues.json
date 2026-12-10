@@ -1,5 +1,6 @@
 {
 	"PROJECT_DUPLICATE_STEP_NUMBER_ACROSS_GRAFCETS": "El número de etapa {stepNumber} se usa en varios grafcets del proyecto: {grafcetNames}. Cada número de etapa debe ser único en todo el proyecto.",
+	"PROJECT_DUPLICATE_MACRO_NUMBER": "El número de macroetapa {macroNumber} lo usan varias macroetapas del proyecto: {grafcetNames}. Cada número de macroetapa debe ser único en todo el proyecto.",
 	"PROJECT_MISSING_ANALYSER_FOR_NOTATION": "No hay ningún analizador disponible para la notación \"{notation}\" (programa \"{programName}\"). Este programa no se analizó.",
 	"PROJECT_MISSING_MAIN": "El proyecto no tiene programa Main.",
 	"PROJECT_MULTIPLE_MAINS": "El proyecto tiene {count} programas Main; debería tener exactamente uno.",
@@ -30,14 +31,19 @@
 
 	"GRAFCET_TOO_FEW_STEPS": "El grafcet debe contener al menos dos etapas.",
 	"GRAFCET_NO_INITIAL_STEP": "El grafcet no tiene etapa inicial.",
-	"GRAFCET_MULTIPLE_INITIAL_STEPS": "El grafcet tiene {count} etapas iniciales. Studomate solo admite una única etapa inicial (una limitación de la herramienta, no una regla de GRAFCET).",
-	"GRAFCET_DISCONNECTED_COMPONENTS": "El grafcet contiene varias redes desconectadas (varios ciclos separados).",
 	"GRAFCET_CONNECTION_DANGLING_ELEMENT": "Una conexión hace referencia a un elemento inexistente ({elementType} \"{elementId}\").",
 	"GRAFCET_CONNECTION_INVALID_TYPE": "Conexión no válida entre un elemento \"{sourceType}\" y un elemento \"{targetType}\".",
-	"GRAFCET_UNREACHABLE_STEPS": "Etapa(s) inalcanzable(s) desde la etapa inicial: {stepNumbers}. Esta parte del grafcet nunca se activará.",
+	"GRAFCET_UNREACHABLE_STEPS": "Etapa(s) inalcanzable(s) desde las etapas iniciales: {stepNumbers}. Esta parte del grafcet nunca se activará.",
 	"GRAFCET_DEAD_END_STEPS": "Etapa(s) sin camino de vuelta a un ciclo: {stepNumbers}. Una vez alcanzadas, el grafcet se queda bloqueado en ellas.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "La variable \"{variableName}\" entra en conflicto con la variable de etapa generada automáticamente con el mismo nombre.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "El identificador de temporizador \"{timerName}\" se usa en varios temporizadores de este grafcet. Cada temporizador debe tener un identificador único dentro del grafcet.",
+
+	"MACRO_STEP_EXPANSION_MISSING": "La macroetapa no está vinculada a ninguna expansión.",
+	"MACRO_STEP_EXPANSION_SHARED": "La expansión \"{grafcetName}\" está vinculada a varias macroetapas. Cada macroetapa debe tener su propia expansión.",
+	"MACRO_STEP_NUMBER_EMPTY": "El número de la macroetapa no está definido.",
+	"MACRO_STEP_NUMBER_NOT_POSITIVE_INTEGER": "El número de la macroetapa debe ser un entero no negativo.",
+	"MACRO_EXPANSION_CYCLE": "La expansión \"{grafcetName}\" se contiene a sí misma, directamente o a través de otras macroetapas.",
+	"MACRO_EXPANSION_ENTRY_EXIT_COUNT": "Una expansión debe contener exactamente una etapa de entrada y una etapa de salida.",
 
 	"STEP_NUMBER_MISSING": "El número de etapa no está definido.",
 	"STEP_NUMBER_NOT_POSITIVE_INTEGER": "El número de etapa debe ser un entero no negativo.",
@@ -59,6 +65,7 @@
 	"TRANSITION_TIMER_NAME_CONFLICT": "El identificador de temporizador \"{timerName}\" entra en conflicto con una variable existente.",
 
 	"ACTION_EMPTY_EXPRESSION": "La acción no tiene expresión.",
+	"ACTION_EDGE_NOT_ALLOWED": "Los flancos (↑ o ↓) solo se permiten en las receptividades.",
 	"ACTION_BOOLEAN_MUST_BE_IDENTIFIER": "Una acción booleana debe ser una simple referencia a una variable.",
 	"ACTION_NUMERIC_MUST_BE_ASSIGNMENT": "Una acción sobre una variable numérica debe ser una asignación (p. ej. Var := X + Y).",
 	"ACTION_STRING_MUST_BE_ASSIGNMENT": "Una acción sobre una variable de texto debe ser una asignación (p. ej. Var := \"Text\").",

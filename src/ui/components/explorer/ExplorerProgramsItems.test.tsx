@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SimpleTreeView } from "@mui/x-tree-view/SimpleTreeView";
 import { i18nWrapper } from "@tests/utils/i18n";
 import { selectorImplementation } from "@tests/utils/store-mocks";
@@ -10,10 +10,11 @@ import Project from "@/schemas/project/project.schema";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { useProjectStore } from "../projects/ProjectContext";
 import ExplorerProgramsItems from "./ExplorerProgramsItems";
+import { MACRO_EXPANSION_DRAG_MIME_TYPE } from "@/ui/drag-mime-types";
 
 jest.mock("../projects/ProjectContext");
 
-function setup(project: Project) {
+function setup(project: Project, overrides: object = {}) {
 	(useProjectStore as jest.Mock).mockImplementation(
 		selectorImplementation({
 			project,
@@ -21,6 +22,7 @@ function setup(project: Project) {
 			grafcetsManager: {},
 			laddersManager: {},
 			pagesManager: {},
+			...overrides,
 		}),
 	);
 	return render(
@@ -54,5 +56,42 @@ describe("ExplorerProgramsItems", () => {
 		setup(project);
 
 		expect(screen.queryByText("Non exécuté")).not.toBeInTheDocument();
+	});
+});
+
+describe("ExplorerProgramsItems — macro expansions", () => {
+	const buildProject = () => {
+		const project = new Project("p1", "P", "");
+		project.addProgram(new Grafcet("g1", "Standard"));
+		project.createMacroExpansion();
+		return project;
+	};
+	const itemOf = (name: string) => screen.getByText(name).closest("li")!;
+
+	it("lets an expansion be dragged, not an ordinary grafcet", () => {
+		setup(buildProject());
+		const setData = jest.fn();
+
+		fireEvent.dragStart(itemOf("Expansion_M1"), {
+			dataTransfer: { setData },
+		});
+
+		expect(setData).toHaveBeenCalledWith(
+			MACRO_EXPANSION_DRAG_MIME_TYPE,
+			expect.any(String),
+		);
+		expect(itemOf("Standard")).not.toHaveAttribute("draggable", "true");
+	});
+
+	it("keeps it draggable in a project that cannot be edited", () => {
+		setup(buildProject(), { editingEnabled: false });
+
+		expect(itemOf("Expansion_M1")).toHaveAttribute("draggable", "true");
+	});
+
+	it("cannot be dragged during a simulation", () => {
+		setup(buildProject(), { mode: ProjectMode.SIMULATION });
+
+		expect(itemOf("Expansion_M1")).not.toHaveAttribute("draggable", "true");
 	});
 });

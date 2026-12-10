@@ -2,7 +2,7 @@
 
 import { LadderRole } from "@/schemas/ladder/ladder.schema";
 import { ProgramType } from "@/schemas/program/program.schema";
-import { Chip, Typography } from "@mui/material";
+import { Box, Chip, Typography } from "@mui/material";
 import { ElementType, Fragment, useEffect } from "react";
 import { useT } from "@/ui/i18n/useT";
 import InclinedAccountTreeIcon from "../icons/InclinedAccountTree";
@@ -10,7 +10,9 @@ import LadderIcon from "../icons/LadderIcon";
 import LadderMainIcon from "../icons/LadderMainIcon";
 import CustomTreeItem from "../mui/CustomTreeItem";
 import { useProjectStore } from "../projects/ProjectContext";
-import useProjectPrograms from "../projects/useProjectPrograms";
+import useProjectPrograms, {
+	ProjectProgram,
+} from "../projects/useProjectPrograms";
 import { ExplorerContextMenuElement } from "./context-menu/explorer-context-menu";
 import { ExplorerItemsProps } from "./explorer-items-props";
 import {
@@ -18,7 +20,11 @@ import {
 	ExplorerContextMenuEventsOutLadderRename,
 } from "./context-menu/explorer-context-menu-events";
 import { explorerContextMenuEventsOut } from "./context-menu/ExplorerContextMenu";
-import { LADDER_PROGRAM_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-program-drag";
+import {
+	LADDER_PROGRAM_DRAG_MIME_TYPE,
+	MACRO_EXPANSION_DRAG_MIME_TYPE,
+} from "@/ui/drag-mime-types";
+import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { useRenamableTreeItem } from "./useRenamableTreeItem";
 import useDeleteProgramWithConfirm from "./useDeleteProgramWithConfirm";
 import useCanEditProject from "@/ui/components/projects/useCanEditProject";
@@ -41,6 +47,12 @@ function getProgramIcon(
 	return PROGRAM_ICONS[programType];
 }
 
+const TRAILING_CHIP_SX = {
+	height: "18px",
+	fontSize: "0.65rem",
+	"& .MuiChip-label": { px: "6px" },
+};
+
 type RenameEvent =
 	| ExplorerContextMenuEventsOutGrafcetRename
 	| ExplorerContextMenuEventsOutLadderRename;
@@ -50,9 +62,13 @@ const ExplorerProgramItem = ({
 	programName,
 	programType,
 	programRole,
+	macro,
+	depth = 0,
 	styles,
 	onContextMenu,
 }: ExplorerItemsProps & {
+	macro?: ProjectProgram["macro"];
+	depth?: number;
 	programId: string;
 	programName: string;
 	programType: ProgramType;
@@ -67,6 +83,7 @@ const ExplorerProgramItem = ({
 			state.project?.getProgram(programId)?.excludedFromExecution ?? false,
 	);
 	const tExecution = useT("common.programExecution");
+	const t = useT("explorer");
 	const deleteProgram = useDeleteProgramWithConfirm(programType);
 	const { labelMode, startEditing, onDoubleClick, onKeyDown, inputProps } =
 		useRenamableTreeItem({
@@ -98,6 +115,13 @@ const ExplorerProgramItem = ({
 			? { type: "grafcet", grafcetId: programId }
 			: { type: "ladder", ladderId: programId };
 
+	//Any expansion can be dragged outside a simulation: the grafcet it is dropped on tells why it
+	//cannot be placed there
+	const designMode = useProjectStore(
+		(state) => state.mode === ProjectMode.DESIGN,
+	);
+	const draggableAsMacroStep = !!macro && designMode && labelMode !== "edit";
+
 	// Un ladder standard peut être référencé par un bloc "appel de programme" (voir BlockNode) :
 	// glisser-déposer depuis ce menu vers le canevas d'un ladder. Le Main ne peut pas être appelé
 	// (BlockAnalyser le refuserait) et un grafcet n'est pas une cible valide — ni l'un ni l'autre
@@ -117,28 +141,44 @@ const ExplorerProgramItem = ({
 			labelMode={labelMode}
 			IconComponent={getProgramIcon(programType, programRole)}
 			trailing={
-				excludedFromExecution && (
-					<Chip
-						label={tExecution("badge")}
-						size="small"
-						color="warning"
-						variant="outlined"
-						sx={{
-							ml: "auto",
-							height: "18px",
-							fontSize: "0.65rem",
-							"& .MuiChip-label": { px: "6px" },
-						}}
-					/>
+				(excludedFromExecution || macro) && (
+					<Box sx={{ ml: "auto", display: "flex", gap: "4px" }}>
+						{macro && (
+							<Chip
+								label={macro.linked ? `M${macro.number}` : t("unlinkedMacro")}
+								size="small"
+								variant="outlined"
+								sx={TRAILING_CHIP_SX}
+							/>
+						)}
+						{excludedFromExecution && (
+							<Chip
+								label={tExecution("badge")}
+								size="small"
+								color="warning"
+								variant="outlined"
+								sx={TRAILING_CHIP_SX}
+							/>
+						)}
+					</Box>
 				)
 			}
 			styles={styles}
-			draggable={draggableAsProgramRef}
+			style={depth > 0 ? { paddingLeft: depth * 12 } : undefined}
+			draggable={draggableAsProgramRef || draggableAsMacroStep}
 			onDragStart={
-				draggableAsProgramRef
+				draggableAsProgramRef || draggableAsMacroStep
 					? (e) => {
-							e.dataTransfer.setData(LADDER_PROGRAM_DRAG_MIME_TYPE, programId);
-							e.dataTransfer.effectAllowed = "copy";
+							e.dataTransfer.setData(
+								draggableAsMacroStep
+									? MACRO_EXPANSION_DRAG_MIME_TYPE
+									: LADDER_PROGRAM_DRAG_MIME_TYPE,
+								programId,
+							);
+							//Must allow the drop effect the target asks for
+							e.dataTransfer.effectAllowed = draggableAsMacroStep
+								? "move"
+								: "copy";
 						}
 					: undefined
 			}
@@ -188,6 +228,8 @@ const ExplorerProgramsItems = ({
 						programName={program.name}
 						programType={program.type}
 						programRole={program.role}
+						macro={program.macro}
+						depth={program.depth}
 						styles={styles}
 						onContextMenu={onContextMenu}
 					/>

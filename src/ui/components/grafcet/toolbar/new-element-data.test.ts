@@ -1,4 +1,4 @@
-import { GRAFCET_ELEMENT_CLASSES } from "@/ui/utils/grafcet/grafcet-element-classes";
+import { GRAFCET_ELEMENT_CLASSES } from "@/schemas/grafcet/grafcet.schema";
 import newElementData from "./new-element-data";
 
 describe("newElementData", () => {

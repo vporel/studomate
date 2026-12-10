@@ -1,3 +1,4 @@
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import ActionBuilder from "../builders/action.builder";
 import ConnectionBuilder from "../builders/connection.builder";
 import GrafcetBuilder from "../builders/grafcet.builder";
@@ -279,5 +280,115 @@ describe("StepHelper.getPredecessorReferrals", () => {
 			.build();
 
 		expect(StepHelper.getPredecessorReferrals("s", grafcet)).toEqual([]);
+	});
+});
+
+describe("StepHelper in macro expansions", () => {
+	const expansion = (macroNumber: number, steps: number[] = []) =>
+		buildMacroGrafcet({
+			id: "exp",
+			macroNumber,
+			transitions: steps.map((n) => [String(n), "VRAI", String(n)]),
+		});
+
+	it("names the entry and exit variables after the macro", () => {
+		const grafcet = expansion(5, [50]);
+		const mnemonic = (id: string) =>
+			StepHelper.getVariableMnemonic(grafcet.steps[id], grafcet);
+
+		expect(mnemonic("exp-E")).toBe("XE5");
+		expect(mnemonic("exp-S")).toBe("XS5");
+		expect(mnemonic("exp-50")).toBe("X50");
+	});
+
+	it("has no entry variable while the macro number is empty", () => {
+		const grafcet = expansion(5);
+		grafcet.macroNumber = "";
+
+		expect(
+			StepHelper.getVariableMnemonic(grafcet.steps["exp-E"], grafcet),
+		).toBeNull();
+	});
+
+	it("writes E and S followed by the macro number", () => {
+		const grafcet = expansion(5);
+
+		expect(StepHelper.getLabel(grafcet.steps["exp-E"].data, 5)).toBe("E5");
+		expect(StepHelper.getLabel(grafcet.steps["exp-S"].data, 5)).toBe("S5");
+	});
+
+	it("proposes macro × 10 to the first numbered step of an expansion", () => {
+		expect(StepHelper.getNextAvailableNumber(expansion(5), {})).toBe(50);
+		expect(StepHelper.getNextAvailableNumber(expansion(5, [52]), {})).toBe(53);
+	});
+
+	it("starts from 0 in the expansion of M0", () => {
+		expect(StepHelper.getNextAvailableNumber(expansion(0), {})).toBe(0);
+	});
+});
+
+describe("StepHelper.getNextAvailableNumber across the project", () => {
+	const grafcet = (id: string, numbers: number[], macroNumber?: number) =>
+		buildMacroGrafcet({
+			id,
+			macroNumber,
+			transitions: numbers.map((n) => [String(n), "VRAI", String(n)]),
+		});
+	const programs = (...grafcets: ReturnType<typeof grafcet>[]) =>
+		Object.fromEntries(grafcets.map((g) => [g.id, g]));
+
+	it("skips the numbers of other grafcets for the first step", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("g2", []),
+				programs(grafcet("g1", [0, 1])),
+			),
+		).toBe(2);
+	});
+
+	it("skips macro × 10 when another grafcet uses it", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("exp", [], 1),
+				programs(grafcet("main", [10, 11])),
+			),
+		).toBe(12);
+	});
+
+	it("takes the first free number after its highest one", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("g1", [3]),
+				programs(grafcet("g2", [4, 6])),
+			),
+		).toBe(5);
+	});
+
+	it("avoids number 0 in the expansion of M0 when it is used", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("exp", [], 0),
+				programs(grafcet("main", [0])),
+			),
+		).toBe(1);
+	});
+
+	it("ignores the project copy of the grafcet itself", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("g1", [1]),
+				programs(grafcet("g1", [1, 2])),
+			),
+		).toBe(2);
+	});
+
+	it("continues after the previous number, skipping the taken ones", () => {
+		expect(
+			StepHelper.getNextAvailableNumber(
+				grafcet("g1", [1]),
+				programs(grafcet("g2", [6])),
+				5,
+			),
+		).toBe(7);
 	});
 });

@@ -10,7 +10,7 @@ import { selectorImplementation } from "@tests/utils/store-mocks";
 import {
 	PendingSystemBlockCreation,
 	PendingSystemBlockEdit,
-} from "@/ui/utils/ladder/ladder-system-block-drag";
+} from "@/ui/utils/ladder/pending-system-block";
 import CounterBlockDialog from "./CounterBlockDialog";
 
 jest.mock("@/ui/components/projects/ProjectContext");

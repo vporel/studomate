@@ -16,6 +16,8 @@
 	"copy": "Copy",
 	"cut": "Cut",
 	"paste": "Paste",
+	"insertRisingEdge": "Insert a rising edge (while typing a transition condition)",
+	"insertFallingEdge": "Insert a falling edge (while typing a transition condition)",
 	"deleteHmiSelection": "Delete (HMI selection)",
 	"deleteKey": "Delete / Backspace"
 }

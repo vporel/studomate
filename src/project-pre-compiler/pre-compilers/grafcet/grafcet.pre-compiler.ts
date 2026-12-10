@@ -5,6 +5,8 @@ import { IdentifierNode } from "@/expression-language/ast/nodes/identifiers";
 import { ASTNode } from "@/expression-language/ast/nodes/ast-node";
 import PLCVariable from "@/simulator/core/plc/plc-variable";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import Program from "@/schemas/program/program.schema";
 import { Dialect } from "@/expression-language/dialect.enum";
 import ProjectPreCompilerError, {
 	ProjectPreCompilerErrorSourceBuilder,
@@ -15,6 +17,12 @@ import TransitionPreCompiler, {
 	PreCompiledTransition,
 } from "./transition.pre-compiler";
 
+export type PreCompiledMacroStep = {
+	expansionId: string;
+	/** XM variable of the macro-step. */
+	activityNode: IdentifierNode;
+};
+
 /**
  * All compiled artifacts of a single Grafcet.
  * Keys are the original element ids from the schema.
@@ -22,6 +30,20 @@ import TransitionPreCompiler, {
 export type PreCompiledGrafcet = {
 	type: "grafcet";
 	steps: Map<string, PreCompiledStep>;
+	/** The networks of the grafcet holding at least one initial step. `macroActivityNodes` are
+	 * the XM variables of their macro-steps. */
+	initializationNetworks: {
+		stepIds: string[];
+		initialStepIds: string[];
+		macroActivityNodes: IdentifierNode[];
+	}[];
+	/** The macro-steps of the grafcet, by element id. */
+	macroSteps: Map<string, PreCompiledMacroStep>;
+	/** Set for a macro expansion only: its XM variable and the memory holding it. */
+	macroExpansion: {
+		activityNode: IdentifierNode;
+		activityMemo: { variable: PLCVariable; node: IdentifierNode };
+	} | null;
 	stepsMemos: Map<
 		string,
 		{
@@ -64,28 +86,31 @@ export default class GrafcetPreCompiler {
 		variables: PLCVariable[],
 		dialect: Dialect,
 		errors: ProjectPreCompilerError[],
+		programs: Record<string, Program>,
 	): PreCompiledGrafcet {
 		const steps: PreCompiledGrafcet["steps"] = new Map();
 		const stepsMemos: PreCompiledGrafcet["stepsMemos"] = new Map();
 		const transitions: PreCompiledGrafcet["transitions"] = new Map();
 		const actions: PreCompiledGrafcet["actions"] = new Map();
 
-		const takenVariablesNames = new Set(variables.map((v) => v.getName()));
+		//The transition and action pre-compilers add their own variables to the list, so the
+		//taken names are read from it each time
+		const createMemo = () => {
+			const variable = MemoVariableGenerator.generate(
+				"boolean",
+				new Set(variables.map((v) => v.getName())),
+			);
+			variables.push(variable);
+			return {
+				variable,
+				node: IdentifiersBuilder.buildIdentifierNode(variable.getName()),
+			};
+		};
+
 		for (const step of Object.values(grafcet.steps)) {
 			try {
-				steps.set(step.id, StepPreCompiler.preCompile(step));
-				const generatedMemoVar = MemoVariableGenerator.generate(
-					"boolean",
-					takenVariablesNames,
-				);
-				stepsMemos.set(step.id, {
-					variable: generatedMemoVar,
-					node: IdentifiersBuilder.buildIdentifierNode(
-						generatedMemoVar.getName(),
-					),
-				});
-				takenVariablesNames.add(generatedMemoVar.getName());
-				variables.push(generatedMemoVar);
+				steps.set(step.id, StepPreCompiler.preCompile(step, grafcet));
+				stepsMemos.set(step.id, createMemo());
 			} catch (e) {
 				const message = e instanceof Error ? e.message : String(e);
 				const source = ProjectPreCompilerErrorSourceBuilder.buildStepSource(
@@ -108,6 +133,7 @@ export default class GrafcetPreCompiler {
 						grafcet,
 						variables,
 						dialect,
+						programs,
 					),
 				);
 			} catch (e) {
@@ -149,18 +175,10 @@ export default class GrafcetPreCompiler {
 
 		const transitionObservations: PreCompiledGrafcet["transitionObservations"] =
 			new Map();
-		//Reconstruit l'ensemble des noms pris : `TransitionPreCompiler` a poussé ses propres
-		//mémos de tempo dans `variables` sans les ajouter à `takenVariablesNames`.
-		const takenObservationNames = new Set(variables.map((v) => v.getName()));
 		for (const [transitionId, preCompiledTransition] of transitions) {
-			const observationVar = MemoVariableGenerator.generate(
-				"boolean",
-				takenObservationNames,
-			);
-			takenObservationNames.add(observationVar.getName());
-			variables.push(observationVar);
+			const { variable } = createMemo();
 			transitionObservations.set(transitionId, {
-				variable: observationVar,
+				variable,
 				node: preCompiledTransition.pureNode,
 			});
 		}
@@ -168,25 +186,75 @@ export default class GrafcetPreCompiler {
 		const firedVariables: PreCompiledGrafcet["firedVariables"] = new Map();
 		for (const [transitionId, preCompiledTransition] of transitions) {
 			if (
-				preCompiledTransition.predecessorStepsIds.length === 0 ||
-				preCompiledTransition.successorStepsIds.length === 0
+				preCompiledTransition.predecessorStepsMnemonics.length === 0 ||
+				preCompiledTransition.successorStepsMnemonics.length === 0
 			)
 				continue;
-			const firedVar = MemoVariableGenerator.generate(
-				"boolean",
-				takenObservationNames,
-			);
-			takenObservationNames.add(firedVar.getName());
-			variables.push(firedVar);
-			firedVariables.set(transitionId, {
-				variable: firedVar,
-				node: IdentifiersBuilder.buildIdentifierNode(firedVar.getName()),
-			});
+			firedVariables.set(transitionId, createMemo());
 		}
+
+		const buildMacroActivityNode = (expansion: Grafcet) => {
+			const mnemonic = MacroStepHelper.getActivityMnemonic(expansion);
+			if (mnemonic === null)
+				throw new Error(`Expansion ${expansion.id} has no valid macro number`);
+			return IdentifiersBuilder.buildIdentifierNode(mnemonic);
+		};
+
+		const macroSteps: PreCompiledGrafcet["macroSteps"] = new Map();
+		for (const macroStep of grafcet.getMacroSteps()) {
+			try {
+				const expansion = MacroStepHelper.getExpansion(
+					macroStep.data,
+					programs,
+				);
+				if (!expansion)
+					throw new Error(`Macro-step ${macroStep.id} has no expansion`);
+				macroSteps.set(macroStep.id, {
+					expansionId: expansion.id,
+					activityNode: buildMacroActivityNode(expansion),
+				});
+			} catch (e) {
+				errors.push(
+					new ProjectPreCompilerError(
+						ProjectPreCompilerErrorSourceBuilder.buildMacroStepSource(
+							macroStep.id,
+						),
+						e instanceof Error ? e.message : String(e),
+						e,
+					),
+				);
+			}
+		}
+
+		let macroExpansion: PreCompiledGrafcet["macroExpansion"] = null;
+		if (
+			grafcet.isMacroExpansion() &&
+			MacroStepHelper.getValidNumber(grafcet) !== null
+		) {
+			macroExpansion = {
+				activityNode: buildMacroActivityNode(grafcet),
+				activityMemo: createMemo(),
+			};
+		}
+
+		const initializationNetworks: PreCompiledGrafcet["initializationNetworks"] =
+			grafcet.getStepNetworks(programs).flatMap((network) => {
+				const stepIds = network.map((s) => s.id).filter((id) => steps.has(id));
+				const initialStepIds = stepIds.filter((id) => steps.get(id)!.initial);
+				const macroActivityNodes = network.flatMap(
+					(s) => macroSteps.get(s.id)?.activityNode ?? [],
+				);
+				return initialStepIds.length > 0
+					? [{ stepIds, initialStepIds, macroActivityNodes }]
+					: [];
+			});
 
 		return {
 			type: "grafcet",
 			steps,
+			initializationNetworks,
+			macroSteps,
+			macroExpansion,
 			stepsMemos,
 			transitions,
 			actions,

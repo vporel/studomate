@@ -1,4 +1,6 @@
-import withFiredVariables, { firedVariablesOf } from "@tests/utils/fired-variables";
+import withFiredVariables, {
+	firedVariablesOf,
+} from "@tests/utils/fired-variables";
 import { PreCompiledProject } from "@/project-pre-compiler/project.pre-compiler";
 import IdentifiersBuilder from "@/expression-language/ast/builders/identifiers.builder";
 import LiteralsBuilder from "@/expression-language/ast/builders/literals.builder";
@@ -86,9 +88,10 @@ describe("ProjectCompiler", () => {
 							node: LiteralsBuilder.buildBooleanNode(true),
 							pureNode: LiteralsBuilder.buildBooleanNode(true),
 							timers: [],
+							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -97,7 +100,13 @@ describe("ProjectCompiler", () => {
 			});
 
 			const preCompiledProject: PreCompiledProject = {
-				variables: [var1, var2, memo0, memo1, ...firedVariablesOf(preCompiledGrafcet)],
+				variables: [
+					var1,
+					var2,
+					memo0,
+					memo1,
+					...firedVariablesOf(preCompiledGrafcet),
+				],
 				programs: {
 					"grafcet-1": preCompiledGrafcet,
 				},
@@ -109,7 +118,9 @@ describe("ProjectCompiler", () => {
 			expect(result.result).toBeDefined();
 			// 1 routine de grafcet + la routine des mémos d'étape + la routine d'initialisation.
 			expect(result.result!.routines).toHaveLength(3);
-			expect(result.result!.routines[0].getInstructions().length).toBeGreaterThan(0);
+			expect(
+				result.result!.routines[0].getInstructions().length,
+			).toBeGreaterThan(0);
 		});
 
 		it("ajoute une routine d'observation en dernier et remplit l'index des réceptivités", () => {
@@ -170,7 +181,14 @@ describe("ProjectCompiler", () => {
 				]),
 			});
 			const preCompiledProject: PreCompiledProject = {
-				variables: [x0, x1, memo0, memo1, obsVar, ...firedVariablesOf(preCompiledGrafcet)],
+				variables: [
+					x0,
+					x1,
+					memo0,
+					memo1,
+					obsVar,
+					...firedVariablesOf(preCompiledGrafcet),
+				],
 				programs: { "grafcet-1": preCompiledGrafcet },
 			};
 
@@ -183,7 +201,10 @@ describe("ProjectCompiler", () => {
 			const observationRoutine =
 				result.result!.routines[result.result!.routines.length - 1];
 			expect(observationRoutine.getInstructions()).toHaveLength(1);
-			expect(observationRoutine.getInstructions()[0]).toMatchObject({ kind: "node", node: { type: "ASSIGN_STATEMENT" } });
+			expect(observationRoutine.getInstructions()[0]).toMatchObject({
+				kind: "node",
+				node: { type: "ASSIGN_STATEMENT" },
+			});
 			expect(result.result!.scanRoutineCount).toBe(
 				result.result!.routines.length - 1,
 			);
@@ -243,9 +264,10 @@ describe("ProjectCompiler", () => {
 							node: LiteralsBuilder.buildBooleanNode(true),
 							pureNode: LiteralsBuilder.buildBooleanNode(true),
 							timers: [],
+							edges: [],
 							timerElapsedVariables: [],
-							predecessorStepsIds: ["step-0"],
-							successorStepsIds: ["step-1"],
+							predecessorStepsMnemonics: ["X0"],
+							successorStepsMnemonics: ["X1"],
 							orPriorityExclusionTransitionIds: [],
 						},
 					],
@@ -254,7 +276,13 @@ describe("ProjectCompiler", () => {
 			});
 
 			const preCompiledProject: PreCompiledProject = {
-				variables: [var1, var2, memo0, memo1, ...firedVariablesOf(preCompiledGrafcet)],
+				variables: [
+					var1,
+					var2,
+					memo0,
+					memo1,
+					...firedVariablesOf(preCompiledGrafcet),
+				],
 				programs: {
 					"grafcet-1": preCompiledGrafcet,
 				},
@@ -269,7 +297,7 @@ describe("ProjectCompiler", () => {
 		it("handles compilation errors gracefully", () => {
 			const var1 = new PLCVariable("var-1", "X0", "memory", "boolean");
 
-			// Neither step is initial → initializeSteps throws, which is caught as a compilation error
+			// Neither step is initial → buildInitializationNodes throws, which is caught as a compilation error
 			const preCompiledGrafcet = withFiredVariables({
 				type: "grafcet",
 				transitionObservations: new Map(),

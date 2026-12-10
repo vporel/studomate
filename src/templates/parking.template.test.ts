@@ -211,7 +211,7 @@ describe("parking.template", () => {
 				createParkingSolution(),
 				createParkingSolution("fr"),
 			]) {
-				expect(project.name).toBe("Parking à barrière — solution");
+				expect(project.name).toBe("Parking à barrière : solution");
 				expect(Object.values(project.grafcets).map((g) => g.name)).toEqual([
 					"Commande",
 					"Signalisation",

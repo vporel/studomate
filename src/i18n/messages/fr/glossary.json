@@ -236,6 +236,13 @@
 			"details": "On l'utilise dans une réceptivité ou dans un programme Ladder pour savoir où en est la séquence.",
 			"figureAlt": ""
 		},
+		"macro-step": {
+			"term": "Macro-étape",
+			"aliases": "",
+			"definition": "Étape qui représente une partie d'un grafcet, détaillée à part dans son expansion.",
+			"details": "L'expansion commence par une étape d'entrée et finit par une étape de sortie. La suite du grafcet attend que l'étape de sortie soit active. La variable XM suivie du numéro de la macro-étape indique qu'elle est en cours.",
+			"figureAlt": ""
+		},
 		"set-action": {
 			"term": "Action mémorisée",
 			"aliases": "Set; Reset; action Set",
@@ -288,7 +295,7 @@
 		"reinitialize": {
 			"term": "Réinitialiser",
 			"aliases": "remise à zéro; reset du GRAFCET",
-			"definition": "Remettre tout le GRAFCET dans son état de départ : toutes les étapes à l'état inactif, sauf l'étape initiale qui redevient active.",
+			"definition": "Remettre tout le GRAFCET dans son état de départ : toutes les étapes à l'état inactif, sauf les étapes initiales, qui redeviennent actives.",
 			"details": "",
 			"figureAlt": ""
 		},

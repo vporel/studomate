@@ -8,6 +8,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "@/expression-language/ast/nodes/expressions";
@@ -63,6 +64,12 @@ export default class TypeAnalyserVisitor extends BaseVisitor<
 		node: UnaryExpressionNode,
 	): ExpectedNodeResultType {
 		return node.operator === "-" ? "number" : "boolean";
+	}
+
+	protected visitEdgeExpressionNode(
+		_node: EdgeExpressionNode,
+	): ExpectedNodeResultType {
+		return "boolean";
 	}
 
 	protected visitArithmeticExpressionNode(

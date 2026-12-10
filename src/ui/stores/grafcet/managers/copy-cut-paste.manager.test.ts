@@ -9,6 +9,7 @@ import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { StepData } from "@/schemas/grafcet/step.schema";
 import { GrafcetNodeType } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import {
 	createClipboardStore,
 	type ClipboardEntry,
@@ -100,18 +101,17 @@ describe("GrafcetCopyCutPasteManager", () => {
 			).toBe(true);
 		});
 
-		// Invariant du domaine : une seule étape initiale par grafcet. Sans cette règle, coller
-		// une étape initiale en créerait une seconde, un état que l'analyseur rejette.
-		it("ne colle pas une seconde étape initiale si une existe déjà", () => {
+		it("keeps a pasted initial step initial", () => {
 			const store = buildStore();
-			selectStep(store); // step-1 est initiale
+			selectStep(store); // step-1 is initial
 			store.getState().copyCutPasteManager.copySelectedElements();
 
 			const { addedNodes } = store
 				.getState()
 				.copyCutPasteManager.pasteElements();
 
-			expect((addedNodes[0].data as StepData).initial).toBe(false);
+			expect((addedNodes[0].data as StepData).initial).toBe(true);
+			expect(store.getState().grafcet.getInitialSteps()).toHaveLength(2);
 		});
 
 		it("attribue à l'étape collée un numéro différent de l'original", () => {
@@ -372,6 +372,183 @@ describe("GrafcetCopyCutPasteManager", () => {
 
 				expect(pastedPosition(result, 3)).toEqual({ x: 10, y: 10 });
 			});
+		});
+	});
+
+	describe("pasting a macro-step", () => {
+		const expansion = (id: string, macros?: Record<string, string>) =>
+			buildMacroGrafcet({ id, macroNumber: 1, macros, transitions: [] });
+
+		/** A grafcet store whose project programs follow its content. */
+		function buildMacroStore(grafcet: Grafcet, others: Grafcet[]) {
+			const macroExpansions = {
+				create: jest.fn(() => "created"),
+				duplicate: jest.fn((): string | null => "copy"),
+				setMacroNumber: jest.fn(),
+				followStepNumberChanges: jest.fn(),
+				getPrograms: () =>
+					Object.fromEntries(
+						[...others, store.getState().grafcet].map((g) => [g.id, g]),
+					),
+			};
+			const store = createGrafcetStore(
+				grafcet,
+				new CommandsStack<Grafcet>(100),
+				() => Dialect.FR,
+				clipboard,
+				macroExpansions,
+			);
+			store.getState().viewManager.rfInstance = fakeRfInstance();
+			return { store, macroExpansions };
+		}
+
+		const mainWithMacro = () =>
+			buildMacroGrafcet({
+				id: "main",
+				macros: { m: "exp" },
+				transitions: [],
+			});
+
+		const selectAll = (store: ReturnType<typeof buildStore>) =>
+			store.setState((state) => ({
+				nodes: state.nodes.map((n) => ({
+					...n,
+					selected: true,
+				})) as GrafcetNodeType[],
+			}));
+
+		const pastedExpansionIds = (store: ReturnType<typeof buildStore>) =>
+			store
+				.getState()
+				.copyCutPasteManager.pasteElements()
+				.addedNodes.map((n) => (n.data as { expansionId: string }).expansionId);
+
+		it("links a cut then pasted macro-step back to its expansion", () => {
+			const { store, macroExpansions } = buildMacroStore(mainWithMacro(), [
+				expansion("exp"),
+			]);
+			selectAll(store);
+			store.getState().copyCutPasteManager.cutSelectedElements();
+
+			expect(pastedExpansionIds(store)).toEqual(["exp"]);
+			expect(macroExpansions.duplicate).not.toHaveBeenCalled();
+		});
+
+		it("duplicates the expansion when the copied macro-step is still there", () => {
+			const { store, macroExpansions } = buildMacroStore(mainWithMacro(), [
+				expansion("exp"),
+			]);
+			selectAll(store);
+			store.getState().copyCutPasteManager.copySelectedElements();
+
+			expect(pastedExpansionIds(store)).toEqual(["copy"]);
+			expect(macroExpansions.duplicate).toHaveBeenCalledWith("exp");
+		});
+
+		it("duplicates the expansion on a second paste after a cut", () => {
+			const { store } = buildMacroStore(mainWithMacro(), [expansion("exp")]);
+			selectAll(store);
+			store.getState().copyCutPasteManager.cutSelectedElements();
+			pastedExpansionIds(store);
+
+			expect(pastedExpansionIds(store)).toEqual(["copy"]);
+		});
+
+		it.each([
+			["its own expansion", "exp"],
+			["an expansion nested in it", "nested"],
+		])(
+			"duplicates rather than creating a cycle when pasted into %s",
+			(_label, targetId) => {
+				const outer = expansion("exp", { inner: "nested" });
+				const nested = expansion("nested");
+				const target = targetId === "exp" ? outer : nested;
+				const { store } = buildMacroStore(
+					target,
+					[outer, nested].filter((g) => g !== target),
+				);
+				store.getState().copyCutPasteManager.copyElements(
+					[
+						{
+							id: "cut-macro",
+							type: "macro-step",
+							position: { x: 400, y: 400 },
+							data: { expansionId: "exp" },
+						} as GrafcetNodeType,
+					],
+					[],
+				);
+
+				expect(pastedExpansionIds(store)).toEqual(["copy"]);
+			},
+		);
+
+		it("creates an expansion when the copied one no longer exists", () => {
+			const { store, macroExpansions } = buildMacroStore(mainWithMacro(), []);
+			macroExpansions.duplicate.mockReturnValue(null);
+			selectAll(store);
+			store.getState().copyCutPasteManager.cutSelectedElements();
+
+			expect(pastedExpansionIds(store)).toEqual(["created"]);
+		});
+
+		it("numbers pasted steps around those of an expansion copied by the same paste", () => {
+			const programs: Record<string, Grafcet> = {};
+			const { store, macroExpansions } = buildMacroStore(
+				buildMacroGrafcet({ id: "main", transitions: [] }),
+				[],
+			);
+			macroExpansions.getPrograms = () => programs;
+			macroExpansions.duplicate.mockImplementation(() => {
+				programs.copy = buildMacroGrafcet({
+					id: "copy",
+					macroNumber: 2,
+					transitions: [["0", "VRAI", "1"]],
+				});
+				return "copy";
+			});
+			store.getState().copyCutPasteManager.copyElements(
+				[
+					{
+						id: "s",
+						type: "step",
+						position: { x: 100, y: 100 },
+						data: { number: 5 },
+					} as GrafcetNodeType,
+					{
+						id: "m",
+						type: "macro-step",
+						position: { x: 100, y: 300 },
+						data: { expansionId: "gone" },
+					} as GrafcetNodeType,
+				],
+				[],
+			);
+
+			const { addedNodes } = store
+				.getState()
+				.copyCutPasteManager.pasteElements();
+
+			expect((addedNodes[0].data as StepData).number).toBe(2);
+		});
+
+		it("never links two pasted macro-steps to the same expansion", () => {
+			const { store } = buildMacroStore(
+				buildMacroGrafcet({ id: "main", transitions: [] }),
+				[expansion("exp")],
+			);
+			const node = (id: string, y: number) =>
+				({
+					id,
+					type: "macro-step",
+					position: { x: 400, y },
+					data: { expansionId: "exp" },
+				}) as GrafcetNodeType;
+			store
+				.getState()
+				.copyCutPasteManager.copyElements([node("a", 100), node("b", 300)], []);
+
+			expect(pastedExpansionIds(store)).toEqual(["exp", "copy"]);
 		});
 	});
 

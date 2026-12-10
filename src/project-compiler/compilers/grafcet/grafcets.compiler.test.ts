@@ -16,12 +16,30 @@ function simpleGrafcet(
 		type: "grafcet",
 		transitionObservations,
 		steps: new Map([
-			["step-0", { node: IdentifiersBuilder.buildIdentifierNode("X0"), initial: true }],
-			["step-1", { node: IdentifiersBuilder.buildIdentifierNode("X1"), initial: false }],
+			[
+				"step-0",
+				{ node: IdentifiersBuilder.buildIdentifierNode("X0"), initial: true },
+			],
+			[
+				"step-1",
+				{ node: IdentifiersBuilder.buildIdentifierNode("X1"), initial: false },
+			],
 		]),
 		stepsMemos: new Map([
-			["step-0", { variable: memo0, node: IdentifiersBuilder.buildIdentifierNode("_memo_0") }],
-			["step-1", { variable: memo1, node: IdentifiersBuilder.buildIdentifierNode("_memo_1") }],
+			[
+				"step-0",
+				{
+					variable: memo0,
+					node: IdentifiersBuilder.buildIdentifierNode("_memo_0"),
+				},
+			],
+			[
+				"step-1",
+				{
+					variable: memo1,
+					node: IdentifiersBuilder.buildIdentifierNode("_memo_1"),
+				},
+			],
 		]),
 		transitions: new Map([
 			[
@@ -30,9 +48,10 @@ function simpleGrafcet(
 					node: LiteralsBuilder.buildBooleanNode(true),
 					pureNode: LiteralsBuilder.buildBooleanNode(true),
 					timers: [],
+					edges: [],
 					timerElapsedVariables,
-					predecessorStepsIds: ["step-0"],
-					successorStepsIds: ["step-1"],
+					predecessorStepsMnemonics: ["X0"],
+					successorStepsMnemonics: ["X1"],
 					orPriorityExclusionTransitionIds: [],
 				},
 			],
@@ -97,7 +116,10 @@ describe("GrafcetsCompiler", () => {
 					new Map([
 						[
 							"trans-1",
-							{ variable: obsVar, node: LiteralsBuilder.buildBooleanNode(true) },
+							{
+								variable: obsVar,
+								node: LiteralsBuilder.buildBooleanNode(true),
+							},
 						],
 					]),
 				),

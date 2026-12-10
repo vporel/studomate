@@ -22,7 +22,7 @@ Don't implement before getting clear answers. If the request doesn't specify the
 4. **Configurable properties** — which options in the Properties panel, and of what type (text, color, number, select, checkbox)? Does any field have a side effect (e.g. the gauge orientation swaps width/height)?
 5. **Animatable style** — any visual properties drivable by a variable during simulation (color, text…)?
 6. **Events** — does the widget trigger actions (e.g. `onPress`) during simulation?
-7. **Impact on the persisted schema** — does `defaultData` introduce a field that existing projects don't have? If so, ask whether the latest migration can be amended or a new version is needed (see CLAUDE.md).
+7. **Impact on the persisted schema** — does `defaultData` introduce a field that existing projects don't have? If so, ask whether the latest migration can be amended or a new version is needed (see `src/persistence/CLAUDE.md`).
 
 ---
 

@@ -5,6 +5,7 @@
 	"simulationStarting": "Compilation complete, starting the simulation…",
 	"simulationCouldNotStart": "Cannot start the simulation: {count, plural, one {# error} other {# errors}} during {step, select, preCompilation {pre-compilation} other {compilation}}.",
 	"simulationCrashed": "Simulation stopped. Error while running the PLC cycle.",
+	"simulationViewAutoOpened": "The simulation view opens automatically when simulation starts. You can turn this off in File → Preferences.",
 	"scene3dOpenBlocked": "The 3D scene could not open: the browser blocked the window. Click here to open it.",
 	"simulationCrashedWithReason": "Simulation stopped. {reason}",
 	"save": {
@@ -23,6 +24,9 @@
 	"moveToCloudFailed": "The project could not be sent to the cloud. Check your connection.",
 	"shareRevokeFailed": "Could not revoke the share.",
 	"shareLoginPrompt": "Sign in to share this project.",
+	"edgeOnEmptyReceptivity": "Edge not applied: the condition is empty.",
+	"edgeOnUnreadableReceptivity": "Edge not applied: the condition has a syntax error.",
+	"nestedEdge": "Edge not applied: the condition already contains one, and edges cannot be nested.",
 	"pasteWrongScope": "Cannot paste here: the clipboard holds elements from a different kind of page.",
 	"programCallRefused": {
 		"main": "The Main ladder cannot be called by another ladder.",
@@ -98,5 +102,10 @@
 		"verify-failed": "The firmware installation failed: verification found differences. Try again.",
 		"transport": "Cannot install the firmware: communication with the board was interrupted.",
 		"firmware-unavailable": "Cannot install the firmware: the firmware file was not found."
+	},
+	"macroDropRefused": {
+		"readOnly": "This grafcet cannot be edited.",
+		"alreadyLinked": "{macro} is already placed in \"{grafcetName}\". A macro-step is drawn only once.",
+		"cycle": "{macro} cannot be placed here: it would contain itself."
 	}
 }

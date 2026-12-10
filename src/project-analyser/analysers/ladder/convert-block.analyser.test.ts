@@ -153,4 +153,11 @@ describe("ConvertBlockAnalyser", () => {
 			"BLOCK_CONVERT_INVALID",
 		]);
 	});
+
+	it.each([
+		["↑I", "D", "BLOCK_CONVERT_IN_NOT_A_VARIABLE"],
+		["I", "↑D", "BLOCK_CONVERT_OUT_NOT_A_VARIABLE"],
+	])("refuse un front sur une pinoche : %s vers %s", (input, out, code) => {
+		expect(analyse(block(input, out, "INT", "DINT"))).toEqual([code]);
+	});
 });

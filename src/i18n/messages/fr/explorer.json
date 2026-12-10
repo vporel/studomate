@@ -41,5 +41,6 @@
 		"grafcet": "Êtes-vous sûr de vouloir supprimer ce grafcet ?",
 		"ladder": "Êtes-vous sûr de vouloir supprimer ce ladder ?",
 		"hmiPage": "Êtes-vous sûr de vouloir supprimer cette page HMI ?"
-	}
+	},
+	"unlinkedMacro": "non reliée"
 }

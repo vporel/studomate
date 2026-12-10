@@ -5,7 +5,12 @@
 	},
 	"menu": {
 		"addStep": "Add a step",
+		"initialStep": "Initial step",
 		"addAction": "Add an action",
+		"edge": "Edge on the condition",
+		"edgeNone": "None",
+		"edgeRising": "Rising ↑",
+		"edgeFalling": "Falling ↓",
 		"addTransition": "Add a transition",
 		"forceActive": "Force active",
 		"forceInactive": "Force inactive",
@@ -22,7 +27,9 @@
 		"deleteBranch": "Delete a branch",
 		"branch": "Branch {n}",
 		"actionType": "Type",
-		"actionMode": "Execution mode"
+		"actionMode": "Execution mode",
+		"openExpansion": "Open the expansion",
+		"linkExpansion": "Link to an expansion"
 	},
 	"actionTypes": {
 		"text": "Text",
@@ -48,7 +55,8 @@
 			"junction-and-end": "AND convergence",
 			"junction-or-start": "OR divergence",
 			"junction-or-end": "OR convergence",
-			"comment": "Comment"
+			"comment": "Comment",
+			"macro-step": "Macro-step"
 		},
 		"aria": {
 			"step": "Step {number}",
@@ -62,7 +70,15 @@
 			"referralTo": "Referral to step {number}",
 			"referralToUnset": "Referral to a step",
 			"referralFrom": "Referral from step {number}",
-			"referralFromUnset": "Referral from a step"
+			"referralFromUnset": "Referral from a step",
+			"macroStep": "Macro-step",
+			"entryStep": "Expansion entry step",
+			"exitStep": "Expansion exit step"
 		}
+	},
+	"expansionHeader": {
+		"title": "Expansion of M{number}",
+		"owner": "Macro-step in \"{name}\"",
+		"unlinked": "Not linked to a macro-step"
 	}
 }

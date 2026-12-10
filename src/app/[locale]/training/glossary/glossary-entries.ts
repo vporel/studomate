@@ -213,6 +213,11 @@ const GLOSSARY_ENTRIES: GlossaryEntryDef[] = [
 		lesson: { module: "a1", step: "theory" },
 	},
 	{
+		id: "macro-step",
+		section: "grafcet",
+		related: ["step", "step-variable"],
+	},
+	{
 		id: "set-action",
 		section: "grafcet",
 		related: ["action", "set-reset"],

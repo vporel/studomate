@@ -23,9 +23,9 @@ describe("DEFAULT_TRAINING_TOOLS", () => {
 		);
 	});
 
-	it("offers every grafcet tool", () => {
+	it("offers every grafcet tool but the macro-step", () => {
 		expect([...DEFAULT_TRAINING_TOOLS.grafcet!].sort()).toEqual(
-			[...GRAFCET_TOOL_IDS].sort(),
+			GRAFCET_TOOL_IDS.filter((id) => id !== "macro-step").sort(),
 		);
 	});
 });

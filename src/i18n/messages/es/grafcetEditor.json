@@ -5,7 +5,12 @@
 	},
 	"menu": {
 		"addStep": "Añadir una etapa",
+		"initialStep": "Etapa inicial",
 		"addAction": "Añadir una acción",
+		"edge": "Flanco en la receptividad",
+		"edgeNone": "Ninguno",
+		"edgeRising": "Ascendente ↑",
+		"edgeFalling": "Descendente ↓",
 		"addTransition": "Añadir una transición",
 		"forceActive": "Forzar activa",
 		"forceInactive": "Forzar inactiva",
@@ -22,7 +27,9 @@
 		"deleteBranch": "Eliminar una rama",
 		"branch": "Rama {n}",
 		"actionType": "Tipo",
-		"actionMode": "Modo de ejecución"
+		"actionMode": "Modo de ejecución",
+		"openExpansion": "Abrir la expansión",
+		"linkExpansion": "Vincular a una expansión"
 	},
 	"actionTypes": {
 		"text": "Texto",
@@ -48,7 +55,8 @@
 			"junction-and-end": "Convergencia en Y",
 			"junction-or-start": "Divergencia en O",
 			"junction-or-end": "Convergencia en O",
-			"comment": "Comentario"
+			"comment": "Comentario",
+			"macro-step": "Macroetapa"
 		},
 		"aria": {
 			"step": "Etapa {number}",
@@ -62,7 +70,15 @@
 			"referralTo": "Remisión a la etapa {number}",
 			"referralToUnset": "Remisión a una etapa",
 			"referralFrom": "Remisión desde la etapa {number}",
-			"referralFromUnset": "Remisión desde una etapa"
+			"referralFromUnset": "Remisión desde una etapa",
+			"macroStep": "Macroetapa",
+			"entryStep": "Etapa de entrada de la expansión",
+			"exitStep": "Etapa de salida de la expansión"
 		}
+	},
+	"expansionHeader": {
+		"title": "Expansión de M{number}",
+		"owner": "Macroetapa en «{name}»",
+		"unlinked": "No está vinculada a ninguna macroetapa"
 	}
 }

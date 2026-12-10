@@ -45,9 +45,13 @@ export const STEP_HANDLES_TO_TYPES: Record<StepHandle, readonly ElementType[]> =
 		[STEP_HANDLE_SOURCE_ACTION]: STEP_HANDLE_SOURCE_ACTION_TYPES,
 	};
 
+export type StepMacroRole = "entry" | "exit";
+
 export type StepData = {
 	number: number | "";
 	initial?: boolean;
+	/** Entry or exit step of a macro expansion. Its number derives from the macro: `number` stays empty. */
+	macroRole?: StepMacroRole;
 };
 
 export default class Step extends Element<StepData> {
@@ -57,6 +61,16 @@ export default class Step extends Element<StepData> {
 		width: 40,
 		height: 40,
 	};
+
+	/** The entry and exit steps of an expansion are never initial. */
+	fixNewDataConsistency(
+		newData: Partial<StepData>,
+		_oldData: StepData,
+	): Partial<StepData> {
+		return this.data.macroRole && newData.initial
+			? { ...newData, initial: false }
+			: newData;
+	}
 
 	static generateDefaultData(extraData?: { initial?: boolean }): StepData {
 		return {

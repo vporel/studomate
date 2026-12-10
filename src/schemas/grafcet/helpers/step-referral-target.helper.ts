@@ -1,6 +1,8 @@
+import type Program from "@/schemas/program/program.schema";
 import Grafcet from "../grafcet.schema";
 import StepReferralSource from "../step-referral-source.schema";
 import { STEP_REFERRAL_TARGET_HANDLE_SOURCE_SUCCESSOR } from "../step-referral-target.schema";
+import StepReferralSourceHelper from "./step-referral-source.helper";
 
 export default class StepReferralTargetHelper {
 	/**
@@ -25,15 +27,14 @@ export default class StepReferralTargetHelper {
 				`A step referral target should not have more than one successor, but ${connections.length} were found.`,
 			);
 		const connection = connections[0];
-		if (connection.target.type !== "step")
+		if (
+			connection.target.type !== "step" &&
+			connection.target.type !== "macro-step"
+		)
 			throw new Error(
 				`The successor of a step referral target should be a step, but a ${connection.target.type} was found.`,
 			);
-		const targetStep = grafcet.getElementByIdAndType(
-			connection.target.id,
-			"step",
-		);
-		return targetStep || null;
+		return grafcet.getStepOrMacroStep(connection.target.id) ?? null;
 	}
 
 	/**
@@ -44,6 +45,7 @@ export default class StepReferralTargetHelper {
 	static getStepReferralSource(
 		stepReferralTargetId: string,
 		grafcet: Grafcet,
+		programs: Record<string, Program>,
 	): StepReferralSource | null {
 		const stepReferralTarget = grafcet.getElementByIdAndType(
 			stepReferralTargetId,
@@ -56,7 +58,9 @@ export default class StepReferralTargetHelper {
 		const allStepReferralSources =
 			grafcet.getElementsByType<StepReferralSource>("step-referral-source");
 		const stepReferralSource = allStepReferralSources.find(
-			(source) => source.data.targetStepNumber === targetStep.data.number,
+			(source) =>
+				StepReferralSourceHelper.getReferredStep(source.id, grafcet, programs)
+					?.id === targetStep.id,
 		);
 		return stepReferralSource || null;
 	}

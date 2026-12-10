@@ -6,6 +6,7 @@ import JunctionAndEndAnalyser from "./junction-and-end.analyser";
 import JunctionAndStartAnalyser from "./junction-and-start.analyser";
 import JunctionOrEndAnalyser from "./junction-or-end.analyser";
 import JunctionOrStartAnalyser from "./junction-or-start.analyser";
+import MacroStepAnalyser from "./macro-step.analyser";
 import StepReferralSourceAnalyser from "./step-referral-source.analyser";
 import StepReferralTargetAnalyser from "./step-referral-target.analyser";
 import StepAnalyser from "./step.analyser";
@@ -23,6 +24,7 @@ export default class GrafcetElementAnalyserFactory {
 		"junction-or-end": new JunctionOrEndAnalyser(),
 		"junction-or-start": new JunctionOrStartAnalyser(),
 		step: new StepAnalyser(),
+		"macro-step": new MacroStepAnalyser(),
 		"step-referral-source": new StepReferralSourceAnalyser(),
 		"step-referral-target": new StepReferralTargetAnalyser(),
 		transition: new TransitionAnalyser(),

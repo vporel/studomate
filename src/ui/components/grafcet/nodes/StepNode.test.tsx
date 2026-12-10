@@ -7,7 +7,7 @@ import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
 import PageVisibilityContext from "@/ui/components/pages/page-visibility-context";
 import { fakeStoreApi, selectorImplementation } from "@tests/utils/store-mocks";
 import StepNode, { StepNodeType } from "./StepNode";
@@ -145,6 +145,21 @@ describe("StepNode", () => {
 		});
 	});
 
+	it("fills the step with its number field, in the colours of an active step", () => {
+		setup({
+			simulationVariablesStates: {
+				[getStepVariableId("g1", 1)]: { mnemonic: "X1", value: true },
+			},
+		});
+
+		expect(numberInput()).toHaveStyle({
+			height: "100%",
+			borderRadius: "5px",
+			color: "rgb(255, 255, 255)",
+		});
+		expect(numberInput().style.backgroundColor).not.toBe("white");
+	});
+
 	it("édite le numéro au double-clic puis dispatche la commande de mise à jour au blur", () => {
 		const { updateNodeData } = setup({ number: 1 });
 		fireEvent.doubleClick(document.querySelector(".grafcet-step-node")!);
@@ -155,4 +170,42 @@ describe("StepNode", () => {
 
 		expect(updateNodeData).toHaveBeenCalledWith("step-1", { number: 5 });
 	});
+});
+
+describe("StepNode — entry and exit steps", () => {
+	it.each([
+		["entry", "E5"],
+		["exit", "S5"],
+	] as const)(
+		"writes the %s step after its macro, not editable",
+		(role, label) => {
+			(useGrafcetContext as jest.Mock).mockReturnValue({
+				store: fakeStoreApi({ getDialect: () => Dialect.FR }),
+			});
+			(useGrafcetStore as unknown as jest.Mock).mockImplementation(
+				selectorImplementation({
+					grafcet: { id: "g1", macroNumber: 5 },
+					workflowManager: {},
+					highlightedNodesIds: [],
+				}),
+			);
+			(useProjectStore as unknown as jest.Mock).mockImplementation(
+				selectorImplementation({
+					simulationVariablesStates: {},
+					forcedVariables: {},
+				}),
+			);
+
+			render(
+				<StepNode
+					{...({ id: "s", data: { number: "", macroRole: role } } as any)}
+				/>,
+			);
+
+			expect(document.querySelector(".grafcet-step-node")).toHaveTextContent(
+				label,
+			);
+			expect(numberInput()).toBeNull();
+		},
+	);
 });

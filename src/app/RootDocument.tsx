@@ -1,11 +1,7 @@
-import {
-	UMAMI_SRC,
-	UMAMI_WEBSITE_ID,
-	analyticsEnabled,
-} from "@/ui/services/analytics";
+import AnalyticsScript from "@/ui/components/analytics/AnalyticsScript";
+import { analyticsEnabled } from "@/ui/services/analytics";
 import { ThemeProvider } from "@/ui/theme/ThemeContext";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import NextTopLoader from "nextjs-toploader";
 import { ToastContainer } from "react-toastify";
 import "./globals.css";
@@ -39,13 +35,7 @@ export default function RootDocument({
 				/>
 			</head>
 			<body className={`${geistSans.variable} ${geistMono.variable}`}>
-				{analyticsEnabled && (
-					<Script
-						src={UMAMI_SRC}
-						data-website-id={UMAMI_WEBSITE_ID}
-						strategy="afterInteractive"
-					/>
-				)}
+				{analyticsEnabled && <AnalyticsScript />}
 				<NextTopLoader
 					color={"gray"}
 					initialPosition={0.08}

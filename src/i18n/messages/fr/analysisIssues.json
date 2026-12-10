@@ -1,5 +1,6 @@
 {
 	"PROJECT_DUPLICATE_STEP_NUMBER_ACROSS_GRAFCETS": "Le numéro d'étape {stepNumber} est utilisé dans plusieurs grafcets du projet : {grafcetNames}. Chaque numéro d'étape doit être unique à l'échelle du projet.",
+	"PROJECT_DUPLICATE_MACRO_NUMBER": "Le numéro de macro-étape {macroNumber} est utilisé par plusieurs macro-étapes du projet : {grafcetNames}. Chaque numéro de macro-étape doit être unique à l'échelle du projet.",
 	"PROJECT_MISSING_ANALYSER_FOR_NOTATION": "Aucun analyseur disponible pour la notation « {notation} » (programme « {programName} »). Ce programme n'a pas été analysé.",
 	"PROJECT_MISSING_MAIN": "Le projet ne porte aucun programme Main.",
 	"PROJECT_MULTIPLE_MAINS": "Le projet porte {count} programmes Main, il ne devrait en porter qu'un seul.",
@@ -30,14 +31,19 @@
 
 	"GRAFCET_TOO_FEW_STEPS": "Le grafcet doit contenir au moins deux étapes.",
 	"GRAFCET_NO_INITIAL_STEP": "Le grafcet ne contient aucune étape initiale.",
-	"GRAFCET_MULTIPLE_INITIAL_STEPS": "Le grafcet contient {count} étapes initiales. Studomate ne supporte qu'une seule étape initiale (limite de l'outil, pas une règle du GRAFCET).",
-	"GRAFCET_DISCONNECTED_COMPONENTS": "Le grafcet contient plusieurs réseaux non connectés (plusieurs cycles distincts).",
 	"GRAFCET_CONNECTION_DANGLING_ELEMENT": "Une connexion référence un élément inexistant ({elementType} « {elementId} »).",
 	"GRAFCET_CONNECTION_INVALID_TYPE": "Connexion invalide entre un élément de type « {sourceType} » et un élément de type « {targetType} ».",
-	"GRAFCET_UNREACHABLE_STEPS": "Étape(s) inaccessible(s) depuis l'étape initiale : {stepNumbers}. Cette portion du grafcet ne s'activera jamais.",
+	"GRAFCET_UNREACHABLE_STEPS": "Étape(s) inaccessible(s) depuis les étapes initiales : {stepNumbers}. Cette portion du grafcet ne s'activera jamais.",
 	"GRAFCET_DEAD_END_STEPS": "Étape(s) sans chemin de retour vers un cycle : {stepNumbers}. Une fois atteinte(s), le grafcet s'y bloque définitivement.",
 	"GRAFCET_STEP_VARIABLE_NAME_CONFLICT": "La variable « {variableName} » entre en conflit avec la variable d'étape générée automatiquement du même nom.",
 	"GRAFCET_DUPLICATE_TIMER_NAME": "L'identifiant de temporisation « {timerName} » est utilisé pour plusieurs temporisations de ce grafcet. Chaque temporisation doit avoir un identifiant unique au sein du grafcet.",
+
+	"MACRO_STEP_EXPANSION_MISSING": "La macro-étape n'est reliée à aucune expansion.",
+	"MACRO_STEP_EXPANSION_SHARED": "L'expansion « {grafcetName} » est reliée à plusieurs macro-étapes. Chaque macro-étape doit avoir sa propre expansion.",
+	"MACRO_STEP_NUMBER_EMPTY": "Le numéro de la macro-étape n'est pas défini.",
+	"MACRO_STEP_NUMBER_NOT_POSITIVE_INTEGER": "Le numéro de la macro-étape doit être un entier positif ou nul.",
+	"MACRO_EXPANSION_CYCLE": "L'expansion « {grafcetName} » se contient elle-même, directement ou par l'intermédiaire d'autres macro-étapes.",
+	"MACRO_EXPANSION_ENTRY_EXIT_COUNT": "Une expansion doit contenir exactement une étape d'entrée et une étape de sortie.",
 
 	"STEP_NUMBER_MISSING": "Le numéro de l'étape n'est pas défini.",
 	"STEP_NUMBER_NOT_POSITIVE_INTEGER": "Le numéro de l'étape doit être un entier positif ou nul.",
@@ -59,6 +65,7 @@
 	"TRANSITION_TIMER_NAME_CONFLICT": "L'identifiant de temporisation « {timerName} » entre en conflit avec une variable existante.",
 
 	"ACTION_EMPTY_EXPRESSION": "L'action n'a pas d'expression.",
+	"ACTION_EDGE_NOT_ALLOWED": "Les fronts (↑ ou ↓) ne sont autorisés que dans les réceptivités.",
 	"ACTION_BOOLEAN_MUST_BE_IDENTIFIER": "Une action booléenne doit être une simple référence à une variable.",
 	"ACTION_NUMERIC_MUST_BE_ASSIGNMENT": "Une action sur variable numérique doit être une affectation (ex : Var := X + Y).",
 	"ACTION_STRING_MUST_BE_ASSIGNMENT": "Une action sur variable chaîne doit être une affectation (ex : Var := \"Texte\").",

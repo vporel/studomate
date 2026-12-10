@@ -153,4 +153,21 @@ describe("AssignBlockAnalyser", () => {
 		});
 		expect(analyse({ out: "A", in: "K" }, a, k)).toEqual([]);
 	});
+
+	it.each([
+		[{ out: "A", in: "↑B" }, "BLOCK_ASSIGN_IN_NOT_ALLOWED"],
+		[{ out: "↑A", in: "B" }, "BLOCK_ASSIGN_OUT_NOT_A_VARIABLE"],
+	])("refuse un front sur une pinoche : %o", (params, code) => {
+		const vars = ["A", "B"].map(
+			(mnemonic) =>
+				new Variable({
+					id: mnemonic,
+					mnemonic,
+					zone: "memory",
+					type: "BOOL",
+					dialect: Dialect.FR,
+				}),
+		);
+		expect(analyse(params, ...vars)).toEqual([code]);
+	});
 });

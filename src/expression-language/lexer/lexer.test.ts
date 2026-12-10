@@ -275,7 +275,9 @@ describe("Lexer", () => {
 		});
 
 		it("lève InvalidTimeLiteralException pour une constante mal formée", () => {
-			expect(() => lexer.tokenize("T#abc")).toThrow(InvalidTimeLiteralException);
+			expect(() => lexer.tokenize("T#abc")).toThrow(
+				InvalidTimeLiteralException,
+			);
 		});
 
 		it("laisse un identifiant T ou T1 intact", () => {
@@ -288,5 +290,23 @@ describe("Lexer", () => {
 				value: "T1",
 			});
 		});
+	});
+
+	describe("edge operators", () => {
+		it.each([Dialect.FR, Dialect.EN])(
+			"tokenizes ↑ and ↓ in the %s dialect",
+			(dialect) => {
+				const tokens = new Lexer(dialect).tokenize("↑a ↓(b)");
+				expect(tokens.map((t) => [t.type, t.value, t.position])).toEqual([
+					[TokenType.RISING_EDGE, "↑", 0],
+					[TokenType.IDENTIFIER, "a", 1],
+					[TokenType.FALLING_EDGE, "↓", 3],
+					[TokenType.LPAREN, "(", 4],
+					[TokenType.IDENTIFIER, "b", 5],
+					[TokenType.RPAREN, ")", 6],
+					[TokenType.EOF, "", 7],
+				]);
+			},
+		);
 	});
 });

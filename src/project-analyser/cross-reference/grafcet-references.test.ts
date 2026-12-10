@@ -8,6 +8,7 @@ import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import collectGrafcetReferences from "./grafcet-references";
+import buildMacroGrafcet from "@tests/utils/macro-grafcet";
 import { RawReference } from "./cross-reference.types";
 
 function find(refs: RawReference[], variableName: string): RawReference[] {
@@ -65,10 +66,11 @@ describe("collectGrafcetReferences", () => {
 			)
 			.build();
 		const refs = collectGrafcetReferences(grafcet, Dialect.FR);
-		expect(find(refs, "Compteur").map((r) => r.access).sort()).toEqual([
-			"read",
-			"write",
-		]);
+		expect(
+			find(refs, "Compteur")
+				.map((r) => r.access)
+				.sort(),
+		).toEqual(["read", "write"]);
 		expect(find(refs, "Pas")[0].access).toBe("read");
 	});
 
@@ -76,7 +78,11 @@ describe("collectGrafcetReferences", () => {
 		const grafcet = new GrafcetBuilder()
 			.id("g1")
 			.addAction(
-				new ActionBuilder().id("a1").type(ActionType.TEXT).expression("serrer").build(),
+				new ActionBuilder()
+					.id("a1")
+					.type(ActionType.TEXT)
+					.expression("serrer")
+					.build(),
 			)
 			.build();
 		expect(collectGrafcetReferences(grafcet, Dialect.FR)).toEqual([]);
@@ -107,5 +113,55 @@ describe("collectGrafcetReferences", () => {
 			)
 			.build();
 		expect(collectGrafcetReferences(grafcet, Dialect.FR)).toEqual([]);
+	});
+});
+
+describe("collectGrafcetReferences — macro-steps", () => {
+	const main = buildMacroGrafcet({
+		id: "main",
+		initials: [0],
+		macros: { m: "exp" },
+		transitions: [
+			["0", "XM5", "m"],
+			["m", "VRAI", "0"],
+		],
+	});
+	const expansion = buildMacroGrafcet({
+		id: "exp",
+		macroNumber: 5,
+		transitions: [["E", "VRAI", "S"]],
+	});
+	const programs = { main, exp: expansion };
+
+	it("writes XE from the upstream transitions and XS from the downstream ones", () => {
+		const refs = collectGrafcetReferences(main, Dialect.FR, programs);
+
+		expect(find(refs, "XE5")).toEqual([
+			expect.objectContaining({
+				access: "write",
+				locationId: "main-t0",
+				locationKind: "grafcet-macro-entry",
+				locationParams: { macroNumber: 5 },
+			}),
+		]);
+		expect(find(refs, "XS5")).toEqual([
+			expect.objectContaining({
+				access: "write",
+				locationId: "main-t1",
+				locationKind: "grafcet-macro-exit",
+			}),
+		]);
+	});
+
+	it("reads XM where it appears", () => {
+		const refs = collectGrafcetReferences(main, Dialect.FR, programs);
+
+		expect(find(refs, "XM5").map((r) => r.access)).toEqual(["read"]);
+	});
+
+	it("adds no step reference for the entry and exit steps", () => {
+		const refs = collectGrafcetReferences(expansion, Dialect.FR, programs);
+
+		expect(refs.filter((r) => r.locationKind === "grafcet-step")).toEqual([]);
 	});
 });

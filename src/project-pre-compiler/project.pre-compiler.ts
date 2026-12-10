@@ -34,14 +34,16 @@ const PROGRAM_PRE_COMPILERS: Record<
 		variables: PLCVariable[],
 		dialect: Dialect,
 		errors: ProjectPreCompilerError[],
+		programs: Record<string, Program>,
 	) => PreCompiledProgram
 > = {
-	grafcet: (program, variables, dialect, errors) =>
+	grafcet: (program, variables, dialect, errors, programs) =>
 		GrafcetPreCompiler.preCompile(
 			program as Grafcet,
 			variables,
 			dialect,
 			errors,
+			programs,
 		),
 	ladder: (program, variables, dialect, errors) =>
 		LadderPreCompiler.preCompile(program as Ladder, variables, dialect, errors),
@@ -86,7 +88,13 @@ export default class ProjectPreCompiler {
 				);
 				continue;
 			}
-			programs[program.id] = preCompiler(program, variables, dialect, errors);
+			programs[program.id] = preCompiler(
+				program,
+				variables,
+				dialect,
+				errors,
+				project.programs,
+			);
 		}
 
 		this.rebindStepReferencesToMemos(programs);
@@ -95,17 +103,18 @@ export default class ProjectPreCompiler {
 	}
 
 	/**
-	 * Réécrit toute référence à une étape `X{n}` figurant dans une réceptivité vers la variable
-	 * de mémoire qui porte la valeur de l'étape **figée en début de cycle** (`stepsMemos`).
+	 * Rewrites every reference of a receptivity to a step (`X{n}`, `XE{n}`, `XS{n}`) or to a
+	 * macro-step (`XM{n}`) into the memory variable holding its value **frozen at the start of
+	 * the cycle** (`stepsMemos`).
 	 *
-	 * Sans ça, une réceptivité d'un grafcet qui lit l'étape d'un autre grafcet voit la valeur
-	 * vive : selon l'ordre d'exécution des routines, elle observe l'état de l'autre grafcet
-	 * avant ou après ses franchissements du cycle courant. La routine d'assignation des mémos
-	 * (`ProjectCompiler`) ne tourne qu'après tous les grafcets, donc tous lisent la même
-	 * situation — franchissements simultanés (règle 3).
+	 * Otherwise a receptivity reading a step of another grafcet would see the live value:
+	 * depending on the order of the routines, it would observe the other grafcet before or after
+	 * its clearings of the current cycle. The memo routine (see `GrafcetsCompiler`) only runs
+	 * after all the grafcets, so that they all read the same situation: simultaneous clearing
+	 * (rule 3).
 	 *
-	 * Les conditions d'action ne sont pas touchées : elles lisent volontairement l'étape vive
-	 * de leur propre grafcet (`stepNode`) pour détecter les fronts sur le cycle courant.
+	 * Actions are left untouched: they read the live values, and compare their own step
+	 * (`stepNode`) with its memo to detect its edges on the current cycle.
 	 */
 	private static rebindStepReferencesToMemos(
 		programs: Record<string, PreCompiledProgram>,
@@ -118,6 +127,11 @@ export default class ProjectPreCompiler {
 				if (memo)
 					memoNameByStepMnemonic.set(step.node.value, memo.variable.getName());
 			}
+			if (program.macroExpansion)
+				memoNameByStepMnemonic.set(
+					program.macroExpansion.activityNode.value,
+					program.macroExpansion.activityMemo.variable.getName(),
+				);
 		}
 		if (memoNameByStepMnemonic.size === 0) return;
 
@@ -140,12 +154,14 @@ export default class ProjectPreCompiler {
 
 		for (const program of Object.values(programs)) {
 			if (!isPreCompiledGrafcet(program)) continue;
-			//A timer is evaluated at the head of its own grafcet's routine, where the live value
-			//of the grafcet's own steps already is the situation of the cycle start.
+			//Timers and edges are evaluated at the head of their grafcet's routine and read the live
+			//value of the program's own steps there. It differs from the memo after the
+			//initialization routine, which runs after the memos: they see its activations one cycle
+			//before the other grafcets do.
 			const ownMnemonics = new Set(
 				Array.from(program.steps.values(), (step) => step.node.value),
 			);
-			const timerReplacer = new ReplacerVisitor(
+			const headReplacer = new ReplacerVisitor(
 				Array.from(replacementByStepMnemonic)
 					.filter(([stepMnemonic]) => !ownMnemonics.has(stepMnemonic))
 					.map(([, replacement]) => replacement),
@@ -154,7 +170,10 @@ export default class ProjectPreCompiler {
 				transition.node = replacer.visit(transition.node);
 				transition.pureNode = replacer.visit(transition.pureNode);
 				transition.timers = transition.timers.map(
-					(timer) => timerReplacer.visit(timer) as TimerNode,
+					(timer) => headReplacer.visit(timer) as TimerNode,
+				);
+				transition.edges = transition.edges.map((assignment) =>
+					headReplacer.visit(assignment),
 				);
 			}
 		}

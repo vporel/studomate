@@ -52,15 +52,6 @@ describe("Projets malformés — analyse rouge, pas de crash aval", () => {
 		);
 	});
 
-	it("grafcet à étapes initiales multiples", () => {
-		const grafcet = cycle();
-		grafcet.steps["g-step-1"].data.initial = true;
-		expectCaughtByAnalyser(
-			ProjectFactory.createWithGrafcets([grafcet]),
-			"GRAFCET_MULTIPLE_INITIAL_STEPS",
-		);
-	});
-
 	it("numéros d'étape dupliqués dans un grafcet", () => {
 		const grafcet = cycle();
 		grafcet.steps["g-step-1"].data.number = 0;

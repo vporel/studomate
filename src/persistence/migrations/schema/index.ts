@@ -6,6 +6,7 @@ import v2ToV3 from "./v2-to-v3";
 import v3ToV4 from "./v3-to-v4";
 import v4ToV5 from "./v4-to-v5";
 import v5ToV6 from "./v5-to-v6";
+import v6ToV7 from "./v6-to-v7";
 
 /**
  * Les migrations, dans l'ordre. Ajouter un saut de version consiste à ajouter un fichier et
@@ -18,6 +19,7 @@ const MIGRATIONS: ProjectMigration[] = [
 	v3ToV4,
 	v4ToV5,
 	v5ToV6,
+	v6ToV7,
 ];
 
 /**

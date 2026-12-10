@@ -49,7 +49,7 @@ describe("TransitionHelper.getSuccessorSteps", () => {
 				),
 			)
 			.build();
-		expect(ids(TransitionHelper.getSuccessorSteps("t", grafcet))).toEqual([
+		expect(ids(TransitionHelper.getSuccessorSteps("t", grafcet, {}))).toEqual([
 			"s1",
 		]);
 	});
@@ -89,7 +89,7 @@ describe("TransitionHelper.getSuccessorSteps", () => {
 				),
 			)
 			.build();
-		expect(ids(TransitionHelper.getSuccessorSteps("t", grafcet))).toEqual([
+		expect(ids(TransitionHelper.getSuccessorSteps("t", grafcet, {}))).toEqual([
 			"s1",
 			"s2",
 		]);
@@ -120,17 +120,19 @@ describe("TransitionHelper.getSuccessorSteps", () => {
 				.build();
 
 		it("resolves the step designated by the number", () => {
-			expect(ids(TransitionHelper.getSuccessorSteps("t", build(2)))).toEqual([
-				"s2",
-			]);
+			expect(
+				ids(TransitionHelper.getSuccessorSteps("t", build(2), {})),
+			).toEqual(["s2"]);
 		});
 
 		it("returns nothing when no step carries the number", () => {
-			expect(TransitionHelper.getSuccessorSteps("t", build(9))).toEqual([]);
+			expect(TransitionHelper.getSuccessorSteps("t", build(9), {})).toEqual([]);
 		});
 
 		it("returns nothing when the number is empty", () => {
-			expect(TransitionHelper.getSuccessorSteps("t", build(""))).toEqual([]);
+			expect(TransitionHelper.getSuccessorSteps("t", build(""), {})).toEqual(
+				[],
+			);
 		});
 	});
 
@@ -191,25 +193,25 @@ describe("TransitionHelper.getSuccessorSteps", () => {
 
 		it("returns the step reached by the pivot", () => {
 			expect(
-				ids(TransitionHelper.getSuccessorSteps("t", build("step"))),
+				ids(TransitionHelper.getSuccessorSteps("t", build("step"), {})),
 			).toEqual(["s2"]);
 		});
 
 		it("resolves a step referral reached by the pivot", () => {
 			expect(
-				ids(TransitionHelper.getSuccessorSteps("t", build("referral", 1))),
+				ids(TransitionHelper.getSuccessorSteps("t", build("referral", 1), {})),
 			).toEqual(["s1"]);
 		});
 
 		it("returns nothing when the referral number is unresolved", () => {
 			expect(
-				TransitionHelper.getSuccessorSteps("t", build("referral", 9)),
+				TransitionHelper.getSuccessorSteps("t", build("referral", 9), {}),
 			).toEqual([]);
 		});
 
 		it("returns nothing when the referral number is empty", () => {
 			expect(
-				TransitionHelper.getSuccessorSteps("t", build("referral", "")),
+				TransitionHelper.getSuccessorSteps("t", build("referral", ""), {}),
 			).toEqual([]);
 		});
 	});
@@ -230,7 +232,7 @@ describe("TransitionHelper.getSuccessorSteps", () => {
 				),
 			)
 			.build();
-		expect(() => TransitionHelper.getSuccessorSteps("t", grafcet)).toThrow(
+		expect(() => TransitionHelper.getSuccessorSteps("t", grafcet, {})).toThrow(
 			/Unexpected target type/,
 		);
 	});

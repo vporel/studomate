@@ -20,12 +20,16 @@ function setup({
 	mode = ProjectMode.DESIGN,
 	sourceHandleId,
 	target = [100, 100],
+	sourceType = "transition",
+	targetType = "step",
 }: {
 	points?: [number, number][];
 	selected?: boolean;
 	mode?: ProjectMode;
 	sourceHandleId?: string;
 	target?: [number, number];
+	sourceType?: string;
+	targetType?: string;
 }) {
 	(useProjectStore as unknown as jest.Mock).mockImplementation(
 		selectorImplementation({ mode }),
@@ -36,6 +40,8 @@ function setup({
 
 	const props = {
 		id: "e1",
+		source: "from",
+		target: "to",
 		sourceX: 0,
 		sourceY: 0,
 		targetX: target[0],
@@ -45,8 +51,13 @@ function setup({
 		selected,
 	} as unknown as GrafcetConnectionEdgeType & Record<string, any>;
 
+	const nodes = [
+		{ id: "from", type: sourceType, position: { x: 0, y: 0 }, data: {} },
+		{ id: "to", type: targetType, position: { x: 0, y: 0 }, data: {} },
+	];
+
 	return render(
-		<ReactFlowProvider>
+		<ReactFlowProvider initialNodes={nodes}>
 			<svg>
 				<GrafcetConnectionEdge {...(props as any)} />
 			</svg>
@@ -91,6 +102,32 @@ describe("GrafcetConnectionEdge", () => {
 
 		expect(container.querySelectorAll(".grafcet-edge-arrow")).toHaveLength(1);
 	});
+
+	it("affiche une flèche sur une liaison remontant vers une macro-étape", () => {
+		const { container } = setup({
+			target: [0, -100],
+			targetType: "macro-step",
+		});
+
+		expect(container.querySelectorAll(".grafcet-edge-arrow")).toHaveLength(1);
+	});
+
+	it.each([
+		["step", "transition"],
+		["transition", "junction-or-end"],
+		["junction-or-end", "step"],
+	])(
+		"n'affiche pas de flèche sur une liaison montante %s → %s",
+		(sourceType, targetType) => {
+			const { container } = setup({
+				target: [0, -100],
+				sourceType,
+				targetType,
+			});
+
+			expect(container.querySelector(".grafcet-edge-arrow")).toBeNull();
+		},
+	);
 
 	it("n'affiche pas de flèche sur une liaison qui descend", () => {
 		const { container } = setup({ target: [0, 100] });

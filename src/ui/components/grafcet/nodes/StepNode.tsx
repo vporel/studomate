@@ -8,15 +8,17 @@ import Step, {
 } from "@/schemas/grafcet/step.schema";
 import GrafcetHandle from "./GrafcetHandle";
 import LockIcon from "@mui/icons-material/Lock";
-import { SxProps, Theme, useTheme } from "@mui/material";
+import { Box, SxProps, Theme, useTheme } from "@mui/material";
 import { Node, NodeProps, Position } from "@xyflow/react";
 import React, { type FC, useMemo } from "react";
 
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepActivityVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
+import StepHelper from "@/schemas/grafcet/helpers/step.helper";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { usePageVisible } from "@/ui/components/pages/page-visibility-context";
 import { useGrafcetStore } from "../context/GrafcetContext";
 import GrafcetNode from "./GrafcetNode";
+import StepNumberInput from "./StepNumberInput";
 import useWithTextNodeValue from "./useWithTextNodeValue";
 
 export type StepNodeType = Node<StepData> & { type: "step" };
@@ -46,10 +48,11 @@ const StepNode: FC<StepNodeProps> = ({ id, data, selected }) => {
 		error,
 	] = useWithTextNodeValue(id, "step", data, "number", true);
 	const grafcetId = useGrafcetStore((state) => state.grafcet.id);
+	const macroNumber = useGrafcetStore((state) => state.grafcet.macroNumber);
 	const pageVisible = usePageVisible();
 	const stepVariableId = useMemo(
-		() => getStepVariableId(grafcetId, data.number as number),
-		[grafcetId, data.number],
+		() => getStepActivityVariableId(grafcetId, data),
+		[grafcetId, data],
 	);
 	const activeInSimulation = useProjectStore(
 		(state) =>
@@ -78,18 +81,12 @@ const StepNode: FC<StepNodeProps> = ({ id, data, selected }) => {
 
 	const inputStyle = useMemo<React.CSSProperties>(
 		() => ({
-			width: "100%",
 			height: "100%",
-			textAlign: "center",
-			border: "none",
-			outline: "none",
 			borderRadius: "5px",
 			backgroundColor: activeInSimulation ? th.palette.primary.main : "white",
 			color: activeInSimulation ? "white" : "black",
-			padding: 0,
-			pointerEvents: !editing ? "none" : "all",
 		}),
-		[activeInSimulation, editing, th],
+		[activeInSimulation, th],
 	);
 
 	return (
@@ -121,6 +118,7 @@ const StepNode: FC<StepNodeProps> = ({ id, data, selected }) => {
 				error={error}
 				sx={nodeSx}
 				onDoubleClick={() => {
+					if (data.macroRole) return;
 					setEditing(true);
 					inputRef.current?.focus();
 				}}
@@ -137,26 +135,24 @@ const StepNode: FC<StepNodeProps> = ({ id, data, selected }) => {
 						}}
 					/>
 				)}
-				<input
-					ref={inputRef}
-					className="node__input step_node__input nodrag"
-					type="text" //The values are restricted to numbers via the keydown event (because the type='number' causes issues when exporting the nodes to image)
-					value={editingNumber}
-					onChange={(e) => setEditingNumber(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Enter" || e.key === "Escape") {
-							//The save is done only on blur to avoid multiple saves when pressing enter
-							inputRef.current?.blur();
-						} else {
-							if (e.key.length === 1 && !/^\d$/.test(e.key)) e.preventDefault();
-						}
-					}}
-					onBlur={() => {
-						setEditing(false);
-						saveNumber();
-					}}
-					style={inputStyle}
-				/>
+				{data.macroRole ? (
+					<Box sx={{ alignSelf: "center", userSelect: "none" }}>
+						{StepHelper.getLabel(data, macroNumber)}
+					</Box>
+				) : (
+					<StepNumberInput
+						inputRef={inputRef}
+						className="step_node__input"
+						value={editingNumber}
+						editing={editing}
+						onChange={setEditingNumber}
+						onCommit={() => {
+							setEditing(false);
+							saveNumber();
+						}}
+						style={inputStyle}
+					/>
+				)}
 			</GrafcetNode>
 		</>
 	);

@@ -25,6 +25,7 @@ import {
 } from "@mui/material";
 import {
 	forwardRef,
+	useCallback,
 	FocusEvent as ReactFocusEvent,
 	KeyboardEvent as ReactKeyboardEvent,
 	MouseEvent as ReactMouseEvent,
@@ -172,7 +173,14 @@ const VariableSelector = forwardRef<
 	const dialect = useProjectStore((s) => s.project?.dialect ?? Dialect.FR);
 	const canEdit = useCanEditActivePage();
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [editingValue, setEditingValue] = useState(value);
+	const [editingValue, setEditingValueState] = useState(value);
+	// Lue par `save` : le blur déclenché par Entrée peut s'exécuter avant le rendu qui porte la
+	// suggestion choisie.
+	const editingValueRef = useRef(value);
+	const setEditingValue = useCallback((next: string) => {
+		editingValueRef.current = next;
+		setEditingValueState(next);
+	}, []);
 	const [widthPx, setWidthPx] = useState(44);
 	const [menuPosition, setMenuPosition] = useState<{
 		x: number;
@@ -187,7 +195,7 @@ const VariableSelector = forwardRef<
 
 	useEffect(() => {
 		setEditingValue(value);
-	}, [value]);
+	}, [value, setEditingValue]);
 
 	// Recalculée après coup (pas en ligne pendant le rendu) : appliquer la nouvelle largeur dans
 	// le même commit que la frappe fait parfois manquer le repaint à Chrome (le dernier caractère
@@ -232,7 +240,7 @@ const VariableSelector = forwardRef<
 		: suggestions;
 
 	const save = () => {
-		const trimmed = editingValue.trim();
+		const trimmed = editingValueRef.current.trim();
 		if (trimmed && trimmed !== value) {
 			onCommit(trimmed);
 		} else {
@@ -245,7 +253,7 @@ const VariableSelector = forwardRef<
 	// contre le widget suivant via un `onCommit` périmé.
 	const flushRef = useRef<() => void>(() => {});
 	flushRef.current = () => {
-		if (editingValue.trim() !== value) save();
+		if (editingValueRef.current.trim() !== value) save();
 	};
 	useEffect(() => () => flushRef.current(), []);
 

@@ -6,6 +6,7 @@ import JunctionAndEnd from "../junction-and-end.schema";
 import JunctionAndStart from "../junction-and-start.schema";
 import JunctionOrEnd from "../junction-or-end.schema";
 import JunctionOrStart from "../junction-or-start.schema";
+import MacroStep from "../macro-step.schema";
 import StepReferralSource from "../step-referral-source.schema";
 import StepReferralTarget from "../step-referral-target.schema";
 import Step from "../step.schema";
@@ -15,6 +16,8 @@ export default class GrafcetBuilder {
 	private _id: string;
 	private _name: string;
 	private _steps: Step[];
+	private _macroSteps: MacroStep[] = [];
+	private _expansionNumber: number | "" | null = null;
 	private _transitions: Transition[];
 	private _actions: Action[];
 	private _comments: Comment[];
@@ -59,6 +62,17 @@ export default class GrafcetBuilder {
 
 	addSteps(...steps: Step[]): GrafcetBuilder {
 		this._steps.push(...steps);
+		return this;
+	}
+
+	addMacroSteps(...macroSteps: MacroStep[]): GrafcetBuilder {
+		this._macroSteps.push(...macroSteps);
+		return this;
+	}
+
+	/** Makes the grafcet the expansion of the macro-step of that number. */
+	macroExpansion(macroNumber: number | ""): GrafcetBuilder {
+		this._expansionNumber = macroNumber;
 		return this;
 	}
 
@@ -169,6 +183,11 @@ export default class GrafcetBuilder {
 	build(): Grafcet {
 		const grafcet = new Grafcet(this._id, this._name);
 		grafcet.steps = byId(this._steps);
+		grafcet.macroSteps = byId(this._macroSteps);
+		if (this._expansionNumber !== null) {
+			grafcet.role = "macro-expansion";
+			grafcet.macroNumber = this._expansionNumber;
+		}
 		grafcet.transitions = byId(this._transitions);
 		grafcet.actions = byId(this._actions);
 		grafcet.comments = byId(this._comments);

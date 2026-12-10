@@ -3,6 +3,7 @@ import {
 	ComparisonOperator,
 } from "@/expression-language/operators";
 import { ConvertibleType } from "@/expression-language/conversions";
+import { EdgeType } from "@/expression-language/edges";
 import { ASTNode } from "./ast-node";
 import { BaseNode } from "./base-node";
 
@@ -11,6 +12,14 @@ export type UnaryExpressionOperator = "NOT" | "-";
 export interface UnaryExpressionNode extends BaseNode {
 	type: "UNARY_EXPRESSION";
 	operator: UnaryExpressionOperator;
+	expr: ASTNode;
+}
+
+/** `↑expr` / `↓expr`: true for a single cycle when `expr` changes. Cannot be evaluated directly:
+ * it has to be rewritten into memory variables beforehand. */
+export interface EdgeExpressionNode extends BaseNode {
+	type: "EDGE_EXPRESSION";
+	edge: EdgeType;
 	expr: ASTNode;
 }
 
@@ -53,5 +62,6 @@ export interface ConversionExpressionNode extends BaseNode {
 
 export type ExpressionNode =
 	| UnaryExpressionNode
+	| EdgeExpressionNode
 	| BinaryExpressionNode
 	| ConversionExpressionNode;

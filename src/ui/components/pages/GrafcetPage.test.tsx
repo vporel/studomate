@@ -13,6 +13,11 @@ jest.mock("../grafcet/context/GrafcetContext", () => ({
 		<>{children}</>
 	),
 }));
+jest.mock("../grafcet/MacroExpansionHeader", () => {
+	return function MacroExpansionHeaderMock() {
+		return null;
+	};
+});
 jest.mock("../grafcet/toolbar/GrafcetToolbarDnDContext", () => ({
 	GrafcetToolbarDnDProvider: ({ children }: { children: React.ReactNode }) => (
 		<>{children}</>

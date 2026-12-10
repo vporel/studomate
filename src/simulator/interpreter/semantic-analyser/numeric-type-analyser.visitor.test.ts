@@ -122,4 +122,8 @@ describe("NumericTypeAnalyserVisitor", () => {
 			),
 		).toEqual({ type: "ANY_NUM" });
 	});
+
+	it("un front n'a pas de type numérique", () => {
+		expect(typeOf("↑i")).toEqual({ type: "ANY_NUM" });
+	});
 });

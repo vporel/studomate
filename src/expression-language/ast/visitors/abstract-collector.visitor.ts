@@ -9,6 +9,7 @@ import {
 	ArithmeticExpressionNode,
 	ComparisonExpressionNode,
 	ConversionExpressionNode,
+	EdgeExpressionNode,
 	LogicalExpressionNode,
 	UnaryExpressionNode,
 } from "../nodes/expressions";
@@ -49,6 +50,10 @@ export default abstract class AbstractCollectorVisitor<
 	}
 
 	protected visitUnaryExpressionNode(node: UnaryExpressionNode): T[] {
+		return this.collect(node, [node.expr]);
+	}
+
+	protected visitEdgeExpressionNode(node: EdgeExpressionNode): T[] {
 		return this.collect(node, [node.expr]);
 	}
 

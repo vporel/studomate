@@ -9,6 +9,8 @@ import { NumberNode } from "../nodes/literals";
 import ReplacerVisitor, {
 	ReplacerVisitorReplacement,
 } from "./replacer.visitor";
+import { parseExpressionCached } from "@/expression-language/parse-expression-cached";
+import { Dialect } from "@/expression-language/dialect.enum";
 
 describe("ReplacerVisitor", () => {
 	describe("replacing identifier nodes", () => {
@@ -658,6 +660,33 @@ describe("ReplacerVisitor", () => {
 				presetTime: 1500,
 				input: { value: "y" },
 			});
+		});
+	});
+
+	describe("edge expressions", () => {
+		it("rebuilds the edge around the replaced operand, without mutating it", () => {
+			const ast = parseExpressionCached("↓a", Dialect.FR).ast;
+			const replacement = IdentifiersBuilder.buildIdentifierNode("z", 0);
+			const result = new ReplacerVisitor([
+				{ predicate: (n) => n.type === "IDENTIFIER", replacement },
+			]).visit(ast);
+
+			expect(result).toMatchObject({
+				type: "EDGE_EXPRESSION",
+				edge: "falling",
+				expr: { value: "z" },
+			});
+			expect(ast).toMatchObject({ expr: { value: "a" } });
+		});
+
+		it("replaces the edge itself", () => {
+			const ast = parseExpressionCached("↑a", Dialect.FR).ast;
+			const replacement = IdentifiersBuilder.buildIdentifierNode("pulse", 0);
+			expect(
+				new ReplacerVisitor([
+					{ predicate: (n) => n.type === "EDGE_EXPRESSION", replacement },
+				]).visit(ast),
+			).toBe(replacement);
 		});
 	});
 });

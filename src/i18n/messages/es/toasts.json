@@ -5,6 +5,7 @@
 	"simulationStarting": "Compilación completada, iniciando la simulación…",
 	"simulationCouldNotStart": "No se puede iniciar la simulación: {count, plural, one {# error} other {# errores}} durante {step, select, preCompilation {la precompilación} other {la compilación}}.",
 	"simulationCrashed": "Simulación detenida. Error durante la ejecución del ciclo del PLC.",
+	"simulationViewAutoOpened": "La vista de simulación se abre automáticamente al iniciar la simulación. Puedes desactivarlo en Archivo → Preferencias.",
 	"scene3dOpenBlocked": "No se pudo abrir la escena 3D: el navegador bloqueó la ventana. Haz clic aquí para abrirla.",
 	"simulationCrashedWithReason": "Simulación detenida. {reason}",
 	"save": {
@@ -23,6 +24,9 @@
 	"moveToCloudFailed": "No se pudo enviar el proyecto a la nube. Comprueba tu conexión.",
 	"shareRevokeFailed": "No se pudo revocar el uso compartido.",
 	"shareLoginPrompt": "Inicia sesión para compartir este proyecto.",
+	"edgeOnEmptyReceptivity": "Flanco no aplicado: la receptividad está vacía.",
+	"edgeOnUnreadableReceptivity": "Flanco no aplicado: la receptividad tiene un error de sintaxis.",
+	"nestedEdge": "Flanco no aplicado: la receptividad ya contiene uno, y los flancos no se pueden anidar.",
 	"pasteWrongScope": "No se puede pegar aquí: el portapapeles contiene elementos de otro tipo de página.",
 	"programCallRefused": {
 		"main": "El Main no puede ser llamado por otro ladder.",
@@ -98,5 +102,10 @@
 		"verify-failed": "Falló la instalación del firmware: la verificación encontró diferencias. Inténtalo de nuevo.",
 		"transport": "No se puede instalar el firmware: se interrumpió la comunicación con la placa.",
 		"firmware-unavailable": "No se puede instalar el firmware: no se encontró el archivo de firmware."
+	},
+	"macroDropRefused": {
+		"readOnly": "Este grafcet no se puede modificar.",
+		"alreadyLinked": "{macro} ya está colocada en «{grafcetName}». Una macroetapa se dibuja una sola vez.",
+		"cycle": "{macro} no puede colocarse aquí: se contendría a sí misma."
 	}
 }

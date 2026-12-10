@@ -128,7 +128,7 @@ describe("drilling.template", () => {
 				createDrillingSolution(),
 				createDrillingSolution("fr"),
 			]) {
-				expect(project.name).toBe("Poste de perçage — solution");
+				expect(project.name).toBe("Poste de perçage : solution");
 				expect(Object.values(project.grafcets).map((g) => g.name)).toEqual([
 					"Commande",
 				]);

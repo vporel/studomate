@@ -5,16 +5,22 @@ import Program, { ProgramType } from "@/schemas/program/program.schema";
 import Action, { ActionType } from "./action.schema";
 import Comment from "./comment.schema";
 import Connection, { HandleType } from "./connection.schema";
-import Element, { ElementType } from "./element.schema";
+import Element, { ElementConstructor, ElementType } from "./element.schema";
 import JunctionAndEnd from "./junction-and-end.schema";
 import JunctionAndStart from "./junction-and-start.schema";
 import JunctionOrEnd from "./junction-or-end.schema";
 import JunctionOrStart from "./junction-or-start.schema";
+import MacroStep from "./macro-step.schema";
+import MacroStepHelper from "./helpers/macro-step.helper";
 import { Dimensions, XYPosition } from "./shared-types";
 import StepReferralSource from "./step-referral-source.schema";
 import StepReferralTarget from "./step-referral-target.schema";
 import StepHelper from "./helpers/step.helper";
-import Step from "./step.schema";
+import StepNumberChangeHelper, {
+	type StepNumberChange,
+} from "./helpers/step-number-change.helper";
+import StepReferralSourceHelper from "./helpers/step-referral-source.helper";
+import Step, { StepMacroRole } from "./step.schema";
 import Transition from "./transition.schema";
 
 /** Nom par défaut d'un GRAFCET construit sans nom explicite (voir `GrafcetBuilder`) — distinct de
@@ -24,6 +30,11 @@ export const DEFAULT_GRAFCET_NAME = "Sans titre";
 /** Base du nom auto-généré ("Grafcet_1", "Grafcet_2"...) à la création — voir
  * `Project.nextProgramName`. */
 export const GRAFCET_NAME_LABEL = "Grafcet";
+
+/** Start of the name of a macro expansion, followed by its macro number ("Expansion_M5"). */
+export const MACRO_EXPANSION_NAME_PREFIX = "Expansion_M";
+
+export type GrafcetRole = "standard" | "macro-expansion";
 
 /**
  * Classe de schéma et collection portant chaque type d'élément.
@@ -57,6 +68,7 @@ const ELEMENT_COLLECTIONS = {
 	},
 	"junction-or-end": { collection: "junctionsOrEnds", schema: JunctionOrEnd },
 	comment: { collection: "comments", schema: Comment },
+	"macro-step": { collection: "macroSteps", schema: MacroStep },
 } as const satisfies Record<ElementType, { collection: string; schema: any }>;
 
 const ELEMENT_TYPES_ENTRIES = Object.entries(ELEMENT_COLLECTIONS) as [
@@ -64,10 +76,9 @@ const ELEMENT_TYPES_ENTRIES = Object.entries(ELEMENT_COLLECTIONS) as [
 	(typeof ELEMENT_COLLECTIONS)[ElementType],
 ][];
 
-export const elementsSchemasClasses: Record<ElementType, any> =
-	Object.fromEntries(
-		ELEMENT_TYPES_ENTRIES.map(([type, { schema }]) => [type, schema]),
-	) as Record<ElementType, any>;
+export const GRAFCET_ELEMENT_CLASSES = Object.fromEntries(
+	ELEMENT_TYPES_ENTRIES.map(([type, { schema }]) => [type, schema]),
+) as unknown as Record<ElementType, ElementConstructor<any>>;
 
 /**
  * Les collections d'éléments sont indexées par id (`Record<string, T>`), pas des tableaux :
@@ -82,7 +93,12 @@ export const elementsSchemasClasses: Record<ElementType, any> =
 export default class Grafcet extends Program {
 	readonly type: ProgramType = "grafcet";
 
+	role: GrafcetRole = "standard";
+	/** Number of the macro-step a macro expansion details, empty for a standard grafcet. */
+	macroNumber: number | "" = "";
+
 	steps: Record<string, Step> = {};
+	macroSteps: Record<string, MacroStep> = {};
 	actions: Record<string, Action> = {};
 	transitions: Record<string, Transition> = {};
 	stepsReferralsSources: Record<string, StepReferralSource> = {};
@@ -104,6 +120,41 @@ export default class Grafcet extends Program {
 		);
 	}
 
+	isMacroExpansion(): boolean {
+		return this.role === "macro-expansion";
+	}
+
+	isEntryOrExitStep(elementId: string): boolean {
+		const step = this.steps[elementId];
+		return (
+			this.isMacroExpansion() && !!step && StepHelper.isEntryOrExit(step.data)
+		);
+	}
+
+	getEntryStep(): Step | undefined {
+		return this.getMacroRoleStep("entry");
+	}
+
+	getExitStep(): Step | undefined {
+		return this.getMacroRoleStep("exit");
+	}
+
+	private getMacroRoleStep(macroRole: StepMacroRole): Step | undefined {
+		if (!this.isMacroExpansion()) return undefined;
+		return Object.values(this.steps).find(
+			(s) => s.data.macroRole === macroRole,
+		);
+	}
+
+	getMacroSteps(): MacroStep[] {
+		return Object.values(this.macroSteps);
+	}
+
+	/** The step or macro-step of that id, both being steps of the diagram. */
+	getStepOrMacroStep(id: string): Step | MacroStep | undefined {
+		return this.steps[id] ?? this.macroSteps[id];
+	}
+
 	/**
 	 * Returns the step designated by the given number, or undefined when the number
 	 * is empty or no step carries it.
@@ -114,8 +165,70 @@ export default class Grafcet extends Program {
 		return Object.values(this.steps).find((s) => s.data.number === number);
 	}
 
-	hasInitialStep(): boolean {
-		return this.getInitialSteps().length > 0;
+	/**
+	 * Directed adjacency of the grafcet elements: one arc per connection, plus one from each
+	 * source referral to the step it designates.
+	 */
+	getFlowGraph(programs: Record<string, Program>): Map<string, Set<string>> {
+		const graph = new Map<string, Set<string>>();
+		const addArc = (from: string, to: string) => {
+			const successors = graph.get(from);
+			if (successors) successors.add(to);
+			else graph.set(from, new Set([to]));
+		};
+		for (const connection of this.connections)
+			addArc(connection.source.id, connection.target.id);
+		for (const referralId of Object.keys(this.stepsReferralsSources)) {
+			const step = StepReferralSourceHelper.getReferredStep(
+				referralId,
+				this,
+				programs,
+			);
+			if (step) addArc(referralId, step.id);
+		}
+		return graph;
+	}
+
+	/**
+	 * Steps and macro-steps grouped by connected network of the flow graph, whatever the direction
+	 * of the arcs. A step without any link forms its own network.
+	 */
+	getStepNetworks(programs: Record<string, Program>): (Step | MacroStep)[][] {
+		const neighbors = new Map<string, string[]>();
+		const link = (from: string, to: string) => {
+			const list = neighbors.get(from);
+			if (list) list.push(to);
+			else neighbors.set(from, [to]);
+		};
+		for (const [from, successors] of this.getFlowGraph(programs)) {
+			for (const to of successors) {
+				link(from, to);
+				link(to, from);
+			}
+		}
+
+		const visited = new Set<string>();
+		const networks: (Step | MacroStep)[][] = [];
+		for (const startId of [
+			...Object.keys(this.steps),
+			...Object.keys(this.macroSteps),
+		]) {
+			if (visited.has(startId)) continue;
+			visited.add(startId);
+			const queue = [startId];
+			const network: (Step | MacroStep)[] = [];
+			for (let head = 0; head < queue.length; head++) {
+				const step = this.getStepOrMacroStep(queue[head]);
+				if (step) network.push(step);
+				for (const next of neighbors.get(queue[head]) ?? []) {
+					if (visited.has(next)) continue;
+					visited.add(next);
+					queue.push(next);
+				}
+			}
+			networks.push(network);
+		}
+		return networks;
 	}
 
 	/**
@@ -185,9 +298,34 @@ export default class Grafcet extends Program {
 		return this.getAllElements().length === 0;
 	}
 
-	/** A blank grafcet is a page to draw on, not an incomplete program. */
+	/** A blank grafcet is a page to draw on, not an incomplete program. An expansion is one as soon
+	 * as it exists: its macro-step relies on its entry and exit steps. */
 	isSkippedWhenEmpty(): boolean {
-		return true;
+		return !this.isMacroExpansion();
+	}
+
+	/** An expansion follows the execution of the grafcet holding its macro-step. */
+	canBeExcludedFromExecution(): boolean {
+		return !this.isMacroExpansion();
+	}
+
+	/**
+	 * An expansion is executed when an executed program holds a macro-step linked to it, whatever
+	 * its own flag.
+	 */
+	isExecutedAmong(programs: Record<string, Program>): boolean {
+		if (!this.isMacroExpansion()) return super.isExecutedAmong(programs);
+		const visited = new Set<string>();
+		const isReached = (expansion: Grafcet): boolean => {
+			visited.add(expansion.id);
+			return MacroStepHelper.getOwners(expansion.id, programs).some(
+				({ grafcet }) =>
+					grafcet.isMacroExpansion()
+						? !visited.has(grafcet.id) && isReached(grafcet)
+						: !grafcet.excludedFromExecution,
+			);
+		};
+		return isReached(this);
 	}
 
 	getElementsByType<T extends Element<any>>(type: ElementType): T[] {
@@ -223,7 +361,7 @@ export default class Grafcet extends Program {
 	): void {
 		elements.forEach(({ type, id, data, position, size }) => {
 			const group = this.getCollection(ELEMENT_COLLECTIONS[type].collection);
-			const elementClass = elementsSchemasClasses[type];
+			const elementClass = GRAFCET_ELEMENT_CLASSES[type];
 			const element = new elementClass(
 				id,
 				structuredClone(data),
@@ -385,6 +523,19 @@ export default class Grafcet extends Program {
 		});
 	}
 
+	/**
+	 * Makes the expressions and the referrals follow renumbered steps or macros. Actions of type
+	 * TEXT are left alone, as for a renamed variable.
+	 */
+	followStepNumberChanges(changes: StepNumberChange[], dialect: Dialect): void {
+		if (changes.length === 0) return;
+		this.renameVariableReferences(
+			StepNumberChangeHelper.toMnemonicRenames(changes),
+			dialect,
+		);
+		StepNumberChangeHelper.renumberReferrals(this, changes);
+	}
+
 	/** The step activity variables (`Xn`) are deliberately left free for user variables. */
 	claimsMnemonic(): boolean {
 		return false;
@@ -427,6 +578,35 @@ export default class Grafcet extends Program {
 		}
 		newGrafcet.connections = this.connections.map((c) => c.copy());
 		return newGrafcet;
+	}
+
+	/**
+	 * Gives every element and connection a new id, the links being kept. Meant for a copy: the
+	 * grafcet is changed in place.
+	 *
+	 * @returns The new id of each element, by previous id.
+	 */
+	regenerateIds(createId: () => string): Map<string, string> {
+		const ids = new Map<string, string>();
+		for (const [, { collection }] of ELEMENT_TYPES_ENTRIES) {
+			this.setCollection(
+				collection,
+				Object.fromEntries(
+					Object.values(this.getCollection(collection)).map((element) => {
+						const id = createId();
+						ids.set(element.id, id);
+						element.id = id;
+						return [id, element];
+					}),
+				),
+			);
+		}
+		for (const connection of this.connections) {
+			connection.id = createId();
+			for (const side of [connection.source, connection.target])
+				side.id = ids.get(side.id) ?? side.id;
+		}
+		return ids;
 	}
 
 	private setCollection(

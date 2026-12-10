@@ -35,8 +35,10 @@ import {
 	yToRow,
 } from "@/ui/utils/ladder/ladder-flow-builder";
 import { computeAutoConnectionsForElements } from "@/ui/utils/ladder/ladder-auto-connect";
-import { LADDER_PROGRAM_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-program-drag";
-import { LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE } from "@/ui/utils/ladder/ladder-system-block-drag";
+import {
+	LADDER_PROGRAM_DRAG_MIME_TYPE,
+	LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE,
+} from "@/ui/drag-mime-types";
 
 function createToolElement(
 	draggedItem: DraggedLadderElement,
@@ -72,18 +74,18 @@ function collidesWith(section: Section, element: LadderElement): boolean {
 }
 
 /**
- * Résout et dispatche l'insertion d'un élément déposé sur le canevas : la position est accrochée
- * à la grille (`resolveDropTarget`) et devient exactement celle de l'élément posé. Trois sources
- * de dépose bien distinctes, sans mécanisme commun :
- * - un outil de la toolbar (contact/bobine), porté par `useLadderToolbarDnD` (contexte React,
- *   source et cible partagent `LadderToolbarDnDProvider`) ;
- * - un programme glissé depuis le menu de l'explorateur (bloc "appel de programme"), porté par
- *   `DataTransfer` natif (`LADDER_PROGRAM_DRAG_MIME_TYPE`) — explorateur et éditeur ladder ne
- *   partagent aucun contexte React ;
- * - un bloc système glissé depuis la section "Bibliothèque" de l'explorateur (jamais un outil
- *   de toolbar), porté par `DataTransfer` de la même façon (`LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE`)
- *   — mais dont le dépose n'insère rien directement : il ouvre `pendingSystemBlockCreation`, qui
- *   ne dispatche qu'à la validation de sa fenêtre de configuration.
+ * Resolves and dispatches the insertion of an element dropped on the canvas: the position
+ * snaps to the grid and becomes exactly that of the dropped element. There are three distinct
+ * drop sources, with no common mechanism:
+ * - a toolbar tool (contact or coil), carried by `useLadderToolbarDnD` (React context, source
+ *   and target share `LadderToolbarDnDProvider`);
+ * - a program dragged from the explorer menu ("program call" block), carried by the native
+ *   `DataTransfer` (`LADDER_PROGRAM_DRAG_MIME_TYPE`): the explorer and the ladder editor
+ *   share no React context;
+ * - a system block, from the library or its toolbar tool, carried by `DataTransfer` too
+ *   (`LADDER_SYSTEM_BLOCK_DRAG_MIME_TYPE`). A block with a configuration window inserts
+ *   nothing on drop: it opens `pendingSystemBlockCreation`, which only dispatches once that
+ *   window is confirmed. The other blocks are inserted empty.
  */
 export default function useLadderDropHandlers(
 	section: Section,

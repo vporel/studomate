@@ -1,4 +1,5 @@
 "use client";
+import { EDGE_SYMBOLS, EdgeType } from "@/expression-language/edges";
 import Transition, {
 	TRANSITION_HANDLE_SOURCE_SUCCESSOR,
 	TRANSITION_HANDLE_TARGET_PREDECESSOR,
@@ -54,6 +55,14 @@ function fitTextareaHeight(el: HTMLTextAreaElement | null): void {
 	if (!el) return;
 	el.style.height = "auto";
 	el.style.height = el.scrollHeight + "px";
+}
+
+/** Alt+↑ / Alt+↓ type the edge symbols. AltGr, reported as Ctrl+Alt on Windows, is left alone. */
+function getEdgeShortcut(e: React.KeyboardEvent): EdgeType | null {
+	if (!e.altKey || e.ctrlKey || e.metaKey) return null;
+	if (e.key === "ArrowUp") return "rising";
+	if (e.key === "ArrowDown") return "falling";
+	return null;
 }
 
 const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
@@ -200,6 +209,20 @@ const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
 								fitTextareaHeight(e.target);
 							}}
 							onKeyDown={(e) => {
+								const edge = editing ? getEdgeShortcut(e) : null;
+								if (edge) {
+									e.preventDefault();
+									const textarea = e.currentTarget;
+									textarea.setRangeText(
+										EDGE_SYMBOLS[edge],
+										textarea.selectionStart,
+										textarea.selectionEnd,
+										"end",
+									);
+									setEditingExpression(textarea.value);
+									fitTextareaHeight(textarea);
+									return;
+								}
 								if ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape") {
 									//The save is done only on blur to avoid multiple saves when pressing enter
 									textareaRef.current?.blur();

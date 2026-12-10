@@ -6,6 +6,10 @@ import {
 	TimerNode,
 	TimerStringDeclarationNode,
 } from "@/expression-language/ast/nodes/blocks";
+import ExpressionsBuilder from "@/expression-language/ast/builders/expressions.builder";
+import StatementsBuilder from "@/expression-language/ast/builders/statements.builder";
+import { EdgeExpressionNode } from "@/expression-language/ast/nodes/expressions";
+import { SYSTEM_FIRST_SCAN } from "@/schemas/variable/system-variables";
 import FinderVisitor from "@/expression-language/ast/visitors/finder.visitor";
 import ReplacerVisitor, {
 	ReplacerVisitorReplacement,
@@ -15,6 +19,11 @@ import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import JunctionOrStartHelper from "@/schemas/grafcet/helpers/junction-or-start.helper";
 import TransitionHelper from "@/schemas/grafcet/helpers/transition.helper";
 import Transition from "@/schemas/grafcet/transition.schema";
+import Step, { StepMacroRole } from "@/schemas/grafcet/step.schema";
+import MacroStep from "@/schemas/grafcet/macro-step.schema";
+import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import Program from "@/schemas/program/program.schema";
 import { ASTNode } from "@/expression-language/ast/nodes/ast-node";
 import SimplifierVisitor from "@/expression-language/interpreter/simplifier/simplifier.visitor";
 import { Dialect } from "@/expression-language/dialect.enum";
@@ -44,14 +53,22 @@ export type PreCompiledTransition = {
 	timers: TimerNode[];
 	timerElapsedVariables: TimerElapsedVariableRef[];
 	/**
-	 * Ids of the steps that must be active (checked via memos) for this transition to fire,
-	 * and that are deactivated when it does.
+	 * Pulse and memory assignments of the receptivity's edges, to run in this order once per
+	 * cycle, after `timers` and before any read of the receptivity: `node` and `pureNode` only
+	 * read the pulse variables.
 	 */
-	predecessorStepsIds: string[];
+	edges: ASTNode[];
 	/**
-	 * Ids of the steps that are activated when this transition fires.
+	 * Activity variables of the steps that must be active (checked via memos) for this
+	 * transition to fire, and that are deactivated when it does. A macro-step upstream stands for
+	 * the exit step of its expansion, which belongs to another grafcet.
 	 */
-	successorStepsIds: string[];
+	predecessorStepsMnemonics: string[];
+	/**
+	 * Activity variables of the steps that are activated when this transition fires. A
+	 * macro-step downstream stands for the entry step of its expansion.
+	 */
+	successorStepsMnemonics: string[];
 	/**
 	 * Ids of higher-priority transitions in the same OR divergence.
 	 * This transition can only fire if none of these transitions are simultaneously true
@@ -66,6 +83,7 @@ export default class TransitionPreCompiler {
 		grafcet: Grafcet,
 		variables: PLCVariable[],
 		dialect: Dialect,
+		programs: Record<string, Program>,
 	): PreCompiledTransition {
 		const { ast: parsed } = parseExpressionCached(
 			transition.getFullExpression(),
@@ -87,7 +105,7 @@ export default class TransitionPreCompiler {
 		const replacer = new ReplacerVisitor(replacements);
 		node = replacer.visit(node);
 
-		const pureNode =
+		let pureNode =
 			timers.length > 0
 				? new ReplacerVisitor(
 						timers.map((timer) => ({
@@ -97,14 +115,27 @@ export default class TransitionPreCompiler {
 					).visit(node)
 				: node;
 
-		const predecessorStepsIds = TransitionHelper.getPredecessorSteps(
+		//Searched in `pureNode`, so that a timer inside an operand is read through its output.
+		//Edges are never nested (see `SemanticAnalyserVisitor`).
+		const { edges, edgeReplacements } = this.preCompileEdges(
+			new FinderVisitor<EdgeExpressionNode>("EDGE_EXPRESSION").visit(pureNode),
+			variables,
+		);
+		if (edges.length > 0) {
+			const edgeReplacer = new ReplacerVisitor(edgeReplacements);
+			node = edgeReplacer.visit(node);
+			pureNode = edgeReplacer.visit(pureNode);
+		}
+
+		const predecessorStepsMnemonics = TransitionHelper.getPredecessorSteps(
 			transition.id,
 			grafcet,
-		).map((s) => s.id);
-		const successorStepsIds = TransitionHelper.getSuccessorSteps(
+		).map((s) => this.getStepMnemonic(s, "exit", grafcet, programs));
+		const successorStepsMnemonics = TransitionHelper.getSuccessorSteps(
 			transition.id,
 			grafcet,
-		).map((s) => s.id);
+			programs,
+		).map((s) => this.getStepMnemonic(s, "entry", grafcet, programs));
 		const orPriorityExclusionTransitionIds = this.computeOrPriorityExclusions(
 			transition.id,
 			grafcet,
@@ -115,10 +146,41 @@ export default class TransitionPreCompiler {
 			pureNode,
 			timers,
 			timerElapsedVariables,
-			predecessorStepsIds,
-			successorStepsIds,
+			edges,
+			predecessorStepsMnemonics,
+			successorStepsMnemonics,
 			orPriorityExclusionTransitionIds,
 		};
+	}
+
+	/**
+	 * @param macroSide The step of the expansion a macro-step stands for, on this side of the
+	 * transition.
+	 */
+	private static getStepMnemonic(
+		element: Step | MacroStep,
+		macroSide: StepMacroRole,
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): string {
+		let owner = grafcet;
+		let step: Step | undefined;
+		if (element.type === "macro-step") {
+			const expansion = MacroStepHelper.getExpansion(element.data, programs);
+			if (expansion) {
+				owner = expansion;
+				step =
+					macroSide === "entry"
+						? expansion.getEntryStep()
+						: expansion.getExitStep();
+			}
+		} else {
+			step = element;
+		}
+		const mnemonic = step && StepHelper.getVariableMnemonic(step, owner);
+		if (!mnemonic)
+			throw new Error(`No step variable found for the element ${element.id}`);
+		return mnemonic;
 	}
 
 	/**
@@ -190,5 +252,52 @@ export default class TransitionPreCompiler {
 			);
 		}
 		return { timers, timerElapsedVariables };
+	}
+
+	/**
+	 * `pulse := op AND NOT memo AND NOT _SYS_FIRST_SCAN` (rising, mirrored when falling), then
+	 * `memo := op`. The memory is written from the first cycle on, but the pulse is held false
+	 * during it: a variable already true at start-up gives no edge.
+	 */
+	private static preCompileEdges(
+		declarations: EdgeExpressionNode[],
+		variables: PLCVariable[],
+	): { edges: ASTNode[]; edgeReplacements: ReplacerVisitorReplacement[] } {
+		const edges: ASTNode[] = [];
+		const edgeReplacements: ReplacerVisitorReplacement[] = [];
+		const takenVariablesNames = new Set(variables.map((v) => v.getName()));
+		const createMemo = () => {
+			const variable = MemoVariableGenerator.generate(
+				"boolean",
+				takenVariablesNames,
+			);
+			takenVariablesNames.add(variable.getName());
+			variables.push(variable);
+			return IdentifiersBuilder.buildIdentifierNode(variable.getName());
+		};
+		const not = (expr: ASTNode) =>
+			ExpressionsBuilder.buildUnaryExpressionNode("NOT", expr);
+
+		for (const { id, edge, expr } of declarations) {
+			const pulse = createMemo();
+			const memory = createMemo();
+			const isRising = edge === "rising";
+			edges.push(
+				StatementsBuilder.buildAssignStatementNode(
+					pulse,
+					ExpressionsBuilder.buildChainedLogicalExpressionNode("AND", [
+						isRising ? expr : not(expr),
+						isRising ? not(memory) : memory,
+						not(IdentifiersBuilder.buildIdentifierNode(SYSTEM_FIRST_SCAN.name)),
+					]),
+				),
+				StatementsBuilder.buildAssignStatementNode(memory, expr),
+			);
+			edgeReplacements.push({
+				predicate: (n) => n.id === id,
+				replacement: pulse,
+			});
+		}
+		return { edges, edgeReplacements };
 	}
 }

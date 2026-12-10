@@ -168,6 +168,68 @@ describe("TransitionNode", () => {
 			background: "rgb(238, 238, 238)",
 		});
 	});
+	describe("raccourcis des fronts", () => {
+		function edit(expression: string) {
+			const mocks = setup({ expression });
+			fireEvent.doubleClick(
+				document.querySelector(".grafcet-transition-node")!,
+			);
+			return mocks;
+		}
+
+		it.each([
+			["ArrowUp", "a ET ↑b"],
+			["ArrowDown", "a ET ↓b"],
+		])("Alt+%s insère le symbole au curseur", (key, expected) => {
+			edit("a ET b");
+			const textarea = expressionTextarea();
+			textarea.setSelectionRange(5, 5);
+
+			const notPrevented = fireEvent.keyDown(textarea, { key, altKey: true });
+
+			expect(notPrevented).toBe(false);
+			expect(textarea.value).toBe(expected);
+			expect(textarea.selectionStart).toBe(6);
+		});
+
+		it("remplace la sélection, et le texte obtenu est enregistré au blur", () => {
+			const { updateNodeData } = edit("a ET b");
+			const textarea = expressionTextarea();
+			textarea.setSelectionRange(0, 6);
+
+			fireEvent.keyDown(textarea, { key: "ArrowUp", altKey: true });
+			fireEvent.change(textarea, { target: { value: "↑c" } });
+			fireEvent.blur(textarea);
+
+			expect(updateNodeData).toHaveBeenCalledWith("trans-1", {
+				expression: "↑c",
+			});
+		});
+
+		it.each([
+			["sans Alt", { key: "ArrowUp" }],
+			[
+				"avec AltGr (Ctrl+Alt)",
+				{ key: "ArrowUp", altKey: true, ctrlKey: true },
+			],
+			["avec Cmd", { key: "ArrowUp", altKey: true, metaKey: true }],
+			["sur une autre flèche", { key: "ArrowLeft", altKey: true }],
+		])("laisse la touche au navigateur %s", (_label, init) => {
+			edit("a");
+			expect(fireEvent.keyDown(expressionTextarea(), init)).toBe(true);
+			expect(expressionTextarea().value).toBe("a");
+		});
+
+		it("n'insère rien hors édition", () => {
+			setup({ expression: "a" });
+			fireEvent.keyDown(expressionTextarea(), {
+				key: "ArrowUp",
+				altKey: true,
+			});
+			expect(expressionTextarea().value).toBe("a");
+		});
+	});
+
 	describe("zone cliquable du texte", () => {
 		function textZone(): HTMLElement {
 			return document.querySelector(".transition_node__text") as HTMLElement;

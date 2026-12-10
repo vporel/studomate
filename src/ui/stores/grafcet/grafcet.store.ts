@@ -11,6 +11,10 @@ import type {
 	GrafcetNodeType,
 } from "@/ui/components/grafcet/flow/grafcet-nodes-definitions";
 import EdgesFactory from "./factories/edges.factory";
+import {
+	MacroExpansionsGateway,
+	NO_MACRO_EXPANSIONS,
+} from "./macro-expansions.gateway";
 import NodesFactory from "./factories/nodes.factory";
 import GrafcetCommandsStackManager from "./managers/commands-stack.manager";
 import GrafcetCopyCutPasteManager from "./managers/copy-cut-paste.manager";
@@ -25,6 +29,7 @@ export interface GrafcetStoreState {
 	 * laisserait périmé si l'utilisateur change le dialecte du projet.
 	 */
 	getDialect: () => Dialect;
+	macroExpansions: MacroExpansionsGateway;
 	initialGrafcet?: Grafcet; //The initial grafcet, used as reference
 	grafcet: Grafcet;
 	//=============== VIEW ===============
@@ -67,9 +72,11 @@ export const createGrafcetStore = (
 	commandsStack: CommandsStack<Grafcet>,
 	getDialect: () => Dialect,
 	clipboard: ClipboardStore = createClipboardStore(),
+	macroExpansions: MacroExpansionsGateway = NO_MACRO_EXPANSIONS,
 ) => {
 	return createStore<GrafcetStoreState>((set, get) => ({
 		getDialect,
+		macroExpansions,
 		initialGrafcet: grafcet?.copy(), //Should never be modified, used as reference
 		grafcet: grafcet,
 

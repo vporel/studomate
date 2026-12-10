@@ -1,5 +1,5 @@
 import { Dimensions, XYPosition } from "../shared-types";
-import Step, { StepData } from "../step.schema";
+import Step, { StepData, StepMacroRole } from "../step.schema";
 
 export default class StepBuilder {
 	private _id: string;
@@ -29,6 +29,11 @@ export default class StepBuilder {
 
 	initial(isInitial: boolean = true): StepBuilder {
 		this._data.initial = isInitial;
+		return this;
+	}
+
+	macroRole(role: StepMacroRole): StepBuilder {
+		this._data.macroRole = role;
 		return this;
 	}
 

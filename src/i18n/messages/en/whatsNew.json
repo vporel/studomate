@@ -4,13 +4,17 @@
 	"next": "Next",
 	"done": "Got it",
 	"slides": {
-		"spanishLanguage": {
-			"title": "Studomate now speaks Spanish",
-			"body": "The application interface, the user manual, the training and the website pages are now available in Spanish. Pick the language in File → Preferences or with the language selector of the website pages. A project created in Spanish uses the IEC 61131-3 expression keywords (AND, OR, NOT)."
+		"edgeReceptivities": {
+			"title": "Rising and falling edges in transition conditions",
+			"body": "Write \"↑a\" or \"↓a\" in a GRAFCET transition condition, as in the IEC 60848 standard: the edge is true for a single cycle, when the change happens. Type the symbol with Alt+↑ or Alt+↓ (⌥ on Mac), or apply it to the whole condition by right-clicking the transition."
 		},
-		"imageExport": {
-			"title": "Export your programs as images",
-			"body": "Grafcets and ladders can now be exported as PNG or SVG, in addition to PDF. The toolbar \"Export\" button offers the format of your choice, and the \"Image export\" tab of the export window exports several programs at once. A large ladder is split into A4 landscape images, bundled with the others in a ZIP archive."
+		"multipleInitialSteps": {
+			"title": "Several initial steps in a grafcet",
+			"body": "As the IEC 60848 standard allows, a grafcet can start with several active steps, and hold several independent sequences, each with its own initial step. Right-click a step to check or uncheck \"Initial step\"."
+		},
+		"macroSteps": {
+			"title": "Macro-steps",
+			"body": "Structure a large GRAFCET with the macro-steps of IEC 60848: place a macro-step from the toolbar, then double-click it to detail its expansion, between its entry step and its exit step. The XM1 variable tells that macro M1 is in progress."
 		}
 	}
 }

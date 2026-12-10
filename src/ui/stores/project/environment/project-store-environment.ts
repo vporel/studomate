@@ -59,6 +59,8 @@ export type ProjectStorePreferences = {
 	getSimulationMode(): SimulationMode;
 	setSimulationMode(mode: SimulationMode): void;
 	getAutoOpenHmiSimulationOnStart(): boolean;
+	getSimulationViewAutoOpenHintSeen(): boolean;
+	setSimulationViewAutoOpenHintSeen(): void;
 	/** `null` until the user chose a mode. */
 	getScene3dDisplayMode(): Scene3dDisplayMode | null;
 	setScene3dDisplayMode(mode: Scene3dDisplayMode): void;

@@ -539,6 +539,30 @@ describe("VariableSelector — validation au clavier", () => {
 		expect(onCommit).toHaveBeenCalledTimes(1);
 		expect(onCommit).toHaveBeenCalledWith("E1");
 	});
+
+	it("Entrée sur une suggestion surlignée après une saisie partielle la commite", async () => {
+		const variables = ["Moteur", "Marche", "Mode"].map(
+			(mnemonic, i) =>
+				new Variable({
+					id: `v${i}`,
+					mnemonic,
+					zone: "logic-input",
+					type: "BOOL",
+					dialect: Dialect.FR,
+				}),
+		);
+		const { onCommit } = setup({ value: "", variables });
+
+		act(() => input().focus());
+		fireEvent.change(input(), { target: { value: "M" } });
+		fireEvent.keyDown(input(), { key: "ArrowDown" });
+		fireEvent.keyDown(input(), { key: "ArrowDown" });
+		fireEvent.keyDown(input(), { key: "Enter" });
+		await act(async () => {});
+
+		expect(onCommit).toHaveBeenCalledTimes(1);
+		expect(onCommit).toHaveBeenCalledWith("Marche");
+	});
 });
 
 describe("VariableSelector — colonnes", () => {

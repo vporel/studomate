@@ -6,9 +6,10 @@ import WHATS_NEW_SLIDE_IDS, {
 	WHATS_NEW_VERSION,
 	type WhatsNewSlideId,
 } from "@/whats-new/whats-new-slides";
+import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import CloseIcon from "@mui/icons-material/Close";
-import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
-import TranslateIcon from "@mui/icons-material/Translate";
+import LayersIcon from "@mui/icons-material/Layers";
+import SwapVertIcon from "@mui/icons-material/SwapVert";
 import {
 	Box,
 	Button,
@@ -21,9 +22,10 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 
-const SLIDE_ICONS: Record<WhatsNewSlideId, typeof TranslateIcon> = {
-	spanishLanguage: TranslateIcon,
-	imageExport: ImageOutlinedIcon,
+const SLIDE_ICONS: Record<WhatsNewSlideId, typeof SwapVertIcon> = {
+	edgeReceptivities: SwapVertIcon,
+	multipleInitialSteps: AccountTreeIcon,
+	macroSteps: LayersIcon,
 };
 
 export default function WhatsNewModal({ onClose }: { onClose: () => void }) {

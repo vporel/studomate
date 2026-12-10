@@ -5,6 +5,7 @@
 	"simulationStarting": "Compilation terminée, lancement de la simulation…",
 	"simulationCouldNotStart": "Impossible de lancer la simulation : {count, plural, one {# erreur} other {# erreurs}} lors de {step, select, preCompilation {la pré-compilation} other {la compilation}}.",
 	"simulationCrashed": "Arrêt de la simulation. Erreur lors de l'exécution du cycle automate.",
+	"simulationViewAutoOpened": "La vue de simulation s'ouvre automatiquement à l'entrée en simulation. Ce comportement se désactive dans Fichier → Préférences.",
 	"scene3dOpenBlocked": "La scène 3D n'a pas pu s'ouvrir : le navigateur a bloqué la fenêtre. Cliquez ici pour l'ouvrir.",
 	"simulationCrashedWithReason": "Arrêt de la simulation. {reason}",
 	"save": {
@@ -23,6 +24,9 @@
 	"moveToCloudFailed": "Le projet n'a pas pu être envoyé dans le cloud. Vérifiez votre connexion.",
 	"shareRevokeFailed": "Impossible de révoquer le partage.",
 	"shareLoginPrompt": "Connectez-vous pour partager ce projet.",
+	"edgeOnEmptyReceptivity": "Front non appliqué : la réceptivité est vide.",
+	"edgeOnUnreadableReceptivity": "Front non appliqué : la réceptivité contient une erreur de syntaxe.",
+	"nestedEdge": "Front non appliqué : la réceptivité en contient déjà un, et les fronts ne peuvent pas être imbriqués.",
 	"pasteWrongScope": "Impossible de coller ici : le presse-papiers contient des éléments d'un autre type de page.",
 	"programCallRefused": {
 		"main": "Le Main ne peut pas être appelé par un autre ladder.",
@@ -98,5 +102,10 @@
 		"verify-failed": "L'installation du firmware a échoué : la vérification a détecté des écarts. Réessayez.",
 		"transport": "Impossible d'installer le firmware : la communication avec la carte a été interrompue.",
 		"firmware-unavailable": "Impossible d'installer le firmware : le fichier du firmware est introuvable."
+	},
+	"macroDropRefused": {
+		"readOnly": "Ce grafcet n'est pas modifiable.",
+		"alreadyLinked": "{macro} est déjà placée dans « {grafcetName} ». Une macro-étape n'est dessinée qu'une fois.",
+		"cycle": "{macro} ne peut pas être placée ici : elle se contiendrait elle-même."
 	}
 }

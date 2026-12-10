@@ -3,13 +3,73 @@ import Action, { ActionType } from "@/schemas/grafcet/action.schema";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import ActionHelper from "@/schemas/grafcet/helpers/action.helper";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import MacroStepHelper from "@/schemas/grafcet/helpers/macro-step.helper";
+import TransitionHelper from "@/schemas/grafcet/helpers/transition.helper";
+import Program from "@/schemas/program/program.schema";
 import Step from "@/schemas/grafcet/step.schema";
 import Transition from "@/schemas/grafcet/transition.schema";
 import { expressionRefs, identifierName } from "./expression-refs";
 import { RawReference } from "./cross-reference.types";
 
-function stepNumberOf(step: Step | null): number | null {
-	return step ? StepHelper.getValidNumber(step.data) : null;
+/** What the diagram writes in the step, `null` while it has no activity variable. */
+function stepLabelOf(
+	step: Step | null,
+	grafcet: Grafcet,
+): string | number | null {
+	if (!step || StepHelper.getVariableMnemonic(step, grafcet) === null)
+		return null;
+	return StepHelper.isEntryOrExit(step.data)
+		? StepHelper.getLabel(step.data, grafcet.macroNumber)
+		: StepHelper.getValidNumber(step.data);
+}
+
+/**
+ * A transition upstream of a macro-step activates the entry step of its expansion, one downstream
+ * deactivates its exit step.
+ */
+function macroTransitionReferences(
+	transition: Transition,
+	grafcet: Grafcet,
+	programs: Record<string, Program>,
+): RawReference[] {
+	const sides = [
+		{
+			kind: "grafcet-macro-entry" as const,
+			getMnemonic: (n: number) => MacroStepHelper.getEntryMnemonic(n),
+			getSteps: () =>
+				TransitionHelper.getSuccessorSteps(transition.id, grafcet, programs),
+		},
+		{
+			kind: "grafcet-macro-exit" as const,
+			getMnemonic: (n: number) => MacroStepHelper.getExitMnemonic(n),
+			getSteps: () =>
+				TransitionHelper.getPredecessorSteps(transition.id, grafcet),
+		},
+	];
+	return sides.flatMap(({ kind, getMnemonic, getSteps }) => {
+		let steps: ReturnType<typeof getSteps> = [];
+		try {
+			steps = getSteps();
+		} catch {
+			steps = [];
+		}
+		return steps.flatMap((step): RawReference[] => {
+			if (step.type !== "macro-step") return [];
+			const macroNumber = MacroStepHelper.getMacroNumber(step.data, programs);
+			if (macroNumber === null) return [];
+			return [
+				{
+					variableName: getMnemonic(macroNumber),
+					access: "write",
+					programId: grafcet.id,
+					programType: "grafcet",
+					locationId: transition.id,
+					locationKind: kind,
+					locationParams: { macroNumber },
+				},
+			];
+		});
+	});
 }
 
 function transitionReferences(
@@ -55,8 +115,8 @@ function actionReferences(
 	} catch {
 		step = null;
 	}
-	const stepNumber = stepNumberOf(step);
-	const locationParams: Record<string, number> =
+	const stepNumber = stepLabelOf(step, grafcet);
+	const locationParams: Record<string, string | number> =
 		stepNumber === null ? {} : { stepNumber };
 	const base = {
 		programId: grafcet.id,
@@ -101,7 +161,8 @@ function actionReferences(
 }
 
 function stepReferences(step: Step, grafcet: Grafcet): RawReference[] {
-	const stepNumber = stepNumberOf(step);
+	//The entry and exit variables are written by the transitions around the macro-step
+	const stepNumber = StepHelper.getValidNumber(step.data);
 	if (stepNumber === null) return [];
 	return [
 		{
@@ -117,19 +178,22 @@ function stepReferences(step: Step, grafcet: Grafcet): RawReference[] {
 }
 
 /**
- * Toutes les références (lecture/écriture de variable) portées par un grafcet : identifiants des
- * réceptivités (lecture), cibles des actions booléennes / d'affectation (écriture) et leurs
- * membres droits (lecture), variable synthétique `Xn` de chaque étape numérotée (écriture par
- * l'étape). Ne lève jamais.
+ * All the variable references (reads and writes) held by a grafcet: identifiers of the
+ * receptivities (read), targets of the boolean and assignment actions (write) and their
+ * right-hand sides (read), and the synthetic variable `Xn` of each numbered step (written by
+ * the step). The XE and XS variables of a macro are written by the transitions around its
+ * macro-step. Never throws.
  */
 export default function collectGrafcetReferences(
 	grafcet: Grafcet,
 	dialect: Dialect,
+	programs: Record<string, Program> = {},
 ): RawReference[] {
 	return [
-		...Object.values(grafcet.transitions).flatMap((transition) =>
-			transitionReferences(transition, grafcet, dialect),
-		),
+		...Object.values(grafcet.transitions).flatMap((transition) => [
+			...transitionReferences(transition, grafcet, dialect),
+			...macroTransitionReferences(transition, grafcet, programs),
+		]),
 		...Object.values(grafcet.actions).flatMap((action) =>
 			actionReferences(action as Action, grafcet, dialect),
 		),

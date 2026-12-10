@@ -236,6 +236,13 @@
 			"details": "It is used in a receptivity or in a Ladder program to know where the sequence stands.",
 			"figureAlt": ""
 		},
+		"macro-step": {
+			"term": "Macro-step",
+			"aliases": "",
+			"definition": "A step that stands for a part of a grafcet, detailed separately in its expansion.",
+			"details": "The expansion starts with an entry step and ends with an exit step. The rest of the grafcet waits for the exit step to be active. The XM variable followed by the macro-step number tells that it is in progress.",
+			"figureAlt": ""
+		},
 		"set-action": {
 			"term": "Stored action",
 			"aliases": "Set; Reset; Set action",
@@ -288,7 +295,7 @@
 		"reinitialize": {
 			"term": "Reset",
 			"aliases": "reinitialize; GRAFCET reset",
-			"definition": "Put the whole GRAFCET back in its starting state: all steps inactive except the initial step, which becomes active again.",
+			"definition": "Put the whole GRAFCET back in its starting state: all steps inactive except the initial steps, which become active again.",
 			"details": "",
 			"figureAlt": ""
 		},

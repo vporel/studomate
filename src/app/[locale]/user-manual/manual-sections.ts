@@ -26,6 +26,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
 			"grafcet-actions",
 			"grafcet-junctions",
 			"grafcet-referrals",
+			"grafcet-macro-steps",
 			"grafcet-comments",
 			"grafcet-connections",
 		],

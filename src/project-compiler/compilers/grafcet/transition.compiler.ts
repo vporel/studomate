@@ -17,6 +17,9 @@ export type CompiledTransition = {
 	activation: ASTNode[];
 };
 
+/** The activity variable of a step and the memory holding its value at the start of the cycle. */
+export type StepNodes = { node: IdentifierNode; memo: IdentifierNode };
+
 /**
  * Compiles a transition into the evaluation of its firing condition into a fired variable and
  * two blocks guarded by that variable. The caller runs every fired assignment, then every
@@ -28,34 +31,41 @@ export default class TransitionCompiler {
 		transitionId: string,
 		preCompiledTransition: PreCompiledTransition,
 		preCompiledGrafcet: PreCompiledGrafcet,
-		stepMemosNodes: Map<string, IdentifierNode>,
+		stepsByMnemonic: Map<string, StepNodes>,
 	): CompiledTransition {
 		const {
 			pureNode: transitionNode,
-			predecessorStepsIds,
-			successorStepsIds,
+			predecessorStepsMnemonics,
+			successorStepsMnemonics,
 			orPriorityExclusionTransitionIds,
 		} = preCompiledTransition;
 
 		// A transition with no upstream or downstream has no effect in this compilation unit
 		// (can happen with step-referral-source pointing to another grafcet)
-		if (predecessorStepsIds.length === 0 || successorStepsIds.length === 0)
+		if (
+			predecessorStepsMnemonics.length === 0 ||
+			successorStepsMnemonics.length === 0
+		)
 			return { fired: null, deactivation: [], activation: [] };
 
 		const firedNode = preCompiledGrafcet.firedVariables.get(transitionId)?.node;
 		if (!firedNode)
 			throw new Error(`No fired variable found for transition ${transitionId}`);
 
+		const getStepNodes = (mnemonic: string) => {
+			const stepNodes = stepsByMnemonic.get(mnemonic);
+			if (!stepNodes)
+				throw new Error(
+					`No pre-compiled step found for ${mnemonic} on transition ${transitionId}`,
+				);
+			return stepNodes;
+		};
+		const predecessorSteps = predecessorStepsMnemonics.map(getStepNodes);
+		const successorSteps = successorStepsMnemonics.map(getStepNodes);
+
 		// Predecessor steps: use MEMOS (values frozen before this cycle's activation pass)
 		// This ensures a step activated earlier in the same cycle cannot immediately re-fire
-		const predecessorMemoNodes = predecessorStepsIds.map((id) => {
-			const memoNode = stepMemosNodes.get(id);
-			if (!memoNode)
-				throw new Error(
-					`No memo node found for predecessor step ${id} on transition ${transitionId}`,
-				);
-			return memoNode;
-		});
+		const predecessorMemoNodes = predecessorSteps.map((step) => step.memo);
 
 		// OR priority exclusions: NOT(T_prior) using the prior transition's pure receptivity
 		// node (timers already advanced once this cycle, see GrafcetCompiler) — evaluating the
@@ -86,28 +96,20 @@ export default class TransitionCompiler {
 		);
 
 		// Deactivate predecessor steps (write to the live step node, not the memo)
-		const deactivateNodes = predecessorStepsIds.map((id) => {
-			const stepNode = preCompiledGrafcet.steps.get(id)?.node;
-			if (!stepNode)
-				throw new Error(
-					`No pre-compiled node found for predecessor step ${id}`,
-				);
-			return StatementsBuilder.buildAssignStatementNode(
-				stepNode,
+		const deactivateNodes = predecessorSteps.map(({ node }) =>
+			StatementsBuilder.buildAssignStatementNode(
+				node,
 				LiteralsBuilder.buildBooleanNode(false),
-			);
-		});
+			),
+		);
 
 		// Activate successor steps
-		const activateNodes = successorStepsIds.map((id) => {
-			const stepNode = preCompiledGrafcet.steps.get(id)?.node;
-			if (!stepNode)
-				throw new Error(`No pre-compiled node found for successor step ${id}`);
-			return StatementsBuilder.buildAssignStatementNode(
-				stepNode,
+		const activateNodes = successorSteps.map(({ node }) =>
+			StatementsBuilder.buildAssignStatementNode(
+				node,
 				LiteralsBuilder.buildBooleanNode(true),
-			);
-		});
+			),
+		);
 
 		return {
 			fired: StatementsBuilder.buildAssignStatementNode(
@@ -115,18 +117,10 @@ export default class TransitionCompiler {
 				activationCondition,
 			),
 			deactivation: [
-				ControlsBuilder.buildIfControlNode(
-					firedNode,
-					deactivateNodes,
-					null,
-				),
+				ControlsBuilder.buildIfControlNode(firedNode, deactivateNodes, null),
 			],
 			activation: [
-				ControlsBuilder.buildIfControlNode(
-					firedNode,
-					activateNodes,
-					null,
-				),
+				ControlsBuilder.buildIfControlNode(firedNode, activateNodes, null),
 			],
 		};
 	}

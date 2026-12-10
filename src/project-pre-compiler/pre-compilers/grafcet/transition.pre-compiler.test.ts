@@ -33,6 +33,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node).toBeDefined();
@@ -52,6 +53,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("BOOLEAN_LITERAL");
@@ -70,6 +72,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("BOOLEAN_LITERAL");
@@ -88,6 +91,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("LOGICAL_EXPRESSION");
@@ -106,6 +110,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("LOGICAL_EXPRESSION");
@@ -124,6 +129,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("COMPARISON_EXPRESSION");
@@ -142,6 +148,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timers).toHaveLength(1);
@@ -160,6 +167,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timers).toHaveLength(1);
@@ -178,6 +186,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			// The node should be a TIMER_BLOCK, not a TIMER_STRING_DECLARATION
@@ -197,6 +206,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.node.type).toBe("TIMER_BLOCK");
@@ -219,6 +229,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.pureNode).toBe(result.node);
@@ -237,6 +248,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			// Each timer requires 3 memo variables: lastInput, elapsedTime, output
@@ -264,6 +276,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timers).toHaveLength(2);
@@ -282,6 +295,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timerElapsedVariables).toEqual([
@@ -301,6 +315,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timerElapsedVariables).toEqual([
@@ -321,6 +336,7 @@ describe("TransitionPreCompiler", () => {
 					grafcet,
 					[...variables],
 					Dialect.FR,
+					{},
 				);
 			};
 
@@ -351,6 +367,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timerElapsedVariables).toEqual([
@@ -370,6 +387,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timers).toHaveLength(2);
@@ -393,6 +411,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			expect(result.timerElapsedVariables).toEqual([
@@ -417,6 +436,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			// Should skip _GeneratedMemo_0 and start from _GeneratedMemo_1
@@ -436,6 +456,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			// "VRAI ET VRAI" should be simplified to "VRAI"
@@ -457,6 +478,7 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.EN,
+				{},
 			);
 
 			expect(result.node).toBeDefined();
@@ -499,10 +521,11 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
-			expect(result.predecessorStepsIds).toEqual(["step-0"]);
-			expect(result.successorStepsIds).toEqual(["step-1"]);
+			expect(result.predecessorStepsMnemonics).toEqual(["X0"]);
+			expect(result.successorStepsMnemonics).toEqual(["X1"]);
 			expect(result.orPriorityExclusionTransitionIds).toEqual([]);
 		});
 
@@ -556,12 +579,13 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
-			expect(result.predecessorStepsIds).toHaveLength(2);
-			expect(result.predecessorStepsIds).toContain("step-0");
-			expect(result.predecessorStepsIds).toContain("step-1");
-			expect(result.successorStepsIds).toEqual(["step-2"]);
+			expect(result.predecessorStepsMnemonics).toHaveLength(2);
+			expect(result.predecessorStepsMnemonics).toContain("X0");
+			expect(result.predecessorStepsMnemonics).toContain("X1");
+			expect(result.successorStepsMnemonics).toEqual(["X2"]);
 			expect(result.orPriorityExclusionTransitionIds).toEqual([]);
 		});
 
@@ -619,12 +643,13 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
-			expect(result.predecessorStepsIds).toEqual(["step-0"]);
-			expect(result.successorStepsIds).toHaveLength(2);
-			expect(result.successorStepsIds).toContain("step-1");
-			expect(result.successorStepsIds).toContain("step-2");
+			expect(result.predecessorStepsMnemonics).toEqual(["X0"]);
+			expect(result.successorStepsMnemonics).toHaveLength(2);
+			expect(result.successorStepsMnemonics).toContain("X1");
+			expect(result.successorStepsMnemonics).toContain("X2");
 			expect(result.orPriorityExclusionTransitionIds).toEqual([]);
 		});
 
@@ -693,12 +718,14 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 			const result2 = TransitionPreCompiler.preCompile(
 				trans2,
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
 			// First branch: no exclusions
@@ -719,11 +746,122 @@ describe("TransitionPreCompiler", () => {
 				grafcet,
 				variables,
 				Dialect.FR,
+				{},
 			);
 
-			expect(result.predecessorStepsIds).toEqual([]);
-			expect(result.successorStepsIds).toEqual([]);
+			expect(result.predecessorStepsMnemonics).toEqual([]);
+			expect(result.successorStepsMnemonics).toEqual([]);
 			expect(result.orPriorityExclusionTransitionIds).toEqual([]);
+		});
+	});
+
+	describe("edges", () => {
+		const preCompile = (expression: string) => {
+			const transition = new TransitionBuilder()
+				.id("trans-1")
+				.expression(expression)
+				.build();
+			return TransitionPreCompiler.preCompile(
+				transition,
+				new GrafcetBuilder().addTransition(transition).build(),
+				variables,
+				Dialect.FR,
+				{},
+			);
+		};
+		const read = (value: string) => ({ type: "IDENTIFIER", value });
+		const not = (expr: object) => ({
+			type: "UNARY_EXPRESSION",
+			operator: "NOT",
+			expr,
+		});
+		const and = (left: object, right: object) => ({
+			type: "LOGICAL_EXPRESSION",
+			operator: "AND",
+			left,
+			right,
+		});
+		const assign = (target: string, right: object) => ({
+			type: "ASSIGN_STATEMENT",
+			left: read(target),
+			right,
+		});
+		const memos = () => variables.slice(3).map((v) => v.getName());
+
+		it("has no edge assignment without an edge", () => {
+			expect(preCompile("E1").edges).toEqual([]);
+		});
+
+		it("rewrites a rising edge into a pulse and a memory", () => {
+			const result = preCompile("↑E1");
+			const [pulse, memory] = memos();
+
+			expect(result.edges).toMatchObject([
+				assign(
+					pulse,
+					and(and(read("E1"), not(read(memory))), not(read("_SYS_FIRST_SCAN"))),
+				),
+				assign(memory, read("E1")),
+			]);
+			expect(result.node).toMatchObject(read(pulse));
+			expect(result.pureNode).toMatchObject(read(pulse));
+		});
+
+		it("mirrors the condition for a falling edge", () => {
+			const result = preCompile("↓E1");
+			const [pulse, memory] = memos();
+
+			expect(result.edges).toMatchObject([
+				assign(
+					pulse,
+					and(and(not(read("E1")), read(memory)), not(read("_SYS_FIRST_SCAN"))),
+				),
+				assign(memory, read("E1")),
+			]);
+		});
+
+		it("gives each occurrence its own pair of internal boolean variables", () => {
+			const result = preCompile("↑E1 ET M1 OU ↑E1");
+			const names = memos();
+
+			expect(new Set(names).size).toBe(4);
+			expect(
+				variables
+					.slice(3)
+					.every((v) => v.isInternal() && v.getType() === "boolean"),
+			).toBe(true);
+			expect(result.edges).toHaveLength(4);
+			expect(result.pureNode).toMatchObject({
+				operator: "OR",
+				left: { left: read(names[0]), right: read("M1") },
+				right: read(names[2]),
+			});
+		});
+
+		it("reads a timer of the operand through its output", () => {
+			const result = preCompile("↑(5s/E1)");
+			const timerOutput = (result.timers[0].output as { value: string }).value;
+
+			expect(result.edges[1]).toMatchObject({ right: read(timerOutput) });
+			expect(JSON.stringify(result.edges)).not.toContain("TIMER_BLOCK");
+			expect(result.node.type).toBe("IDENTIFIER");
+		});
+
+		it("keeps the timer of the rest of the expression in node only", () => {
+			const result = preCompile("↑M1 ET 5s/E1");
+
+			expect(result.node).toMatchObject({ right: { type: "TIMER_BLOCK" } });
+			expect(result.pureNode).toMatchObject({
+				left: { type: "IDENTIFIER" },
+				right: result.timers[0].output,
+			});
+		});
+
+		it("simplifies the operand and drops an edge that cannot matter", () => {
+			expect(preCompile("↑(E1 ET VRAI)").edges[1]).toMatchObject({
+				right: read("E1"),
+			});
+			expect(preCompile("↑E1 ET FAUX").edges).toEqual([]);
 		});
 	});
 });

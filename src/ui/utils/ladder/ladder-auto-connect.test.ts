@@ -128,6 +128,38 @@ describe("computeAutoConnectionsForElements", () => {
 			expect(pairs(result.connectionsToAdd)).toEqual([[left.id, element.id]]);
 		});
 
+		it("connects from the closest of the leaves on the left", () => {
+			const far = contact(0, 0);
+			const near = contact(0, 2);
+			const element = contact(0, 5);
+			const result = computeAutoConnectionsForElements(
+				makeSection([far, near]),
+				[element],
+				[
+					{ id: near.id, row: 0, col: 2 },
+					{ id: far.id, row: 0, col: 0 },
+				],
+			);
+
+			expect(pairs(result.connectionsToAdd)).toEqual([[near.id, element.id]]);
+		});
+
+		it("ignores the leaves of another row and those on the right", () => {
+			const otherRow = contact(1, 0);
+			const onTheRight = contact(0, 8);
+			const element = contact(0, 3);
+			const result = computeAutoConnectionsForElements(
+				makeSection([otherRow]),
+				[element],
+				[
+					{ id: otherRow.id, row: 1, col: 0 },
+					{ id: onTheRight.id, row: 0, col: 8 },
+				],
+			);
+
+			expect(result.connectionsToAdd).toEqual([]);
+		});
+
 		it("adds no left connection when no leaf is on the row", () => {
 			const element = contact(0, 4);
 			const result = computeAutoConnectionsForElements(

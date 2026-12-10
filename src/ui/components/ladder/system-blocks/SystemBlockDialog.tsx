@@ -8,7 +8,7 @@ import ElementUpdateCommand from "@/schemas/ladder/commands/element-update.comma
 import CustomModal from "@/ui/components/mui/CustomModal";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { useT } from "@/ui/i18n/useT";
-import { PendingSystemBlockCreation } from "@/ui/utils/ladder/ladder-system-block-drag";
+import { PendingSystemBlockCreation } from "@/ui/utils/ladder/pending-system-block";
 import { Button, MenuItem, TextField, Typography } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { useBlockNameField } from "./useBlockNameField";

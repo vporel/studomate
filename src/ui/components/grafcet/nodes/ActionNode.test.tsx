@@ -16,6 +16,7 @@ import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { fakeStoreApi, selectorImplementation } from "@tests/utils/store-mocks";
 import ActionNode, { ActionNodeType } from "./ActionNode";
+import type { Locale } from "@/i18n/config";
 
 jest.mock("../context/GrafcetContext");
 jest.mock("@/ui/components/projects/ProjectContext");
@@ -51,6 +52,7 @@ function setup({
 		{ mnemonic: string; value: boolean }
 	>,
 	updateNodeData = jest.fn(),
+	locale = "fr" as Locale,
 } = {}) {
 	const step = new StepBuilder()
 		.id("step-1")
@@ -106,7 +108,7 @@ function setup({
 		isConnectable: true,
 	} as unknown as ActionNodeType & { id: string };
 
-	renderWithI18n(<ActionNode {...(props as any)} />);
+	renderWithI18n(<ActionNode {...(props as any)} />, { locale });
 
 	return { updateNodeData };
 }
@@ -172,6 +174,18 @@ describe("ActionNode", () => {
 		expect(
 			document.querySelector(".grafcet-action-node")!.textContent,
 		).toContain("R");
+	});
+
+	it.each([
+		[ActionExecutionMode.SET, "S"],
+		[ActionExecutionMode.RESET, "R"],
+	])("garde la lettre du badge %s en espagnol", (executionMode, letter) => {
+		setup({
+			type: ActionType.BOOLEAN_VARIABLE,
+			executionMode,
+			locale: "es",
+		});
+		expect(screen.getByText(letter)).toBeInTheDocument();
 	});
 
 	it("s'illumine (fond couleur primaire) quand l'étape porteuse est active en simulation", () => {

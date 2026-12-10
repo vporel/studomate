@@ -8,7 +8,7 @@ import type { LadderNodeType } from "@/ui/components/ladder/flow/ladder-nodes-de
 import {
 	PendingSystemBlockCreation,
 	PendingSystemBlockEdit,
-} from "@/ui/utils/ladder/ladder-system-block-drag";
+} from "@/ui/utils/ladder/pending-system-block";
 import { Edge } from "@xyflow/react";
 import { createStore } from "zustand";
 import LadderEdgesFactory from "./factories/edges.factory";

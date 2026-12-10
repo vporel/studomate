@@ -111,6 +111,49 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 		});
 	});
 
+	describe("initial steps", () => {
+		it("adds a second initial step", () => {
+			const grafcet = new GrafcetBuilder()
+				.addStep(new StepBuilder().id("step-1").number(0).initial().build())
+				.build();
+
+			const { commands, nodesToAdd } = ElementsCommandsFactory.onNodesAdd(
+				[
+					{
+						id: "step-2",
+						type: "step",
+						position: { x: 0, y: 100 },
+						data: { number: 1, initial: true },
+					} as unknown as GrafcetNodeType,
+				],
+				grafcet,
+				NodesFactory.getInitialNodes(grafcet) as GrafcetNodeType[],
+				{},
+			);
+
+			expect(nodesToAdd.map((n) => n.id)).toEqual(["step-2"]);
+			expect(commands).toHaveLength(1);
+		});
+
+		it("toggles the initial flag of a step whose number is empty", () => {
+			const grafcet = new GrafcetBuilder()
+				.addStep(new StepBuilder().id("step-1").build())
+				.build();
+			grafcet.steps["step-1"].data.number = "";
+
+			const { commands, nodeDataToUpdate } =
+				ElementsCommandsFactory.onNodeDataChange(
+					"step-1",
+					{ initial: true } as Partial<StepData>,
+					grafcet,
+					Dialect.FR,
+				);
+
+			expect(commands).toHaveLength(1);
+			expect(nodeDataToUpdate).toEqual({ number: "", initial: true });
+		});
+	});
+
 	describe("onNodesRemove", () => {
 		it("marque le nœud à supprimer", () => {
 			const grafcet = grafcetWithStep(1);
@@ -152,6 +195,24 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 			} as unknown as GrafcetNodeType;
 		}
 
+		it("numbers several steps around the numbers of other grafcets", () => {
+			const other = new GrafcetBuilder()
+				.id("other")
+				.addStep(new StepBuilder().id("other-step").number(3).build())
+				.build();
+
+			const { nodesToAdd } = ElementsCommandsFactory.onNodesAdd(
+				[stepNode("a", ""), stepNode("b", "")],
+				grafcetWithStep(1),
+				[],
+				{ other },
+			);
+
+			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
+				2, 4,
+			]);
+		});
+
 		it.each([
 			["undefined", undefined],
 			["une chaîne vide", ""],
@@ -165,6 +226,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 					[stepNode("step-2", number)],
 					grafcet,
 					[],
+					{},
 				);
 
 				expect((nodesToAdd[0].data as StepData).number).toBe(4);
@@ -180,6 +242,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -192,6 +255,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				[stepNode("a", 9), stepNode("b", undefined), stepNode("c", "")],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -208,6 +272,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				],
 				new GrafcetBuilder().build(),
 				[],
+				{},
 			);
 
 			expect(nodesToAdd.map((n) => (n.data as StepData).number)).toEqual([
@@ -220,6 +285,7 @@ describe("ElementsCommandsFactory (sans instance React Flow)", () => {
 				[stepNode("step-2", 0)],
 				grafcetWithStep(3),
 				[],
+				{},
 			);
 
 			expect((nodesToAdd[0].data as StepData).number).toBe(0);

@@ -44,4 +44,8 @@ describe("scanWords", () => {
 	it("skips characters outside the alphabet without breaking the next words", () => {
 		expect(words("A, % é B").map(([w]) => w)).toEqual(["A", "B"]);
 	});
+
+	it("skips the edge symbols", () => {
+		expect(words("↑A ET ↓(B)").map(([w]) => w)).toEqual(["A", "ET", "B"]);
+	});
 });

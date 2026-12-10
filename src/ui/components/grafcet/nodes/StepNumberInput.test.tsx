@@ -87,3 +87,26 @@ describe("StepNumberInput", () => {
 		});
 	});
 });
+
+describe("StepNumberInput — style", () => {
+	it("completes and overrides the base style", () => {
+		render(
+			<StepNumberInput
+				inputRef={createRef<HTMLInputElement>()}
+				className="custom"
+				value="1"
+				editing={false}
+				onChange={jest.fn()}
+				onCommit={jest.fn()}
+				style={{ height: "100%", borderRadius: "5px" }}
+			/>,
+		);
+
+		expect(screen.getByRole("textbox")).toHaveStyle({
+			height: "100%",
+			borderRadius: "5px",
+			width: "100%",
+			pointerEvents: "none",
+		});
+	});
+});

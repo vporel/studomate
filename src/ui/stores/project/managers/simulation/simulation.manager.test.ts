@@ -15,7 +15,11 @@ import { ProjectStoreState } from "@/ui/stores/project/project.store";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { SimulationMode } from "@/ui/stores/project/simulation-mode.enum";
 import { DivisionByZeroException } from "@/expression-language/interpreter/exceptions/division-by-zero.exception";
-import { getAutoOpenHmiSimulationOnStart } from "@/persistence/preferences.storage";
+import {
+	getAutoOpenHmiSimulationOnStart,
+	getSimulationViewAutoOpenHintSeen,
+	setSimulationViewAutoOpenHintSeen,
+} from "@/persistence/preferences.storage";
 import { isSystemVariableName } from "@/schemas/variable/system-variables";
 import { PROJECT_TEMPLATES } from "@/templates";
 import { compileProject } from "@tests/utils/test-helpers";
@@ -32,6 +36,8 @@ jest.mock("@/ui/services/analytics", () => ({
 jest.mock("@/persistence/preferences.storage", () => ({
 	...jest.requireActual("@/persistence/preferences.storage"),
 	getAutoOpenHmiSimulationOnStart: jest.fn(() => true),
+	getSimulationViewAutoOpenHintSeen: jest.fn(() => true),
+	setSimulationViewAutoOpenHintSeen: jest.fn(),
 }));
 
 const plcOf = (manager: SimulationManager) =>
@@ -57,6 +63,7 @@ function stubNotifier(): SimulationNotifier {
 		simulationCouldNotStart: jest.fn(),
 		simulationCrashed: jest.fn(),
 		scene3dOpenBlocked: jest.fn(),
+		simulationViewAutoOpened: jest.fn(),
 	};
 }
 
@@ -460,6 +467,77 @@ describe("SimulationManager", () => {
 			(getAutoOpenHmiSimulationOnStart as jest.Mock).mockReturnValue(false);
 			const opened = start({ sceneId: "carton-sorting" });
 			expect(opened.scene).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("setSimulationMode() — indication de l'ouverture automatique", () => {
+		beforeEach(() => {
+			(getSimulationViewAutoOpenHintSeen as jest.Mock).mockReturnValue(false);
+			(setSimulationViewAutoOpenHintSeen as jest.Mock).mockClear();
+		});
+
+		afterEach(() => {
+			(getAutoOpenHmiSimulationOnStart as jest.Mock).mockReturnValue(true);
+			(getSimulationViewAutoOpenHintSeen as jest.Mock).mockReturnValue(true);
+		});
+
+		function start(options: { hmiPage?: boolean; sceneOpens?: boolean } = {}) {
+			const grafcet = GrafcetFactory.createSimpleCycle("g1", "I0", "NON I0");
+			const project = ProjectFactory.create(
+				[VariableFactory.createLogicInput("I0")],
+				[grafcet],
+			);
+			if (options.sceneOpens !== undefined) {
+				project.scene3d = {
+					sceneId: "carton-sorting",
+					sceneVersion: 1,
+					bindings: {},
+				};
+			}
+			const { get, set } = makeStore(project);
+			(
+				get().hmiManager.openHmiSimulationPageIfAny as jest.Mock
+			).mockReturnValue(Boolean(options.hmiPage));
+			(get().scene3dDisplayManager.open as jest.Mock).mockReturnValue(
+				Boolean(options.sceneOpens),
+			);
+			const notifier = stubNotifier();
+			const manager = new SimulationManager(set, get, simulationEnv(notifier));
+			manager.setSimulationMode();
+			manager.setDesignMode();
+			return notifier;
+		}
+
+		it("signale l'ouverture de la page HMI et retient que l'indication a été vue", () => {
+			const notifier = start({ hmiPage: true });
+			expect(notifier.simulationViewAutoOpened).toHaveBeenCalledTimes(1);
+			expect(setSimulationViewAutoOpenHintSeen).toHaveBeenCalledTimes(1);
+		});
+
+		it("signale l'ouverture de la scène 3D", () => {
+			const notifier = start({ sceneOpens: true });
+			expect(notifier.simulationViewAutoOpened).toHaveBeenCalledTimes(1);
+		});
+
+		it("ne signale rien une fois l'indication vue", () => {
+			(getSimulationViewAutoOpenHintSeen as jest.Mock).mockReturnValue(true);
+			const notifier = start({ hmiPage: true });
+			expect(notifier.simulationViewAutoOpened).not.toHaveBeenCalled();
+			expect(setSimulationViewAutoOpenHintSeen).not.toHaveBeenCalled();
+		});
+
+		it("ne signale rien quand aucune vue ne s'est ouverte", () => {
+			expect(start().simulationViewAutoOpened).not.toHaveBeenCalled();
+			expect(
+				start({ sceneOpens: false }).simulationViewAutoOpened,
+			).not.toHaveBeenCalled();
+			expect(setSimulationViewAutoOpenHintSeen).not.toHaveBeenCalled();
+		});
+
+		it("ne signale rien quand la préférence est désactivée", () => {
+			(getAutoOpenHmiSimulationOnStart as jest.Mock).mockReturnValue(false);
+			const notifier = start({ hmiPage: true });
+			expect(notifier.simulationViewAutoOpened).not.toHaveBeenCalled();
 		});
 	});
 
@@ -1292,6 +1370,23 @@ describe("SimulationManager", () => {
 			expect(get().simulationKind).toBe("observation");
 			expect(get().simulationPaused).toBe(false);
 			expect(get().hmiManager.openHmiSimulationPageIfAny).toHaveBeenCalled();
+		});
+
+		it("signale une fois l'ouverture automatique de la page HMI", () => {
+			(getSimulationViewAutoOpenHintSeen as jest.Mock).mockReturnValueOnce(
+				false,
+			);
+			const { get, set } = makeStore(ProjectFactory.create([], []));
+			(
+				get().hmiManager.openHmiSimulationPageIfAny as jest.Mock
+			).mockReturnValue(true);
+			const notifier = stubNotifier();
+			const manager = new SimulationManager(set, get, simulationEnv(notifier));
+
+			manager.startOnline(trafficLight());
+			manager.setDesignMode();
+
+			expect(notifier.simulationViewAutoOpened).toHaveBeenCalledTimes(1);
 		});
 
 		it("publie les valeurs rapportées par la carte, et les valeurs observées qui en découlent", () => {

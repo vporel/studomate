@@ -1,7 +1,9 @@
+import type Program from "@/schemas/program/program.schema";
 import Action, { ACTION_HANDLE_SOURCE_NEXT } from "../action.schema";
 import { ConnectionSide } from "../connection.schema";
 import Grafcet from "../grafcet.schema";
 import ActionHelper from "./action.helper";
+import MacroStepHelper from "./macro-step.helper";
 import StepReferralTarget from "../step-referral-target.schema";
 import { XYPosition } from "../shared-types";
 import Step, {
@@ -41,11 +43,39 @@ export default class StepHelper {
 		return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : null;
 	}
 
+	/** Whether the step data is that of the entry or exit step of a macro expansion. */
+	static isEntryOrExit(data: StepData): boolean {
+		return data.macroRole !== undefined;
+	}
+
 	/**
 	 * Mnémonique de la variable synthétique X{n} associée à une étape numérotée n.
 	 */
 	static getStepVariableMnemonic(stepNumber: number): string {
 		return `X${stepNumber}`;
+	}
+
+	/**
+	 * Mnemonic of the activity variable of a step: X{n}, or XE{m} / XS{m} for the entry and exit
+	 * steps of the expansion of macro m. `null` while the number it derives from is not valid.
+	 */
+	static getVariableMnemonic(step: Step, grafcet: Grafcet): string | null {
+		if (grafcet.isMacroExpansion() && step.data.macroRole) {
+			const macroNumber = MacroStepHelper.getValidNumber(grafcet);
+			if (macroNumber === null) return null;
+			return step.data.macroRole === "entry"
+				? MacroStepHelper.getEntryMnemonic(macroNumber)
+				: MacroStepHelper.getExitMnemonic(macroNumber);
+		}
+		const number = StepHelper.getValidNumber(step.data);
+		return number === null ? null : StepHelper.getStepVariableMnemonic(number);
+	}
+
+	/** What the diagram writes in the step: its number, or E{m} / S{m} for entry and exit. */
+	static getLabel(data: StepData, macroNumber: number | ""): string {
+		if (data.macroRole)
+			return `${data.macroRole === "entry" ? "E" : "S"}${macroNumber}`;
+		return String(data.number);
 	}
 
 	/**
@@ -57,21 +87,68 @@ export default class StepHelper {
 		return match ? Number(match[1]) : null;
 	}
 
+	/** The valid numbers of the numbered steps of a grafcet (entry and exit steps have none). */
+	private static getUsedNumbers(grafcet: Grafcet): number[] {
+		return grafcet
+			.getElementsByType<Step>("step")
+			.filter((s) => !StepHelper.isEntryOrExit(s.data))
+			.flatMap((s) => {
+				const number = StepHelper.getValidNumber(s.data);
+				return number === null ? [] : [number];
+			});
+	}
+
+	private static getNumbersOfOtherGrafcets(
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): Set<number> {
+		return new Set(
+			Object.values(programs)
+				.filter(
+					(program): program is Grafcet =>
+						program.type === "grafcet" && program.id !== grafcet.id,
+				)
+				.flatMap((other) => StepHelper.getUsedNumbers(other)),
+		);
+	}
+
+	/** Whether a step of the grafcet, or of any other grafcet of the project, has this number. */
+	static isNumberTaken(
+		number: number,
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): boolean {
+		return (
+			StepHelper.getUsedNumbers(grafcet).includes(number) ||
+			StepHelper.getNumbersOfOtherGrafcets(grafcet, programs).has(number)
+		);
+	}
+
 	/**
-	 * Get the next available number for a step in the grafcet
-	 * It will return the number after the max number used by the steps in the grafcet
-	 * @param grafcet
-	 * @returns
+	 * The number proposed to a new step: the one after the highest of the grafcet, skipping those
+	 * used by any other grafcet of the project. The first numbered step of a grafcet starts from
+	 * 0, or from m × 10 in the expansion of macro m.
+	 *
+	 * @param grafcet The grafcet receiving the step. It prevails over its copy in `programs`.
+	 * @param previous The number just given to another step that the grafcet does not hold yet.
 	 */
-	static getNextAvailableNumber(grafcet: Grafcet): number {
-		const steps = grafcet.getElementsByType<Step>("step");
-		if (steps.length === 0) return 0;
-		const numbers = steps
-			.map((s) => s.data.number)
-			.filter((n) => n !== "" && !isNaN(parseInt(n + "")))
-			.map((n) => parseInt(n + ""));
-		const maxNumber = Math.max(...numbers, 0);
-		return maxNumber + 1;
+	static getNextAvailableNumber(
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+		previous?: number,
+	): number {
+		const takenElsewhere = StepHelper.getNumbersOfOtherGrafcets(
+			grafcet,
+			programs,
+		);
+		const numbers = StepHelper.getUsedNumbers(grafcet);
+		if (previous !== undefined) numbers.push(previous);
+		let next =
+			numbers.length > 0
+				? Math.max(...numbers) + 1
+				: (MacroStepHelper.getValidNumber(grafcet) ?? 0) * 10;
+		while (takenElsewhere.has(next)) next++;
+		return next;
 	}
 
 	/**

@@ -11,6 +11,7 @@ export const GRAFCET_JUNCTION_AND_END_TYPE = "junction-and-end";
 export const GRAFCET_JUNCTION_OR_START_TYPE = "junction-or-start";
 export const GRAFCET_JUNCTION_OR_END_TYPE = "junction-or-end";
 export const GRAFCET_COMMENT_TYPE = "comment";
+export const GRAFCET_MACRO_STEP_TYPE = "macro-step";
 
 export const JUNCTION_TYPES = [
 	GRAFCET_JUNCTION_AND_START_TYPE,
@@ -33,6 +34,7 @@ export const GRAFCET_ELEMENT_TYPES = [
 	GRAFCET_JUNCTION_OR_START_TYPE,
 	GRAFCET_JUNCTION_OR_END_TYPE,
 	GRAFCET_COMMENT_TYPE,
+	GRAFCET_MACRO_STEP_TYPE,
 ] as const;
 
 export type ElementType = (typeof GRAFCET_ELEMENT_TYPES)[number];

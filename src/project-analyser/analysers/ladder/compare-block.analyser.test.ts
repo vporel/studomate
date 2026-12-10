@@ -215,4 +215,20 @@ describe("CompareBlockAnalyser", () => {
 			"BLOCK_COMPARE_INVALID_EXPRESSION",
 		]);
 	});
+
+	it.each(["↑A", "1 + (↓A)"])(
+		"refuse un front dans une pinoche : %s",
+		(in1) => {
+			const a = new Variable({
+				id: "v1",
+				mnemonic: "A",
+				zone: "memory",
+				type: "INT",
+				dialect: Dialect.FR,
+			});
+			expect(analyse({ in1, in2: "5", operator: "=" }, a)).toEqual([
+				"BLOCK_COMPARE_INPUT_NOT_ALLOWED",
+			]);
+		},
+	);
 });

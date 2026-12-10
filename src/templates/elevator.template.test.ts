@@ -234,7 +234,7 @@ describe("elevator.template", () => {
 				createElevatorSolution(),
 				createElevatorSolution("fr"),
 			]) {
-				expect(project.name).toBe("Ascenseur — solution");
+				expect(project.name).toBe("Ascenseur : solution");
 				expect(Object.values(project.grafcets).map((g) => g.name)).toEqual([
 					"Commande",
 				]);

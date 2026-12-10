@@ -36,6 +36,10 @@ class MockVisitor extends BaseVisitor<EnvVariableValue> {
 		return false;
 	}
 
+	protected visitEdgeExpressionNode(): EnvVariableValue {
+		return false;
+	}
+
 	protected visitArithmeticExpressionNode(): EnvVariableValue {
 		return 0;
 	}
@@ -376,7 +380,10 @@ describe("TimerNodeEvaluator", () => {
 
 		it("holds ET at PT while input stays true after the pulse, then resets it", () => {
 			const timer = createTimerNode("TP");
-			while (scan(timer, true) || env.getVariableValueByName("elapsedTime") === 0) {
+			while (
+				scan(timer, true) ||
+				env.getVariableValueByName("elapsedTime") === 0
+			) {
 				// run the pulse to its end with IN held
 			}
 			expect(scan(timer, true)).toBe(false);
@@ -387,7 +394,10 @@ describe("TimerNodeEvaluator", () => {
 
 		it("starts a new pulse on the first rising edge after the previous one ended", () => {
 			const timer = createTimerNode("TP");
-			while (scan(timer, true) || env.getVariableValueByName("elapsedTime") === 0) {
+			while (
+				scan(timer, true) ||
+				env.getVariableValueByName("elapsedTime") === 0
+			) {
 				// first pulse, IN held
 			}
 			scan(timer, false);
@@ -485,7 +495,14 @@ describe("TimerNodeEvaluator", () => {
 		});
 
 		it("TOF drops Q on the cycle where ET reaches PT and never exceeds it", () => {
-			const steps = run("TOF", 250, 100, [true, false, false, false, false, false]);
+			const steps = run("TOF", 250, 100, [
+				true,
+				false,
+				false,
+				false,
+				false,
+				false,
+			]);
 			expect(steps).toEqual([
 				[true, 0],
 				[true, 0],

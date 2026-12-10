@@ -9,6 +9,7 @@ import IdentifiersBuilder from "@/expression-language/ast/builders/identifiers.b
 import LiteralsBuilder from "@/expression-language/ast/builders/literals.builder";
 import StatementsBuilder from "@/expression-language/ast/builders/statements.builder";
 import SimplifierVisitor from "./simplifier.visitor";
+import { parseExpressionCached } from "@/expression-language/parse-expression-cached";
 
 /** `5 + 3`, comme AST — pour tester le repliement de constante dans un nœud composite sans
  * dépendre du texte source (ces nœuds ne s'écrivent jamais directement en expression). */
@@ -387,6 +388,36 @@ describe("SimplifierVisitor", () => {
 				sourceType: "DINT",
 				targetType: "INT",
 				expr: { type: "NUMBER_LITERAL", value: 5 },
+			});
+		});
+	});
+
+	describe("edge expressions", () => {
+		const simplify = (input: string) =>
+			new SimplifierVisitor().visit(
+				parseExpressionCached(input, Dialect.FR).ast,
+			);
+
+		it("simplifies the operand", () => {
+			expect(simplify("↑(a ET VRAI)")).toMatchObject({
+				type: "EDGE_EXPRESSION",
+				edge: "rising",
+				expr: { type: "IDENTIFIER", value: "a" },
+			});
+		});
+
+		it("never folds an edge over a constant", () => {
+			expect(simplify("↓VRAI")).toMatchObject({
+				type: "EDGE_EXPRESSION",
+				edge: "falling",
+				expr: { type: "BOOLEAN_LITERAL", value: true },
+			});
+		});
+
+		it("does not cancel two nested edges", () => {
+			expect(simplify("↑↑a")).toMatchObject({
+				type: "EDGE_EXPRESSION",
+				expr: { type: "EDGE_EXPRESSION" },
 			});
 		});
 	});

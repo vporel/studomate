@@ -19,6 +19,7 @@ import {
 } from "@/expression-language/keywords";
 import { Dialect } from "@/expression-language/dialect.enum";
 import LexerHelper from "./lexer.helper";
+import { EDGE_SYMBOLS } from "@/expression-language/edges";
 import {
 	ARITHMETIC_OPERATOR_TOKENS_TYPES,
 	Token,
@@ -60,6 +61,20 @@ export class Lexer {
 			}
 			if (char === ")") {
 				tokens.push({ type: TokenType.RPAREN, value: ")", position });
+				position++;
+				continue;
+			}
+
+			//Edge operators
+			if (char === EDGE_SYMBOLS.rising || char === EDGE_SYMBOLS.falling) {
+				tokens.push({
+					type:
+						char === EDGE_SYMBOLS.rising
+							? TokenType.RISING_EDGE
+							: TokenType.FALLING_EDGE,
+					value: char,
+					position,
+				});
 				position++;
 				continue;
 			}
@@ -135,7 +150,7 @@ export class Lexer {
 				//Duration
 				const durationMatch = input.slice(position).match(/^(ms|s|m|h|d)/);
 				const afterUnit = durationMatch
-					? input[position + durationMatch[0].length] ?? ""
+					? (input[position + durationMatch[0].length] ?? "")
 					: "";
 				if (durationMatch && !isLetterOrUnderscoreOrDigit(afterUnit)) {
 					const unit = durationMatch[0];
@@ -173,7 +188,8 @@ export class Lexer {
 
 			//TIME constants (T#5s): checked before identifiers, `T` alone being a valid identifier
 			if (
-				input.slice(position, position + 2).toUpperCase() === TIME_LITERAL_PREFIX
+				input.slice(position, position + 2).toUpperCase() ===
+				TIME_LITERAL_PREFIX
 			) {
 				const start = position;
 				position += 2;

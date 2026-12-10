@@ -58,12 +58,14 @@ type Neighbour = { element: Element<any>; gap: number };
 
 const SUCCESSOR_HANDLES: Partial<Record<ElementType, string>> = {
 	step: STEP_HANDLE_SOURCE_SUCCESSOR,
+	"macro-step": STEP_HANDLE_SOURCE_SUCCESSOR,
 	transition: TRANSITION_HANDLE_SOURCE_SUCCESSOR,
 	"step-referral-target": STEP_REFERRAL_TARGET_HANDLE_SOURCE_SUCCESSOR,
 };
 
 const PREDECESSOR_HANDLES: Partial<Record<ElementType, string>> = {
 	step: STEP_HANDLE_TARGET_PREDECESSOR,
+	"macro-step": STEP_HANDLE_TARGET_PREDECESSOR,
 	transition: TRANSITION_HANDLE_TARGET_PREDECESSOR,
 	"step-referral-source": STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 };
@@ -71,15 +73,17 @@ const PREDECESSOR_HANDLES: Partial<Record<ElementType, string>> = {
 /** Types an element can be linked to when it is placed below them (their successor to its predecessor). */
 const TYPES_ABOVE: Partial<Record<ElementType, readonly ElementType[]>> = {
 	step: ["transition", "step-referral-target"],
-	transition: ["step"],
+	"macro-step": ["transition", "step-referral-target"],
+	transition: ["step", "macro-step"],
 	"step-referral-source": ["transition"],
 };
 
 /** Types an element can be linked to when it is placed above them (its successor to their predecessor). */
 const TYPES_BELOW: Partial<Record<ElementType, readonly ElementType[]>> = {
 	step: ["transition"],
-	transition: ["step", "step-referral-source"],
-	"step-referral-target": ["step"],
+	"macro-step": ["transition"],
+	transition: ["step", "macro-step", "step-referral-source"],
+	"step-referral-target": ["step", "macro-step"],
 };
 
 function nearest(candidates: Neighbour[]): Neighbour | undefined {
@@ -130,7 +134,9 @@ function computeVerticalPlacement(
 		(types ?? [])
 			.flatMap((type) => grafcet.getElementsByType<Element<any>>(type))
 			.filter(
-				(e) => Math.abs(centerX(e) - centerX(placed)) <= AUTO_CONNECT_ALIGN_TOLERANCE,
+				(e) =>
+					Math.abs(centerX(e) - centerX(placed)) <=
+					AUTO_CONNECT_ALIGN_TOLERANCE,
 			);
 	const placedPredecessor = PREDECESSOR_HANDLES[placed.type];
 	const placedSuccessor = SUCCESSOR_HANDLES[placed.type];
@@ -343,6 +349,7 @@ export default function computeAutoConnections(
 ): AutoPlacement {
 	switch (placed.type) {
 		case "step":
+		case "macro-step":
 		case "transition":
 		case "step-referral-source":
 		case "step-referral-target":

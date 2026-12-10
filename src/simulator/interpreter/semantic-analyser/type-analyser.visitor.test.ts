@@ -161,4 +161,11 @@ describe("TypeAnalyserVisitor", () => {
 			expect(parseAndAnalyze("DINT_TO_INT(x)")).toBe("number");
 		});
 	});
+
+	describe("edges", () => {
+		it("returns boolean, whatever the operand", () => {
+			expect(parseAndAnalyze("↑flag")).toBe("boolean");
+			expect(parseAndAnalyze("↓x")).toBe("boolean");
+		});
+	});
 });

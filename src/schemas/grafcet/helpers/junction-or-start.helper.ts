@@ -1,4 +1,5 @@
 import Grafcet from "../grafcet.schema";
+import type MacroStep from "../macro-step.schema";
 import { JUNCTION_HANDLE_PIVOT } from "../junction.schema";
 import Step from "../step.schema";
 import Transition from "../transition.schema";
@@ -40,7 +41,7 @@ export default class JunctionOrStartHelper {
 	static getPredecessorStep(
 		junctionOrStartId: string,
 		grafcet: Grafcet,
-	): Step | null {
+	): Step | MacroStep | null {
 		const connectionsToJunctionOrStart =
 			grafcet.getConnectionsByElementIdAndHandle(
 				junctionOrStartId,
@@ -51,15 +52,15 @@ export default class JunctionOrStartHelper {
 			throw new Error(
 				"A junction or start node should not have more than one predecessor which should be a step",
 			);
-		if (connectionsToJunctionOrStart[0].source.type !== "step")
+		const { type } = connectionsToJunctionOrStart[0].source;
+		if (type !== "step" && type !== "macro-step")
 			throw new Error(
 				"A junction or start node should have a step as predecessor. Found a " +
 					connectionsToJunctionOrStart[0].source.type,
 			);
 
-		const step = grafcet.getElementByIdAndType<Step>(
+		const step = grafcet.getStepOrMacroStep(
 			connectionsToJunctionOrStart[0].source.id,
-			"step",
 		);
 		return step || null;
 	}

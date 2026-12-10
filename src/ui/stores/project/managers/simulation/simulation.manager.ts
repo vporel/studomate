@@ -241,23 +241,34 @@ export default class SimulationManager {
 			hardware: kind !== "virtual",
 			scene3d: Boolean(this.getStoreState().project?.scene3d),
 		});
-		if (this.env.preferences.getAutoOpenHmiSimulationOnStart())
-			this.openSimulationView();
+		this.autoOpenSimulationView(() => this.openSimulationView());
 		void this.getStoreState().hardwareLinkManager.onModeSettled();
 		return true;
 	}
 
 	/**
-	 * Shows what the user simulates: the main HMI page when the project has one, otherwise the
-	 * tab of its 3D scene.
+	 * Runs `open` when the user lets the simulation view open on its own, and tells them once
+	 * where that is turned off. `open` returns whether a view was shown.
 	 */
-	private openSimulationView(): void {
+	private autoOpenSimulationView(open: () => boolean): void {
+		const { preferences, simulationNotifier } = this.env;
+		if (!preferences.getAutoOpenHmiSimulationOnStart()) return;
+		if (!open() || preferences.getSimulationViewAutoOpenHintSeen()) return;
+		preferences.setSimulationViewAutoOpenHintSeen();
+		simulationNotifier.simulationViewAutoOpened();
+	}
+
+	/**
+	 * Shows what the user simulates: the main HMI page when the project has one, otherwise the
+	 * tab of its 3D scene. Returns whether one of them was shown.
+	 */
+	private openSimulationView(): boolean {
 		const { project, hmiManager, scene3dDisplayManager } = this.getStoreState();
-		if (hmiManager.openHmiSimulationPageIfAny()) return;
+		if (hmiManager.openHmiSimulationPageIfAny()) return true;
 		const scene = project?.scene3d;
-		if (scene && getSceneDescriptor(scene.sceneId, scene.sceneVersion)) {
-			scene3dDisplayManager.open();
-		}
+		if (!scene || !getSceneDescriptor(scene.sceneId, scene.sceneVersion))
+			return false;
+		return scene3dDisplayManager.open();
 	}
 
 	/**
@@ -304,9 +315,9 @@ export default class SimulationManager {
 			simulationPaused: false,
 			simulationKind: "observation",
 		}));
-		if (this.env.preferences.getAutoOpenHmiSimulationOnStart()) {
-			this.getStoreState().hmiManager.openHmiSimulationPageIfAny();
-		}
+		this.autoOpenSimulationView(() =>
+			this.getStoreState().hmiManager.openHmiSimulationPageIfAny(),
+		);
 		void this.getStoreState().hardwareLinkManager.onModeSettled();
 	}
 

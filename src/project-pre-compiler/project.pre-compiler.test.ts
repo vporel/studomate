@@ -342,6 +342,53 @@ describe("ProjectPreCompiler", () => {
 			expect(timer.input).toMatchObject({ type: "IDENTIFIER", value: "X0" });
 		});
 
+		it("rebinds an edge reading another grafcet's step, and keeps its own steps live", () => {
+			const g1 = GrafcetFactory.createSimpleCycle("g1", "VRAI", "VRAI", 0);
+			const g2 = GrafcetFactory.createSimpleCycle(
+				"g2",
+				"↑X0 ET ↓X10",
+				"VRAI",
+				10,
+			);
+			const project = ProjectFactory.create([], [g1, g2]);
+			const generatedVariables =
+				ProjectAnalyser.analyse(project).generatedVariables;
+
+			const result = ProjectPreCompiler.preCompile(
+				project,
+				generatedVariables,
+				Dialect.FR,
+			);
+
+			const grafcet1 = asGrafcet(result.result!.programs["g1"]);
+			const grafcet2 = asGrafcet(result.result!.programs["g2"]);
+			const memoNameForX0 = Array.from(grafcet1.steps.keys())
+				.filter((id) => grafcet1.steps.get(id)!.node.value === "X0")
+				.map((id) => grafcet1.stepsMemos.get(id)!.variable.getName())[0];
+			const [, firstMemory, , secondMemory] = Array.from(
+				grafcet2.transitions.values(),
+			)[0].edges;
+			expect(firstMemory).toMatchObject({ right: { value: memoNameForX0 } });
+			expect(secondMemory).toMatchObject({ right: { value: "X10" } });
+		});
+
+		it("never reuses a name between edge, timer, step, observation and fired memos", () => {
+			const g1 = GrafcetFactory.createSimpleCycle("g1", "↑(5s/X0)", "↓X1", 0);
+			const g2 = GrafcetFactory.createSimpleCycle("g2", "↑X10", "5s/X11", 10);
+			const project = ProjectFactory.create([], [g1, g2]);
+			const generatedVariables =
+				ProjectAnalyser.analyse(project).generatedVariables;
+
+			const result = ProjectPreCompiler.preCompile(
+				project,
+				generatedVariables,
+				Dialect.FR,
+			);
+
+			const names = result.result!.variables.map((v) => v.getName());
+			expect(new Set(names).size).toBe(names.length);
+		});
+
 		it("leaves the input of a timer without step reference untouched", () => {
 			const g1 = GrafcetFactory.createSimpleCycle("g1", "VRAI", "VRAI", 0);
 			const g2 = GrafcetFactory.createSimpleCycle("g2", "5s/VRAI", "VRAI", 10);

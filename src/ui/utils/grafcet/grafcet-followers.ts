@@ -66,6 +66,10 @@ export default function getFollowers(
 				),
 			];
 		}
+		case "macro-step":
+			return referralFollowers(
+				StepHelper.getPredecessorReferrals(moved.id, grafcet),
+			);
 		case "action": {
 			const chain = ActionHelper.getChainFrom(moved.id, grafcet);
 			const chainFollows =

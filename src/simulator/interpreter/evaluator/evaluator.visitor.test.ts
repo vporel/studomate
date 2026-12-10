@@ -57,6 +57,12 @@ describe("EvaluatorVisitor", () => {
 		});
 	});
 
+	describe("edges", () => {
+		it("refuses to evaluate an edge directly", () => {
+			expect(() => parseAndEvaluate("↑flag")).toThrow(EvaluatorException);
+		});
+	});
+
 	describe("identifiers", () => {
 		it("resolves variable values", () => {
 			expect(parseAndEvaluate("x")).toBe(10);

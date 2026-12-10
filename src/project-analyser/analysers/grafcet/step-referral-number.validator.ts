@@ -2,6 +2,9 @@ import ProjectAnalyserIssue, {
 	ProjectAnalyserIssueSource,
 } from "@/project-analyser/project.analyser.issue";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
+import StepReferralHelper from "@/schemas/grafcet/helpers/step-referral.helper";
+import { StepReferralKind } from "@/schemas/grafcet/step-referral.schema";
+import Program from "@/schemas/program/program.schema";
 
 /**
  * Checks the step number a referral points to (or comes from): it must be filled (unless
@@ -36,17 +39,20 @@ export function validateStepReferralNumber(
 }
 
 export function checkReferredStepExists(
+	kind: StepReferralKind,
 	stepNumber: number | "" | null | undefined,
 	grafcet: Grafcet,
+	programs: Record<string, Program>,
 	source: ProjectAnalyserIssueSource,
 ): ProjectAnalyserIssue[] {
-	if (grafcet.getStepByNumber(stepNumber)) return [];
+	if (StepReferralHelper.resolve(kind, stepNumber, grafcet, programs))
+		return [];
 	return [
 		new ProjectAnalyserIssue(
 			"error",
 			"STEP_REFERRAL_REFERENCED_STEP_NOT_FOUND",
 			source,
-			{ stepNumber: stepNumber as number },
+			{ stepNumber: StepReferralHelper.formatLabel(kind, stepNumber) },
 		),
 	];
 }

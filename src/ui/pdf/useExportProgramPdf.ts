@@ -40,7 +40,7 @@ export default function useExportProgramPdf(
 						{ name },
 					),
 					pageFrame: buildPageFrame(),
-					ladderContext: config.type === "ladder" ? ladderContext : undefined,
+					ladderContext,
 				}),
 			)
 			.then(() => trackPdfExported({ programs: 1, withVariablesTable: false }))

@@ -48,6 +48,10 @@ export enum TokenType {
 	OR = "OR",
 	NOT = "NOT",
 
+	//Edge operators
+	RISING_EDGE = "RISING_EDGE", // ↑
+	FALLING_EDGE = "FALLING_EDGE", // ↓
+
 	//Parentheses
 	LPAREN = "LPAREN",
 	RPAREN = "RPAREN",

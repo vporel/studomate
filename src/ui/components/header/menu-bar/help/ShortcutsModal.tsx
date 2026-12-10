@@ -67,6 +67,14 @@ export default function ShortcutsModal({ open, onClose }: Props) {
 				{ label: t("cut"), shortcut: platformShortcut("Ctrl+X", "Cmd+X") },
 				{ label: t("paste"), shortcut: platformShortcut("Ctrl+V", "Cmd+V") },
 				{ label: t("deleteHmiSelection"), shortcut: t("deleteKey") },
+				{
+					label: t("insertRisingEdge"),
+					shortcut: platformShortcut("Alt+↑", "⌥↑"),
+				},
+				{
+					label: t("insertFallingEdge"),
+					shortcut: platformShortcut("Alt+↓", "⌥↓"),
+				},
 			],
 		},
 	];

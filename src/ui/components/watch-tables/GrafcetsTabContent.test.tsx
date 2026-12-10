@@ -5,7 +5,7 @@ import { screen } from "@testing-library/react";
 import { renderWithI18n } from "@tests/utils/i18n";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
-import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet.analyser";
+import { getStepVariableId } from "@/project-analyser/analysers/grafcet/grafcet-variable-ids";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { selectorImplementation } from "@tests/utils/store-mocks";
 import GrafcetsTabContent from "./GrafcetsTabContent";

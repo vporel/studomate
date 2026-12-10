@@ -1,8 +1,8 @@
 /**
  * @jest-environment jsdom
  */
+import { GRAFCET_ELEMENT_CLASSES } from "@/schemas/grafcet/grafcet.schema";
 import { ElementType } from "@/schemas/grafcet/element.schema";
-import { GRAFCET_ELEMENT_CLASSES } from "@/ui/utils/grafcet/grafcet-element-classes";
 import setGrafcetDragPreview, {
 	buildGrafcetDragPreview,
 } from "./grafcet-drag-preview";

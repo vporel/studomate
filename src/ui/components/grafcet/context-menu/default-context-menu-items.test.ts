@@ -16,7 +16,7 @@ describe("defaultContextMenuItems", () => {
 		const ccp = fakeCopyCutPasteManager();
 
 		const [[copyItem, cutItem]] = defaultContextMenuItems(
-			{ type: "step", id: "step-1" } as any,
+			{ type: "step", id: "step-1", data: {} } as any,
 			workflowManager,
 			ccp,
 			identityT,
@@ -52,7 +52,7 @@ describe("defaultContextMenuItems", () => {
 			deleteEdges: jest.fn(),
 			deleteNodes: jest.fn(),
 		} as any;
-		const element = { type: "step", id: "step-1" } as any;
+		const element = { type: "step", id: "step-1", data: {} } as any;
 
 		const [, [deleteItem]] = defaultContextMenuItems(
 			element,
@@ -83,5 +83,18 @@ describe("defaultContextMenuItems", () => {
 
 		expect(workflowManager.deleteNodes).not.toHaveBeenCalled();
 		expect(workflowManager.deleteEdges).not.toHaveBeenCalled();
+	});
+
+	it("ne propose que la copie pour l'entrée ou la sortie d'une expansion", () => {
+		const [[copyItem, cutItem], [deleteItem]] = defaultContextMenuItems(
+			{ type: "step", id: "e", data: { macroRole: "entry" } } as any,
+			{} as any,
+			fakeCopyCutPasteManager(),
+			identityT,
+		);
+
+		expect(copyItem.disabled).toBeFalsy();
+		expect(cutItem.disabled).toBe(true);
+		expect(deleteItem.disabled).toBe(true);
 	});
 });

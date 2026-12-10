@@ -1,6 +1,8 @@
 import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
 import {
 	getAutoOpenHmiSimulationOnStart,
+	getSimulationViewAutoOpenHintSeen,
+	setSimulationViewAutoOpenHintSeen,
 	resolveUiLocale,
 	getStoredScene3dDisplayMode,
 	getStoredSimulationMode,
@@ -75,6 +77,8 @@ export default function createAppProjectStoreEnvironment(
 				SimulationMode.CONTINUOUS,
 			setSimulationMode: setStoredSimulationMode,
 			getAutoOpenHmiSimulationOnStart,
+			getSimulationViewAutoOpenHintSeen,
+			setSimulationViewAutoOpenHintSeen,
 			getScene3dDisplayMode: () =>
 				getStoredScene3dDisplayMode(Object.values(Scene3dDisplayMode)),
 			setScene3dDisplayMode: setStoredScene3dDisplayMode,

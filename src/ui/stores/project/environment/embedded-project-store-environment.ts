@@ -39,6 +39,7 @@ const silentSimulationNotifier: SimulationNotifier = {
 	simulationCouldNotStart: () => {},
 	simulationCrashed: () => {},
 	scene3dOpenBlocked: () => {},
+	simulationViewAutoOpened: () => {},
 };
 
 const silentHardwareNotifier: HardwareLinkNotifier = {
@@ -99,6 +100,8 @@ export default function createEmbeddedProjectStoreEnvironment({
 				simulationMode = mode;
 			},
 			getAutoOpenHmiSimulationOnStart: () => false,
+			getSimulationViewAutoOpenHintSeen: () => true,
+			setSimulationViewAutoOpenHintSeen: () => {},
 			getScene3dDisplayMode: () => null,
 			setScene3dDisplayMode: () => {},
 		},

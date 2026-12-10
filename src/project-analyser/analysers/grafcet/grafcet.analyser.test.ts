@@ -2,10 +2,12 @@ import { Dialect } from "@/expression-language/dialect.enum";
 import ConnectionBuilder from "@/schemas/grafcet/builders/connection.builder";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
+import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-source.builder";
 import TransitionBuilder from "@/schemas/grafcet/builders/transition.builder";
 import ProjectBuilder from "@/schemas/project/builders/project.builder";
 import VariableBuilder from "@/schemas/variable/builders/variable.builder";
-import GrafcetAnalyser, { getStepVariableId } from "./grafcet.analyser";
+import GrafcetAnalyser from "./grafcet.analyser";
+import { getStepVariableId } from "./grafcet-variable-ids";
 
 describe("GrafcetAnalyser", () => {
 	const grafcetAnalyser = new GrafcetAnalyser();
@@ -22,6 +24,70 @@ describe("GrafcetAnalyser", () => {
 			expect(id1).not.toBe(id2);
 		});
 	});
+
+	/**
+	 * Analyses a grafcet described by its steps and `[from, to]` transitions. A string
+	 * destination is a source referral, designating the step number of `referrals`.
+	 */
+	function analyseSequences(
+		steps: { number: number; initial?: boolean }[],
+		transitions: [number[], (number | string)[]][],
+		referrals: Record<string, number> = {},
+	) {
+		const builder = new GrafcetBuilder().id("grafcet-1").name("Test");
+		steps.forEach(({ number, initial }) =>
+			builder.addStep(
+				new StepBuilder()
+					.id(`s${number}`)
+					.number(number)
+					.initial(initial ?? false)
+					.build(),
+			),
+		);
+		Object.entries(referrals).forEach(([id, number]) =>
+			builder.addStepReferralSource(
+				new StepReferralSourceBuilder().id(id).targetStepNumber(number).build(),
+			),
+		);
+		let connectionIndex = 0;
+		transitions.forEach(([froms, tos], i) => {
+			builder.addTransition(
+				new TransitionBuilder().id(`t${i}`).expression("VRAI").build(),
+			);
+			froms.forEach((from) =>
+				builder.addConnection(
+					new ConnectionBuilder()
+						.id(`c${connectionIndex++}`)
+						.source("step", `s${from}`, "source:successor")
+						.target("transition", `t${i}`, "target:predecessor")
+						.build(),
+				),
+			);
+			tos.forEach((to) =>
+				builder.addConnection(
+					new ConnectionBuilder()
+						.id(`c${connectionIndex++}`)
+						.source("transition", `t${i}`, "source:successor")
+						.target(
+							typeof to === "number" ? "step" : "step-referral-source",
+							typeof to === "number" ? `s${to}` : to,
+							"target:predecessor",
+						)
+						.build(),
+				),
+			);
+		});
+		const grafcet = builder.build();
+		const project = new ProjectBuilder()
+			.id("project-1")
+			.name("Test")
+			.author("Author")
+			.build();
+		return grafcetAnalyser.analyse(grafcet, project, [
+			...project.variables,
+			...grafcetAnalyser.generateVariables(grafcet, Dialect.FR),
+		]).issues;
+	}
 
 	describe("analyse", () => {
 		it("returns no issues for valid grafcet with initial step", () => {
@@ -84,8 +150,7 @@ describe("GrafcetAnalyser", () => {
 			const initialStepError = result.issues.find(
 				(issue) =>
 					issue.source.sourceType === "grafcet" &&
-					(issue.code === "GRAFCET_NO_INITIAL_STEP" ||
-						issue.code === "GRAFCET_MULTIPLE_INITIAL_STEPS"),
+					issue.code === "GRAFCET_NO_INITIAL_STEP",
 			);
 			expect(initialStepError).toBeDefined();
 			expect(initialStepError?.severity).toBe("error");
@@ -514,103 +579,9 @@ describe("GrafcetAnalyser", () => {
 			expect(result.stepsVariables).toEqual([]);
 			// Should have error about missing initial step
 			const initialStepError = result.issues.find(
-				(i) =>
-					i.code === "GRAFCET_NO_INITIAL_STEP" ||
-					i.code === "GRAFCET_MULTIPLE_INITIAL_STEPS",
+				(i) => i.code === "GRAFCET_NO_INITIAL_STEP",
 			);
 			expect(initialStepError).toBeDefined();
-		});
-
-		it("detects multiple initial steps", () => {
-			const step1 = new StepBuilder()
-				.id("step-1")
-				.number(1)
-				.initial()
-				.position(0, 0)
-				.build();
-			const step2 = new StepBuilder()
-				.id("step-2")
-				.number(2)
-				.initial()
-				.position(0, 100)
-				.build();
-			const grafcet = new GrafcetBuilder()
-				.id("grafcet-1")
-				.name("Test")
-				.addSteps(step1, step2)
-				.build();
-			const project = new ProjectBuilder()
-				.id("project-1")
-				.name("Test")
-				.author("Author")
-				.build();
-
-			const result = grafcetAnalyser.analyse(grafcet, project, [
-				...project.variables,
-				...grafcetAnalyser.generateVariables(grafcet, Dialect.FR),
-			]);
-
-			const initialStepError = result.issues.find(
-				(i) =>
-					i.code === "GRAFCET_NO_INITIAL_STEP" ||
-					i.code === "GRAFCET_MULTIPLE_INITIAL_STEPS",
-			);
-			expect(initialStepError).toBeDefined();
-			expect(initialStepError?.severity).toBe("error");
-		});
-
-		it("returns no connectivity error for a single connected chain", () => {
-			// step-1 →[trans-1]→ step-2
-			const step1 = new StepBuilder()
-				.id("step-1")
-				.number(1)
-				.initial()
-				.position(0, 0)
-				.build();
-			const step2 = new StepBuilder()
-				.id("step-2")
-				.number(2)
-				.position(0, 200)
-				.build();
-			const trans1 = new TransitionBuilder()
-				.id("trans-1")
-				.expression("E1")
-				.position(0, 100)
-				.build();
-			const conn1 = new ConnectionBuilder()
-				.id("conn-1")
-				.source("step", "step-1", "source:successor")
-				.target("transition", "trans-1", "target:predecessor")
-				.build();
-			const conn2 = new ConnectionBuilder()
-				.id("conn-2")
-				.source("transition", "trans-1", "source:successor")
-				.target("step", "step-2", "target:predecessor")
-				.build();
-			const grafcet = new GrafcetBuilder()
-				.id("grafcet-1")
-				.name("Test")
-				.addSteps(step1, step2)
-				.addTransition(trans1)
-				.addConnections(conn1, conn2)
-				.build();
-			const project = new ProjectBuilder()
-				.id("project-1")
-				.name("Test")
-				.author("Author")
-				.build();
-
-			const result = grafcetAnalyser.analyse(grafcet, project, [
-				...project.variables,
-				...grafcetAnalyser.generateVariables(grafcet, Dialect.FR),
-			]);
-
-			const connectivityError = result.issues.find(
-				(i) =>
-					i.source.sourceType === "grafcet" &&
-					i.code === "GRAFCET_DISCONNECTED_COMPONENTS",
-			);
-			expect(connectivityError).toBeUndefined();
 		});
 
 		it("detects a step unreachable from the initial step, even in an undirected-connected grafcet", () => {
@@ -1056,118 +1027,132 @@ describe("GrafcetAnalyser", () => {
 			).toBeUndefined();
 		});
 
-		it("detects two disconnected cycles in the same grafcet", () => {
-			// Cycle A: step-1 →[trans-1]→ step-2
-			// Cycle B: step-3 →[trans-2]→ step-4  (no connection to cycle A)
-			const step1 = new StepBuilder()
-				.id("step-1")
-				.number(1)
-				.initial()
-				.position(0, 0)
-				.build();
-			const step2 = new StepBuilder()
-				.id("step-2")
-				.number(2)
-				.position(0, 200)
-				.build();
-			const step3 = new StepBuilder()
-				.id("step-3")
-				.number(3)
-				.initial(false)
-				.position(400, 0)
-				.build();
-			const step4 = new StepBuilder()
-				.id("step-4")
-				.number(4)
-				.position(400, 200)
-				.build();
-			const trans1 = new TransitionBuilder()
-				.id("trans-1")
-				.expression("E1")
-				.position(0, 100)
-				.build();
-			const trans2 = new TransitionBuilder()
-				.id("trans-2")
-				.expression("E2")
-				.position(400, 100)
-				.build();
-			const connA1 = new ConnectionBuilder()
-				.id("conn-a1")
-				.source("step", "step-1", "source:successor")
-				.target("transition", "trans-1", "target:predecessor")
-				.build();
-			const connA2 = new ConnectionBuilder()
-				.id("conn-a2")
-				.source("transition", "trans-1", "source:successor")
-				.target("step", "step-2", "target:predecessor")
-				.build();
-			const connB1 = new ConnectionBuilder()
-				.id("conn-b1")
-				.source("step", "step-3", "source:successor")
-				.target("transition", "trans-2", "target:predecessor")
-				.build();
-			const connB2 = new ConnectionBuilder()
-				.id("conn-b2")
-				.source("transition", "trans-2", "source:successor")
-				.target("step", "step-4", "target:predecessor")
-				.build();
-			const grafcet = new GrafcetBuilder()
-				.id("grafcet-1")
-				.name("Test")
-				.addSteps(step1, step2, step3, step4)
-				.addTransitions(trans1, trans2)
-				.addConnections(connA1, connA2, connB1, connB2)
-				.build();
-			const project = new ProjectBuilder()
-				.id("project-1")
-				.name("Test")
-				.author("Author")
-				.build();
+		const codesOf = (issues: { code: string }[]) => issues.map((i) => i.code);
 
-			const result = grafcetAnalyser.analyse(grafcet, project, [
-				...project.variables,
-				...grafcetAnalyser.generateVariables(grafcet, Dialect.FR),
-			]);
-
-			const connectivityError = result.issues.find(
-				(i) =>
-					i.source.sourceType === "grafcet" &&
-					i.code === "GRAFCET_DISCONNECTED_COMPONENTS",
+		it("accepts two initial steps in the same network", () => {
+			const issues = analyseSequences(
+				[
+					{ number: 0, initial: true },
+					{ number: 1 },
+					{ number: 10, initial: true },
+					{ number: 11 },
+				],
+				[
+					[[0], [1]],
+					[[10], [11]],
+					[
+						[1, 11],
+						[0, 10],
+					],
+				],
 			);
-			expect(connectivityError).toBeDefined();
-			expect(connectivityError?.severity).toBe("error");
-			expect(connectivityError?.source.sourceId).toBe("grafcet-1");
+
+			expect(issues.filter((i) => i.source.sourceType === "grafcet")).toEqual(
+				[],
+			);
 		});
 
-		it("returns no connectivity error when grafcet has no connections at all", () => {
-			const step1 = new StepBuilder()
-				.id("step-1")
-				.number(1)
-				.initial()
-				.position(0, 0)
-				.build();
-			const grafcet = new GrafcetBuilder()
-				.id("grafcet-1")
-				.name("Test")
-				.addStep(step1)
-				.build();
-			const project = new ProjectBuilder()
-				.id("project-1")
-				.name("Test")
-				.author("Author")
-				.build();
-
-			const result = grafcetAnalyser.analyse(grafcet, project, [
-				...project.variables,
-				...grafcetAnalyser.generateVariables(grafcet, Dialect.FR),
-			]);
-
-			const connectivityError = result.issues.find(
-				(i) =>
-					i.source.sourceType === "grafcet" &&
-					i.code === "GRAFCET_DISCONNECTED_COMPONENTS",
+		it("accepts two independent sequences, each with its initial step", () => {
+			const issues = analyseSequences(
+				[
+					{ number: 0, initial: true },
+					{ number: 1 },
+					{ number: 10, initial: true },
+					{ number: 11 },
+				],
+				[
+					[[0], [1]],
+					[[1], [0]],
+					[[10], [11]],
+					[[11], [10]],
+				],
 			);
-			expect(connectivityError).toBeUndefined();
+
+			expect(issues.filter((i) => i.source.sourceType === "grafcet")).toEqual(
+				[],
+			);
+		});
+
+		it("reports the steps of an independent sequence without an initial step", () => {
+			const issues = analyseSequences(
+				[
+					{ number: 0, initial: true },
+					{ number: 1 },
+					{ number: 10 },
+					{ number: 11 },
+				],
+				[
+					[[0], [1]],
+					[[1], [0]],
+					[[10], [11]],
+					[[11], [10]],
+				],
+			);
+
+			const unreachable = issues.find(
+				(i) => i.code === "GRAFCET_UNREACHABLE_STEPS",
+			);
+			expect(unreachable?.params.stepNumbers).toBe("10, 11");
+		});
+
+		it("raises no predecessor issue for an initial step opening a second sequence", () => {
+			const issues = analyseSequences(
+				[
+					{ number: 0, initial: true },
+					{ number: 1 },
+					{ number: 10, initial: true },
+					{ number: 11 },
+				],
+				[
+					[[0], [1]],
+					[[1], [0]],
+					[[10], [11]],
+				],
+			);
+
+			expect(codesOf(issues)).not.toContain("STEP_NO_PREDECESSOR");
+		});
+
+		const twoColumns = (secondColumnTarget: string) =>
+			analyseSequences(
+				[{ number: 0, initial: true }, { number: 1 }, { number: 2 }],
+				[
+					[[0], [1]],
+					[[1], [secondColumnTarget]],
+					[[2], ["to0"]],
+				],
+				{ to2: 2, to0: 0 },
+			);
+
+		it("follows step referrals to reach a second column", () => {
+			const issues = twoColumns("to2");
+
+			expect(codesOf(issues)).not.toContain("GRAFCET_UNREACHABLE_STEPS");
+			expect(codesOf(issues)).not.toContain("GRAFCET_DEAD_END_STEPS");
+		});
+
+		it("reports a column no referral leads to", () => {
+			const issues = twoColumns("to0");
+
+			const unreachable = issues.find(
+				(i) => i.code === "GRAFCET_UNREACHABLE_STEPS",
+			);
+			expect(unreachable?.params.stepNumbers).toBe("2");
+		});
+
+		it("sees a dead end next to a cycle closed by a referral", () => {
+			const issues = analyseSequences(
+				[{ number: 0, initial: true }, { number: 1 }, { number: 2 }],
+				[
+					[[0], [1]],
+					[[1], ["to0"]],
+					[[1], [2]],
+				],
+				{ to0: 0 },
+			);
+
+			const deadEnd = issues.find((i) => i.code === "GRAFCET_DEAD_END_STEPS");
+			expect(deadEnd?.params.stepNumbers).toBe("2");
 		});
 
 		it("returns no connection-type error for a valid chain", () => {

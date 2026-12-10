@@ -2,7 +2,14 @@ import { Dialect } from "@/expression-language/dialect.enum";
 import { Keyword } from "@/expression-language/keyword.enum";
 import { getKeywordString } from "@/expression-language/keywords";
 import { parseConstantLiteral } from "@/schemas/variable/constant-value";
-import Grafcet from "../grafcet/grafcet.schema";
+import Grafcet, {
+	MACRO_EXPANSION_NAME_PREFIX,
+} from "../grafcet/grafcet.schema";
+import StepNumberChangeHelper, {
+	type StepNumberChange,
+} from "../grafcet/helpers/step-number-change.helper";
+import buildMacroExpansion from "../grafcet/builders/macro-expansion.builder";
+import MacroStepHelper from "../grafcet/helpers/macro-step.helper";
 import Ladder, { DEFAULT_MAIN_NAME } from "../ladder/ladder.schema";
 import Program, { PROGRAM_TYPES, ProgramType } from "../program/program.schema";
 import { createRandomId } from "@/ids";
@@ -57,7 +64,7 @@ export type Exercise = {
  * peuvent ainsi cohabiter, et une version ancienne de l'application peut lister tous les
  * projets tout en refusant proprement d'ouvrir ceux qui la dépassent.
  */
-export const PROJECT_SCHEMA_VERSION = 6;
+export const PROJECT_SCHEMA_VERSION = 7;
 
 export default class Project {
 	id: string;
@@ -125,8 +132,8 @@ export default class Project {
 	/** Programmes pris en compte par l'analyse, la compilation et la simulation : les programmes
 	 * exclus de l'exécution (illustratifs) n'en font pas partie. */
 	getExecutedPrograms(): Program[] {
-		return Object.values(this.programs).filter(
-			(program) => !program.excludedFromExecution,
+		return Object.values(this.programs).filter((program) =>
+			program.isExecutedAmong(this.programs),
 		);
 	}
 
@@ -145,8 +152,8 @@ export default class Project {
 	}
 
 	getExecutedGrafcets(): Grafcet[] {
-		return Object.values(this.grafcets).filter(
-			(grafcet) => !grafcet.excludedFromExecution,
+		return Object.values(this.grafcets).filter((grafcet) =>
+			grafcet.isExecutedAmong(this.programs),
 		);
 	}
 
@@ -199,6 +206,46 @@ export default class Project {
 		const grafcet = new Grafcet(createRandomId(), name);
 		this.addProgram(grafcet);
 		return grafcet;
+	}
+
+	/** Adds the expansion of a new macro, numbered after the highest of the project. */
+	createMacroExpansion(): Grafcet {
+		const macroNumber = MacroStepHelper.getNextMacroNumber(this.programs);
+		const grafcet = buildMacroExpansion(
+			this.availableMacroExpansionName(macroNumber),
+			macroNumber,
+		);
+		this.addProgram(grafcet);
+		return grafcet;
+	}
+
+	/** "Expansion_M5", suffixed when another program already has that name. */
+	availableMacroExpansionName(macroNumber: number): string {
+		const name = `${MACRO_EXPANSION_NAME_PREFIX}${macroNumber}`;
+		return Object.values(this.programs).some((program) => program.name === name)
+			? this.nextProgramName(name)
+			: name;
+	}
+
+	/**
+	 * Sets the macro number of an expansion. A generated name ("Expansion_M5", possibly suffixed
+	 * by a collision) follows the number; any other name is kept.
+	 */
+	setMacroExpansionNumber(expansionId: string, macroNumber: number | "") {
+		const expansion = this.getGrafcet(expansionId);
+		if (!expansion?.isMacroExpansion()) return;
+		const previous = expansion.macroNumber;
+		const followsNumber =
+			typeof previous === "number" &&
+			typeof macroNumber === "number" &&
+			new RegExp(`^${MACRO_EXPANSION_NAME_PREFIX}${previous}(_\\d+)?$`).test(
+				expansion.name,
+			);
+		expansion.macroNumber = macroNumber;
+		if (followsNumber) {
+			expansion.name = this.availableMacroExpansionName(macroNumber);
+		}
+		this.touch();
 	}
 
 	//=============== LADDER ===============
@@ -366,14 +413,39 @@ export default class Project {
 	/**
 	 * Rewrites every reference to the renamed mnemonics (`{ from: to }`) in all the grafcets,
 	 * ladders and HMI pages. The renames apply simultaneously: swapping two names is safe.
+	 * `exceptProgramId` leaves one program untouched.
 	 */
-	renameMnemonicReferences(renames: Record<string, string>): void {
+	renameMnemonicReferences(
+		renames: Record<string, string>,
+		exceptProgramId?: string,
+	): void {
 		if (Object.keys(renames).length === 0) return;
 		Object.values(this.programs).forEach((program) => {
+			if (program.id === exceptProgramId) return;
 			program.renameVariableReferences(renames, this.dialect);
 		});
 		Object.values(this.hmiPages).forEach((page) => {
 			page.renameVariableReferences(renames);
+		});
+	}
+
+	/**
+	 * Makes every expression and referral of the project follow renumbered steps or macros, in
+	 * the grafcets, ladders and HMI pages. `exceptProgramId` leaves one program untouched, for the
+	 * one whose own edit already carries the change.
+	 */
+	followStepNumberChanges(
+		changes: StepNumberChange[],
+		exceptProgramId?: string,
+	): void {
+		if (changes.length === 0) return;
+		this.renameMnemonicReferences(
+			StepNumberChangeHelper.toMnemonicRenames(changes),
+			exceptProgramId,
+		);
+		Object.values(this.grafcets).forEach((grafcet) => {
+			if (grafcet.id !== exceptProgramId)
+				StepNumberChangeHelper.renumberReferrals(grafcet, changes);
 		});
 	}
 

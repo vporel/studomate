@@ -1,14 +1,40 @@
+import type Program from "@/schemas/program/program.schema";
 import Grafcet from "../grafcet.schema";
-import {
+import type MacroStep from "../macro-step.schema";
+import StepReferralSource, {
 	STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 	StepReferralSourceHandleTargetPredecessorType,
 } from "../step-referral-source.schema";
 import Step, { STEP_HANDLE_TARGET_PREDECESSOR } from "../step.schema";
 import Transition from "../transition.schema";
 import JunctionOrEndHelper from "./junction-or-end.helper";
+import StepReferralHelper from "./step-referral.helper";
 import TransitionHelper from "./transition.helper";
 
 export default class StepReferralSourceHelper {
+	/**
+	 * Returns the step or macro-step of the grafcet the referral leads to, or undefined when the
+	 * referral does not exist or designates nothing in the grafcet.
+	 */
+	static getReferredStep(
+		stepReferralSourceId: string,
+		grafcet: Grafcet,
+		programs: Record<string, Program>,
+	): Step | MacroStep | undefined {
+		const referralSource = grafcet.getElementByIdAndType<StepReferralSource>(
+			stepReferralSourceId,
+			"step-referral-source",
+		);
+		return referralSource
+			? StepReferralHelper.resolve(
+					referralSource.data.targetKind,
+					referralSource.data.targetStepNumber,
+					grafcet,
+					programs,
+				)
+			: undefined;
+	}
+
 	/**
 	 * Checks if the step referral source has a predecessor (no orphan step referral source)
 	 */
@@ -33,7 +59,7 @@ export default class StepReferralSourceHelper {
 	static getDirectUniquePredecessorStep(
 		stepReferralSourceId: string,
 		grafcet: Grafcet,
-	): Step | null {
+	): Step | MacroStep | null {
 		const connectionsToStepReferralSource =
 			grafcet.getConnectionsByElementIdAndHandle(
 				stepReferralSourceId,
@@ -52,10 +78,8 @@ export default class StepReferralSourceHelper {
 		);
 		if (connectionsToTransition.length !== 1) return null;
 		const connectionToTransition = connectionsToTransition[0];
-		if (connectionToTransition.source.type !== "step") return null;
-		const predecessorStep = grafcet.getElementByIdAndType<Step>(
+		const predecessorStep = grafcet.getStepOrMacroStep(
 			connectionToTransition.source.id,
-			"step",
 		);
 		return predecessorStep || null;
 	}
@@ -63,13 +87,13 @@ export default class StepReferralSourceHelper {
 	static getPredecessorSteps(
 		stepReferralSourceId: string,
 		grafcet: Grafcet,
-	): Step[] {
+	): (Step | MacroStep)[] {
 		const connectionsToStepReferralSource =
 			grafcet.getConnectionsByElementIdAndHandle(
 				stepReferralSourceId,
 				STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 			);
-		const predecessorSteps: Step[] = [];
+		const predecessorSteps: (Step | MacroStep)[] = [];
 		for (const connection of connectionsToStepReferralSource) {
 			switch (
 				connection.source.type as StepReferralSourceHandleTargetPredecessorType

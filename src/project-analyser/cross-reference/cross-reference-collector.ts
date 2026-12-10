@@ -29,7 +29,9 @@ export default class CrossReferenceCollector {
 				.flatMap((ladder) => collectLadderReferences(ladder, dialect)),
 			...project
 				.getExecutedGrafcets()
-				.flatMap((grafcet) => collectGrafcetReferences(grafcet, dialect)),
+				.flatMap((grafcet) =>
+					collectGrafcetReferences(grafcet, dialect, project.programs),
+				),
 			...Object.values(project.hmiPages).flatMap((page) =>
 				collectHmiReferences(page),
 			),

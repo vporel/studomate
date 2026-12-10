@@ -118,7 +118,10 @@ export default class ConnectionsValidator {
 				(c.target.id === connection.targetId &&
 					c.target.handle === connection.targetHandle),
 		);
-		if (sourceType == "transition" && targetType == "step") {
+		if (
+			sourceType == "transition" &&
+			(targetType == "step" || targetType == "macro-step")
+		) {
 			return targetElementConnections.length == 0; //A step can only have one incoming transition other possibilities are from junctions
 		}
 		return false;
