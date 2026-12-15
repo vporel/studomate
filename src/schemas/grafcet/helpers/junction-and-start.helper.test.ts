@@ -2,6 +2,7 @@ import ConnectionBuilder from "../builders/connection.builder";
 import GrafcetBuilder from "../builders/grafcet.builder";
 import JunctionAndStartBuilder from "../builders/junction-and-start.builder";
 import StepBuilder from "../builders/step.builder";
+import StepReferralSourceBuilder from "../builders/step-referral-source.builder";
 import TransitionBuilder from "../builders/transition.builder";
 import JunctionAndStartHelper from "./junction-and-start.helper";
 
@@ -14,7 +15,7 @@ describe("JunctionAndStartHelper.getSuccessorSteps", () => {
 	const toBranch = (
 		id: string,
 		branch: string,
-		type: "step" | "transition",
+		type: "step" | "transition" | "step-referral-source",
 		target: string,
 	) =>
 		new ConnectionBuilder()
@@ -28,6 +29,7 @@ describe("JunctionAndStartHelper.getSuccessorSteps", () => {
 			JunctionAndStartHelper.getSuccessorSteps(
 				"nope",
 				new GrafcetBuilder().build(),
+				{},
 			),
 		).toEqual([]);
 	});
@@ -42,7 +44,7 @@ describe("JunctionAndStartHelper.getSuccessorSteps", () => {
 			)
 			.build();
 
-		expect(JunctionAndStartHelper.getSuccessorSteps("j", grafcet)).toEqual([
+		expect(JunctionAndStartHelper.getSuccessorSteps("j", grafcet, {})).toEqual([
 			s1,
 			s2,
 		]);
@@ -59,9 +61,29 @@ describe("JunctionAndStartHelper.getSuccessorSteps", () => {
 			)
 			.build();
 
-		expect(JunctionAndStartHelper.getSuccessorSteps("j", grafcet)).toEqual([
+		expect(JunctionAndStartHelper.getSuccessorSteps("j", grafcet, {})).toEqual([
 			s1,
 		]);
+	});
+
+	it("resolves the step designated by a referral on a branch", () => {
+		const referral = new StepReferralSourceBuilder()
+			.id("r")
+			.targetStepNumber(2)
+			.build();
+		const grafcet = new GrafcetBuilder()
+			.addJunctionAndStart(junction)
+			.addSteps(s1, s2)
+			.addStepReferralsSources(referral)
+			.addConnections(
+				toBranch("c1", b1, "step", "s1"),
+				toBranch("c2", b2, "step-referral-source", "r"),
+			)
+			.build();
+
+		expect(
+			JunctionAndStartHelper.getSuccessorSteps("j", grafcet, {}),
+		).toEqual([s1, s2]);
 	});
 
 	it("throws when a branch is connected to something else than a step", () => {
@@ -72,7 +94,7 @@ describe("JunctionAndStartHelper.getSuccessorSteps", () => {
 			.build();
 
 		expect(() =>
-			JunctionAndStartHelper.getSuccessorSteps("j", grafcet),
+			JunctionAndStartHelper.getSuccessorSteps("j", grafcet, {}),
 		).toThrow("should be connected to steps");
 	});
 });

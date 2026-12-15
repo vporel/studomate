@@ -28,6 +28,7 @@ function blockReferences(
 	element: BlockElement,
 	ladder: Ladder,
 	section: Section,
+	sectionNumber: number,
 	dialect: Dialect,
 ): RawReference[] {
 	const definition = BLOCK_DEFINITIONS[element.data.blockType];
@@ -40,6 +41,7 @@ function blockReferences(
 		locationKind: "ladder-block-pin" as const,
 	};
 	const locationParams = (port: string) => ({
+		sectionNumber,
 		sectionTitle: section.title,
 		gridRow: element.position.row,
 		blockType: element.data.blockType,
@@ -98,6 +100,7 @@ function elementReferences(
 	element: LadderElement,
 	ladder: Ladder,
 	section: Section,
+	sectionNumber: number,
 	dialect: Dialect,
 ): RawReference[] {
 	const base = {
@@ -105,6 +108,7 @@ function elementReferences(
 		programType: "ladder" as const,
 		locationId: element.id,
 		locationParams: {
+			sectionNumber,
 			sectionTitle: section.title,
 			gridRow: element.position.row,
 		},
@@ -131,7 +135,7 @@ function elementReferences(
 		];
 	}
 	if (element.type === "block") {
-		return blockReferences(element, ladder, section, dialect);
+		return blockReferences(element, ladder, section, sectionNumber, dialect);
 	}
 	return [];
 }
@@ -145,10 +149,12 @@ export default function collectLadderReferences(
 	dialect: Dialect,
 ): RawReference[] {
 	const refs: RawReference[] = [];
-	for (const section of ladder.sections) {
+	ladder.sections.forEach((section, index) => {
 		for (const element of section.elements) {
-			refs.push(...elementReferences(element, ladder, section, dialect));
+			refs.push(
+				...elementReferences(element, ladder, section, index + 1, dialect),
+			);
 		}
-	}
+	});
 	return refs;
 }

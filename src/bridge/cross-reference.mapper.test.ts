@@ -23,7 +23,7 @@ const crossRefs: CrossReference[] = [
 				programType: "ladder",
 				locationId: "coil-1",
 				locationKind: "ladder-coil",
-				locationParams: { sectionTitle: "Marche", gridRow: 1 },
+				locationParams: { sectionNumber: 3, sectionTitle: "Marche", gridRow: 1 },
 			},
 			{
 				access: "read",
@@ -57,6 +57,27 @@ describe("CrossReferenceMapper", () => {
 		expect(row.readers[0].label).toContain("Cycle principal");
 	});
 
+	it("place le numéro du réseau avant son titre, ou seul si le titre est vide", () => {
+		const withParams = (sectionTitle: string): CrossReference[] => [
+			{
+				variableName: "Moteur",
+				references: [
+					{
+						...crossRefs[0].references[0],
+						locationParams: { sectionNumber: 3, sectionTitle, gridRow: 1 },
+					},
+				],
+			},
+		];
+		const label = (title: string, locale: "fr" | "en" | "es") =>
+			CrossReferenceMapper.analyserToApp(withParams(title), project(), locale)[0]
+				.writers[0].label;
+		expect(label("Marche", "fr")).toContain("réseau 3 « Marche » · ligne 1");
+		expect(label("", "fr")).toContain("réseau 3 · ligne 1");
+		expect(label("Run", "en")).toContain('network 3 "Run" · row 1');
+		expect(label("", "es")).toContain("red 3 · fila 1");
+	});
+
 	it("localise le libellé en anglais", () => {
 		const [row] = CrossReferenceMapper.analyserToApp(
 			crossRefs,
@@ -80,6 +101,7 @@ describe("CrossReferenceMapper", () => {
 							locationId: "blk-1",
 							locationKind: "ladder-block-pin",
 							locationParams: {
+								sectionNumber: 1,
 								sectionTitle: "Tempo",
 								blockType: "timer",
 								blockName: "Tempo1",

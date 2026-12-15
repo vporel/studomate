@@ -33,9 +33,9 @@
 		"text": "texto"
 	},
 	"location": {
-		"ladder-contact": "{programName} · red \"{sectionTitle}\" · fila {gridRow} · contacto",
-		"ladder-coil": "{programName} · red \"{sectionTitle}\" · fila {gridRow} · bobina",
-		"ladder-block-pin": "{programName} · red \"{sectionTitle}\" · bloque {blockLabel} · pin {port}",
+		"ladder-contact": "{programName} · red {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · fila {gridRow} · contacto",
+		"ladder-coil": "{programName} · red {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · fila {gridRow} · bobina",
+		"ladder-block-pin": "{programName} · red {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · bloque {blockLabel} · pin {port}",
 		"grafcet-transition": "{programName} · receptividad de la transición",
 		"grafcet-action-boolean": "{programName} · etapa {stepNumber} · acción",
 		"grafcet-action-assign": "{programName} · etapa {stepNumber} · acción",

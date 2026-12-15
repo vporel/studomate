@@ -5,8 +5,11 @@ import StepReferralSource, {
 	STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 	StepReferralSourceHandleTargetPredecessorType,
 } from "../step-referral-source.schema";
-import Step, { STEP_HANDLE_TARGET_PREDECESSOR } from "../step.schema";
-import Transition from "../transition.schema";
+import Step from "../step.schema";
+import Transition, {
+	TRANSITION_HANDLE_TARGET_PREDECESSOR,
+} from "../transition.schema";
+import { JUNCTION_HANDLE_PIVOT } from "../junction.schema";
 import JunctionOrEndHelper from "./junction-or-end.helper";
 import StepReferralHelper from "./step-referral.helper";
 import TransitionHelper from "./transition.helper";
@@ -52,9 +55,10 @@ export default class StepReferralSourceHelper {
 
 	/**
 	 * Returns the step that is before the step referral source, if it exists
-	 * The step should be linked to the step referral source through a transition
-	 * Returns null if for example a junction is between the transition and the step referral source,
-	 * because in this case we can't determine which step is before the step referral source
+	 * The step should be linked to the step referral source through a transition, possibly
+	 * followed by an AND divergence
+	 * Returns null if for example an OR convergence is between the transition and the step referral
+	 * source, because in this case we can't determine which step is before the step referral source
 	 */
 	static getDirectUniquePredecessorStep(
 		stepReferralSourceId: string,
@@ -66,15 +70,20 @@ export default class StepReferralSourceHelper {
 				STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR,
 			);
 		if (connectionsToStepReferralSource.length !== 1) return null;
-		const connectionToStepReferralSource = connectionsToStepReferralSource[0];
+		const { source } = connectionsToStepReferralSource[0];
+		const transitionId =
+			source.type === "junction-and-start"
+				? StepReferralSourceHelper.getDivergenceTransitionId(source.id, grafcet)
+				: source.id;
+		if (!transitionId) return null;
 		const predecessorTransition = grafcet.getElementByIdAndType<Transition>(
-			connectionToStepReferralSource.source.id,
+			transitionId,
 			"transition",
 		);
 		if (!predecessorTransition) return null;
 		const connectionsToTransition = grafcet.getConnectionsByElementIdAndHandle(
 			predecessorTransition.id,
-			STEP_HANDLE_TARGET_PREDECESSOR,
+			TRANSITION_HANDLE_TARGET_PREDECESSOR,
 		);
 		if (connectionsToTransition.length !== 1) return null;
 		const connectionToTransition = connectionsToTransition[0];
@@ -82,6 +91,17 @@ export default class StepReferralSourceHelper {
 			connectionToTransition.source.id,
 		);
 		return predecessorStep || null;
+	}
+
+	/** The transition feeding an AND divergence through its pivot. */
+	private static getDivergenceTransitionId(
+		junctionAndStartId: string,
+		grafcet: Grafcet,
+	): string | undefined {
+		return grafcet.getConnectionsByElementIdAndHandle(
+			junctionAndStartId,
+			JUNCTION_HANDLE_PIVOT,
+		)[0]?.source.id;
 	}
 
 	static getPredecessorSteps(
@@ -123,9 +143,21 @@ export default class StepReferralSourceHelper {
 
 					break;
 				}
+				case "junction-and-start": {
+					const transitionId =
+						StepReferralSourceHelper.getDivergenceTransitionId(
+							connection.source.id,
+							grafcet,
+						);
+					if (transitionId)
+						predecessorSteps.push(
+							...TransitionHelper.getPredecessorSteps(transitionId, grafcet),
+						);
+					break;
+				}
 				default:
 					throw new Error(
-						`Unexpected source type ${connection.source.type} on handle ${STEP_HANDLE_TARGET_PREDECESSOR} of step referral source ${stepReferralSourceId}`,
+						`Unexpected source type ${connection.source.type} on handle ${STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR} of step referral source ${stepReferralSourceId}`,
 					);
 			}
 		}

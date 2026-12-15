@@ -121,6 +121,16 @@ describe("collectLadderReferences", () => {
 		});
 	});
 
+	it("numérote les réseaux à partir de 1, dans l'ordre des sections", () => {
+		const ladder = new Ladder("lad-1", "Ladder 1", [
+			new Section("s1", "A", "", [createContactElement("X", "NO", 0, 0)], []),
+			new Section("s2", "B", "", [createContactElement("Y", "NO", 0, 0)], []),
+		]);
+		const refs = collectLadderReferences(ladder, Dialect.FR);
+		expect(find(refs, "X")[0].locationParams.sectionNumber).toBe(1);
+		expect(find(refs, "Y")[0].locationParams.sectionNumber).toBe(2);
+	});
+
 	it("lit l'entrée et écrit la sortie d'un bloc convert", () => {
 		const ladder = ladderWith(
 			createConvertBlockElement(0, 1, {
