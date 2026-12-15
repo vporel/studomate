@@ -54,7 +54,9 @@ function getTimerElapsedDisplay(
 function fitTextareaHeight(el: HTMLTextAreaElement | null): void {
 	if (!el) return;
 	el.style.height = "auto";
-	el.style.height = el.scrollHeight + "px";
+	// A page that is not displayed has no layout: `scrollHeight` is 0 and a fixed height of 0px
+	// would hide the text until the next edit. The height is set again once the page is shown.
+	if (el.scrollHeight > 0) el.style.height = el.scrollHeight + "px";
 }
 
 /** Alt+↑ / Alt+↓ type the edge symbols. AltGr, reported as Ctrl+Alt on Windows, is left alone. */
@@ -76,13 +78,13 @@ const TransitionNode: FC<TransitionNodeProps> = ({ id, data, selected }) => {
 		saveExpression,
 		error,
 	] = useWithTextNodeValue(id, "transition", data, "expression");
+	const pageVisible = usePageVisible();
 	// La hauteur impérative posée par `onChange` n'est pas réappliquée aux rendus suivants
 	// (blur, montage, mise à jour externe) : sans ce recalcul, la textarea retombe sur sa
 	// hauteur plafonnée et une scrollbar apparaît dès la 2ᵉ ligne.
 	React.useLayoutEffect(() => {
 		fitTextareaHeight(textareaRef.current);
-	}, [editingExpression]);
-	const pageVisible = usePageVisible();
+	}, [editingExpression, pageVisible]);
 	const observedValues = useProjectStore((state) =>
 		pageVisible ? state.observableExpressionsValues[id] : undefined,
 	);

@@ -85,6 +85,25 @@ const GrafcetContextMenu = ({
 	const canExport = useProjectStore((state) => state.capabilities.export);
 	const simulationManager = useProjectStore((state) => state.simulationManager);
 	const forcedVariables = useProjectStore((state) => state.forcedVariables);
+	const crossReference = useProjectStore(
+		(state) => state.capabilities.crossReference,
+	);
+	const setCrossReferenceFilter = useProjectStore(
+		(state) => state.setCrossReferenceFilter,
+	);
+	const setCrossReferenceResultVisible = useProjectStore(
+		(state) => state.setCrossReferenceResultVisible,
+	);
+	const openCrossReferences = useMemo(
+		() =>
+			crossReference
+				? (variable: string, exact: boolean) => {
+						setCrossReferenceFilter(variable, exact);
+						setCrossReferenceResultVisible(true);
+					}
+				: null,
+		[crossReference, setCrossReferenceFilter, setCrossReferenceResultVisible],
+	);
 	const onExport = useExportProgramPdf(getExportConfig);
 
 	const tMenuRaw = useT("grafcetEditor.menu");
@@ -140,12 +159,14 @@ const GrafcetContextMenu = ({
 				items.push(
 					...stepContextMenuItems(element as StepNodeType, tMenu, {
 						inSimulation,
+						canEdit,
 						grafcet,
 						workflowManager,
 						stepVariableId,
 						simulationManager,
 						forcedVariables,
 						programs: getPrograms(),
+						openCrossReferences,
 					}),
 				);
 			}
@@ -157,6 +178,7 @@ const GrafcetContextMenu = ({
 						programs: getPrograms(),
 						workflowManager,
 						openExpansion,
+						openCrossReferences,
 					}),
 				);
 			}
@@ -200,7 +222,7 @@ const GrafcetContextMenu = ({
 					),
 				);
 			}
-			if (!inSimulation) {
+			if (!inSimulation && canEdit) {
 				items.push(...commonNodeItems);
 			}
 		}
@@ -225,6 +247,7 @@ const GrafcetContextMenu = ({
 		forcedVariables,
 		getPrograms,
 		openExpansion,
+		openCrossReferences,
 		tMenu,
 		tToasts,
 		tActionTypes,
@@ -238,14 +261,18 @@ const GrafcetContextMenu = ({
 			const offersSomething =
 				props.element.type === "pane"
 					? canEdit || canExport
-					: canEdit || inSimulation;
+					: canEdit ||
+						inSimulation ||
+						(!!openCrossReferences &&
+							(props.element.type === "step" ||
+								props.element.type === "macro-step"));
 			if (!offersSomething) return;
 			setElement(props.element);
 			setPosition(props.position);
 			setScreenPosition(props.screenPosition);
 			show();
 		},
-		[show, canEdit, canExport, inSimulation],
+		[show, canEdit, canExport, inSimulation, openCrossReferences],
 	);
 	useContextMenuBus(contextMenuEvents, showMenu, hide);
 

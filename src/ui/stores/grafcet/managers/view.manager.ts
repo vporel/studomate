@@ -17,6 +17,10 @@ export const GRAFCET_FLOW_MAX_ZOOM = 2;
 /** Facteur de pas d'un clic sur zoom in/out — celui de React Flow (`scaleBy(1.2)`). */
 const ZOOM_STEP_FACTOR = 1.2;
 
+/** Class and attribute set by React Flow on each node's DOM element. */
+export const grafcetNodeSelector = (nodeId: string) =>
+	`.react-flow__node[data-id="${nodeId}"]`;
+
 /** Tolérance sur les coordonnées du viewport verrouillé (voir `syncFromInstance`). */
 const VIEWPORT_EPSILON = 1e-3;
 
@@ -105,6 +109,12 @@ export default class GrafcetViewManager extends AbstractHighlightingViewManager<
 
 		rafId = requestAnimationFrame(tryFocus);
 		this.pendingFocusFrame = { cancel: () => cancelAnimationFrame(rafId) };
+	}
+
+	scrollToNode(nodeId: string): void {
+		this.containerElement
+			?.querySelector(grafcetNodeSelector(nodeId))
+			?.scrollIntoView({ block: "center", inline: "center" });
 	}
 
 	/**

@@ -3,6 +3,7 @@ import { createTimerBlockElement } from "./function-blocks/timer.schema";
 import {
 	BLOCK_DEFINITIONS,
 	getBlockElementHeight,
+	getExposedVariablesBlockName,
 	getBlockElementWidth,
 	resolvePortSpecs,
 	resolveStructuralPorts,
@@ -175,5 +176,41 @@ describe("BLOCK_DEFINITIONS", () => {
 				),
 			).toThrow();
 		});
+	});
+});
+
+describe("getExposedVariablesBlockName", () => {
+	it("renvoie le nom d'un timer ou d'un compteur", () => {
+		expect(getExposedVariablesBlockName(defaultData("timer"))).toBe("T1");
+		expect(getExposedVariablesBlockName(defaultData("counter"))).toBe("C1");
+	});
+
+	it("renvoie undefined quand le nom n'est pas un mnémonique valide", () => {
+		const timer = defaultData("timer");
+		if (timer.blockType !== "timer") throw new Error("unreachable");
+		expect(
+			getExposedVariablesBlockName({
+				...timer,
+				params: { ...timer.params, name: "" },
+			}),
+		).toBeUndefined();
+		expect(
+			getExposedVariablesBlockName({
+				...timer,
+				params: { ...timer.params, name: "1 tempo" },
+			}),
+		).toBeUndefined();
+	});
+
+	it("renvoie undefined pour un bloc sans variables propres", () => {
+		for (const blockType of [
+			"user-program",
+			"compare",
+			"assign",
+			"arithmetic",
+			"convert",
+		] as const) {
+			expect(getExposedVariablesBlockName(defaultData(blockType))).toBeUndefined();
+		}
 	});
 });

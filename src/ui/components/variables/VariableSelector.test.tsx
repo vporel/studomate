@@ -732,7 +732,7 @@ describe("VariableSelector — menu contextuel", () => {
 		fireEvent.contextMenu(input());
 		fireEvent.click(screen.getByText("Références croisées"));
 
-		expect(setCrossReferenceFilter).toHaveBeenCalledWith("M0");
+		expect(setCrossReferenceFilter).toHaveBeenCalledWith("M0", true);
 		expect(setCrossReferenceResultVisible).toHaveBeenCalledWith(true);
 	});
 });

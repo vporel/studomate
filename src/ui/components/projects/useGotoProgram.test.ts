@@ -13,8 +13,14 @@ jest.mock("./ProjectContext");
 describe("useGotoProgram", () => {
 	const openPage = jest.fn();
 	const highlight = jest.fn();
+	const scrollToNode = jest.fn();
+	const scrollToSection = jest.fn();
 	const getActiveStoreManagers = jest.fn(() => ({
-		viewManager: { temporarilyHighlightNodesAndEdges: highlight },
+		viewManager: {
+			temporarilyHighlightNodesAndEdges: highlight,
+			scrollToNode,
+			scrollToSection,
+		},
 	}));
 
 	beforeEach(() => {
@@ -23,7 +29,14 @@ describe("useGotoProgram", () => {
 			selectorImplementation({
 				project: {
 					getGrafcet: (id: string) => (id === "g1" ? { name: "Feu" } : null),
-					getLadder: (id: string) => (id === "l1" ? { name: "Pompe" } : null),
+					getLadder: (id: string) =>
+						id === "l1"
+							? {
+									name: "Pompe",
+									findElement: (elementId: string) =>
+										elementId === "coil-1" ? { section: { id: "sec-2" } } : undefined,
+								}
+							: null,
 				},
 				grafcetsManager: { getActiveStoreManagers },
 				laddersManager: { getActiveStoreManagers },
@@ -87,6 +100,43 @@ describe("useGotoProgram", () => {
 		jest.advanceTimersByTime(100);
 
 		expect(highlight).toHaveBeenCalledWith(["step-1"], [], 3000);
+	});
+
+	it("scrolls a grafcet node into view along with the highlight", () => {
+		const { result } = renderHook(() => useGotoProgram(), {
+			wrapper: i18nWrapper(),
+		});
+
+		result.current("g1", "grafcet", "step-1");
+		jest.advanceTimersByTime(100);
+
+		expect(scrollToNode).toHaveBeenCalledWith("step-1");
+		expect(scrollToSection).not.toHaveBeenCalled();
+	});
+
+	it("scrolls to the ladder section holding the element", () => {
+		const { result } = renderHook(() => useGotoProgram(), {
+			wrapper: i18nWrapper(),
+		});
+
+		result.current("l1", "ladder", "coil-1");
+		jest.advanceTimersByTime(100);
+
+		expect(highlight).toHaveBeenCalledWith(["coil-1"], [], 3000);
+		expect(scrollToSection).toHaveBeenCalledWith("sec-2");
+		expect(scrollToNode).not.toHaveBeenCalled();
+	});
+
+	it("still highlights a ladder element that no section holds, without scrolling", () => {
+		const { result } = renderHook(() => useGotoProgram(), {
+			wrapper: i18nWrapper(),
+		});
+
+		result.current("l1", "ladder", "gone");
+		jest.advanceTimersByTime(100);
+
+		expect(highlight).toHaveBeenCalled();
+		expect(scrollToSection).not.toHaveBeenCalled();
 	});
 
 	describe("with its own way of opening the page", () => {

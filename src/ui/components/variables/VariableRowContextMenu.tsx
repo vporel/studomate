@@ -60,7 +60,7 @@ export default function VariableRowContextMenu({
 								{
 									label: t("crossReferences"),
 									onClick: () => {
-										setCrossReferenceFilter(target.mnemonic);
+										setCrossReferenceFilter(target.mnemonic, true);
 										setCrossReferenceResultVisible(true);
 									},
 								},

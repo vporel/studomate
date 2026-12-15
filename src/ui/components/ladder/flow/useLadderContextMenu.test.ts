@@ -65,6 +65,49 @@ describe("useLadderContextMenu", () => {
 		expect(showSpy).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		["contact", true],
+		["coil", true],
+		["block", true],
+		["railTerminal", false],
+	])(
+		"en lecture seule, émet show pour un nœud %s : %s",
+		(type, expected) => {
+			const section = new Section("s1", "S");
+			const contact = createContactElement("A", "NO", 0, 0);
+			section.elements = [contact];
+			const showSpy = jest.fn();
+			mockContextMenuEvents.on("show", showSpy);
+
+			const { result } = renderHook(() => useLadderContextMenu(section, false));
+			act(() =>
+				result.current.openNodeContextMenu(fakeMouseEvent(10, 20), {
+					id: contact.id,
+					type,
+					position: { x: 0, y: 0 },
+				} as any),
+			);
+
+			expect(showSpy).toHaveBeenCalledTimes(expected ? 1 : 0);
+		},
+	);
+
+	it("en lecture seule, n'émet pas show pour une arête", () => {
+		const section = new Section("s1", "S");
+		const showSpy = jest.fn();
+		mockContextMenuEvents.on("show", showSpy);
+
+		const { result } = renderHook(() => useLadderContextMenu(section, false));
+		act(() =>
+			result.current.openEdgeContextMenu(fakeMouseEvent(5, 6), {
+				id: "c1",
+				type: "ladder-connection",
+			} as any),
+		);
+
+		expect(showSpy).not.toHaveBeenCalled();
+	});
+
 	it("émet show pour un nœud réel en mode DESIGN", () => {
 		const section = new Section("s1", "S");
 		const contact = createContactElement("A", "NO", 0, 0);

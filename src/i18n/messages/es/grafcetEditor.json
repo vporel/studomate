@@ -29,6 +29,7 @@
 		"branch": "Rama {n}",
 		"actionType": "Tipo",
 		"actionMode": "Modo de ejecución",
+		"crossReferences": "Referencias cruzadas",
 		"openExpansion": "Abrir la expansión",
 		"linkExpansion": "Vincular a una expansión"
 	},

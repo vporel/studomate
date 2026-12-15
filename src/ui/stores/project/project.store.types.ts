@@ -289,7 +289,10 @@ export interface ProjectStoreState {
 	 * de la table des variables puisse le pré-remplir avec un mnémonique.
 	 */
 	crossReferenceFilter: string;
-	setCrossReferenceFilter: (filter: string) => void;
+	/** `true` when the filter must equal a variable name instead of being found inside it. */
+	crossReferenceFilterExact: boolean;
+	/** Typing in the filter field goes through here with `exact` left false. */
+	setCrossReferenceFilter: (filter: string, exact?: boolean) => void;
 	/**
 	 * Id de la variable de projet à révéler dans sa table de déclaration (défilement + surbrillance
 	 * temporaire) au prochain rendu de `VariablesTable`. Remis à `null` par la table une fois la

@@ -10,6 +10,9 @@ import type {
 } from "@/ui/lib/context-menu/context-menu";
 import GrafcetWorkflowManager from "@/ui/stores/grafcet/managers/workflow.manager";
 import { MacroStepNodeType } from "../nodes/MacroStepNode";
+import crossReferenceContextMenuItems, {
+	OpenCrossReferences,
+} from "./cross-reference-context-menu-items";
 
 export default function macroStepContextMenuItems(
 	macroStep: MacroStepNodeType,
@@ -20,14 +23,22 @@ export default function macroStepContextMenuItems(
 		programs,
 		workflowManager,
 		openExpansion,
+		openCrossReferences,
 	}: {
 		canEdit: boolean;
 		grafcet: Grafcet;
 		programs: Record<string, Program>;
 		workflowManager: GrafcetWorkflowManager;
 		openExpansion: (expansionId: string) => void;
+		openCrossReferences: OpenCrossReferences | null;
 	},
 ): ContextMenuItemType[][] {
+	const macroNumber = MacroStepHelper.getMacroNumber(macroStep.data, programs);
+	const crossReferences = crossReferenceContextMenuItems(
+		macroNumber === null ? null : MacroStepHelper.getMacroMnemonic(macroNumber),
+		openCrossReferences,
+		t,
+	);
 	const linked = !!MacroStepHelper.getExpansion(macroStep.data, programs);
 	const items: ContextMenuItemType[] = [
 		{
@@ -36,7 +47,7 @@ export default function macroStepContextMenuItems(
 			onClick: () => openExpansion(macroStep.data.expansionId),
 		},
 	];
-	if (!canEdit) return [items];
+	if (!canEdit) return [items, ...crossReferences];
 
 	const linkable = MacroStepHelper.getLinkableExpansions(grafcet, programs);
 	items.push(
@@ -57,5 +68,5 @@ export default function macroStepContextMenuItems(
 			onClick: () => workflowManager.addTransitionAfterStep(macroStep.id),
 		},
 	);
-	return [items];
+	return [items, ...crossReferences];
 }

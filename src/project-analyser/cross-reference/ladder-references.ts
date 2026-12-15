@@ -1,11 +1,11 @@
 import { Dialect } from "@/expression-language/dialect.enum";
 import {
 	BLOCK_DEFINITIONS,
+	getExposedVariablesBlockName,
 	resolvePortSpecs,
 } from "@/schemas/ladder/block-definition";
 import { BlockElement, getCompareBlockParams } from "@/schemas/ladder/block.schema";
 import { LadderElement } from "@/schemas/ladder/element.schema";
-import { validateBlockName } from "@/schemas/ladder/function-blocks/function-block.schema";
 import Ladder from "@/schemas/ladder/ladder.schema";
 import Section from "@/schemas/ladder/section.schema";
 import { identifierName } from "./expression-refs";
@@ -78,11 +78,7 @@ function blockReferences(
 		}
 	}
 
-	if (
-		definition.portsAreExposedVariables &&
-		definition.exposedVariables &&
-		validateBlockName(blockName(element)).length === 0
-	) {
+	if (definition.exposedVariables && getExposedVariablesBlockName(element.data)) {
 		for (const variable of definition.exposedVariables(element.id, params)) {
 			refs.push({
 				...base,

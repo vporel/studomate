@@ -9,6 +9,7 @@ import { useGrafcetContext, useGrafcetStore } from "../context/GrafcetContext";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import { ProjectMode } from "@/ui/stores/project/project-mode.enum";
 import { fakeStoreApi, selectorImplementation } from "@tests/utils/store-mocks";
+import PageVisibilityContext from "@/ui/components/pages/page-visibility-context";
 import TransitionNode, { TransitionNodeType } from "./TransitionNode";
 
 jest.mock("../context/GrafcetContext");
@@ -29,6 +30,7 @@ function setup({
 		{ label: string | null; value: unknown }[]
 	>,
 	updateNodeData = jest.fn(),
+	pageVisible = true,
 } = {}) {
 	const grafcet = new GrafcetBuilder()
 		.id("g1")
@@ -70,9 +72,17 @@ function setup({
 		isConnectable: true,
 	} as unknown as TransitionNodeType & { id: string };
 
-	render(<TransitionNode {...(props as any)} />);
+	const tree = (visible: boolean) => (
+		<PageVisibilityContext.Provider value={visible}>
+			<TransitionNode {...(props as any)} />
+		</PageVisibilityContext.Provider>
+	);
+	const view = render(tree(pageVisible));
 
-	return { updateNodeData };
+	return {
+		updateNodeData,
+		showPage: () => view.rerender(tree(true)),
+	};
 }
 
 function expressionTextarea(): HTMLTextAreaElement {
@@ -264,6 +274,35 @@ describe("TransitionNode", () => {
 				"aria-hidden",
 				"true",
 			);
+		});
+	});
+
+	describe("height of the expression", () => {
+		let scrollHeight = 0;
+		beforeEach(() => {
+			scrollHeight = 0;
+			jest
+				.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get")
+				.mockImplementation(() => scrollHeight);
+		});
+		afterEach(() => jest.restoreAllMocks());
+
+		it("fits the text once the page is shown, after being mounted while hidden", () => {
+			const { showPage } = setup({ expression: "dcy", pageVisible: false });
+			// A page that is not displayed has no layout: the text must not be collapsed.
+			expect(expressionTextarea().style.height).not.toBe("0px");
+
+			scrollHeight = 19;
+			showPage();
+
+			expect(expressionTextarea().style.height).toBe("19px");
+		});
+
+		it("sets the height to its content when the page is displayed", () => {
+			scrollHeight = 38;
+			setup({ expression: "dcy ET\nmarche" });
+
+			expect(expressionTextarea().style.height).toBe("38px");
 		});
 	});
 });

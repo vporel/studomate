@@ -84,7 +84,7 @@ describe("VariableRowContextMenu", () => {
 		const { setCrossReferenceFilter, setCrossReferenceResultVisible, onClose } =
 			setup();
 		fireEvent.click(screen.getByText("Références croisées"));
-		expect(setCrossReferenceFilter).toHaveBeenCalledWith("M0");
+		expect(setCrossReferenceFilter).toHaveBeenCalledWith("M0", true);
 		expect(setCrossReferenceResultVisible).toHaveBeenCalledWith(true);
 		expect(onClose).toHaveBeenCalled();
 	});

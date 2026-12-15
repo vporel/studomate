@@ -363,8 +363,12 @@ export const createProjectStore = (env: ProjectStoreEnvironment) => {
 					ui: setBottomPanelTabOpen(state.ui, "crossReference", visible),
 				})),
 			crossReferenceFilter: "",
-			setCrossReferenceFilter: (filter) =>
-				set(() => ({ crossReferenceFilter: filter })),
+			crossReferenceFilterExact: false,
+			setCrossReferenceFilter: (filter, exact = false) =>
+				set(() => ({
+					crossReferenceFilter: filter,
+					crossReferenceFilterExact: exact,
+				})),
 			variableToReveal: null,
 			setVariableToReveal: (variableId) =>
 				set(() => ({ variableToReveal: variableId })),

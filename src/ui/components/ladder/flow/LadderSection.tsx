@@ -265,9 +265,17 @@ function LadderSection({ section, index }: LadderSectionProps) {
 		id: section.id,
 	});
 
+	const sectionRootRef = useCallback(
+		(node: HTMLDivElement | null) => {
+			setNodeRef(node);
+			viewManager.setSectionElement(section.id, node);
+		},
+		[setNodeRef, viewManager, section.id],
+	);
+
 	return (
 		<Box
-			ref={setNodeRef}
+			ref={sectionRootRef}
 			data-section-id={section.id}
 			onPointerDownCapture={() => setActiveSectionId(section.id)}
 			sx={{
@@ -345,6 +353,10 @@ function LadderSection({ section, index }: LadderSectionProps) {
 								isValidConnection={isValidConnection}
 								onDelete={handleDelete}
 								deleteKeyCode={DELETE_KEY_CODES}
+								// React Flow gives a node `pointer-events: none` unless it is selectable or
+								// draggable or has a click/mouse handler (`onNodeContextMenu` does not
+								// count): read-only (simulation), a right click would go through to the pane.
+								onNodeClick={closeContextMenu}
 								onNodeContextMenu={openNodeContextMenu}
 								onEdgeContextMenu={openEdgeContextMenu}
 								onPaneClick={closeContextMenu}

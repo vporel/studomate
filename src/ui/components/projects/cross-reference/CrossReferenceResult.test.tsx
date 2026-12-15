@@ -55,10 +55,11 @@ function buildProject(): Project {
  * Le filtre vit dans le store : on le simule ici avec une variable locale que
  * `setCrossReferenceFilter` met à jour, en re-rendant le composant.
  */
-function setup(initialFilter = "", project = buildProject()) {
+function setup(initialFilter = "", project = buildProject(), exact = false) {
 	let filter = initialFilter;
 	const setCrossReferenceFilter = jest.fn((value: string) => {
 		filter = value;
+		exact = false;
 		apply();
 		view.rerender(<CrossReferenceResult />);
 	});
@@ -66,6 +67,7 @@ function setup(initialFilter = "", project = buildProject()) {
 		(useProjectStore as unknown as jest.Mock).mockImplementation(
 			selectorImplementation({
 				crossReferenceFilter: filter,
+				crossReferenceFilterExact: exact,
 				setCrossReferenceFilter,
 				project,
 				pagesManager: { openPage: jest.fn() },
@@ -85,7 +87,7 @@ describe("CrossReferenceResult", () => {
 		setup();
 		expect(screen.getByText("Dcy")).toBeInTheDocument();
 		expect(screen.getByText("Moteur")).toBeInTheDocument();
-		expect(screen.getByText(/réseau « Marche ».*bobine/)).toBeInTheDocument();
+		expect(screen.getByText(/réseau 1 « Marche ».*bobine/)).toBeInTheDocument();
 		expect(
 			screen.getByText(/Cycle · réceptivité de transition/),
 		).toBeInTheDocument();
@@ -105,6 +107,39 @@ describe("CrossReferenceResult", () => {
 		expect(setCrossReferenceFilter).toHaveBeenCalledWith("dcy");
 		expect(screen.getByText("Dcy")).toBeInTheDocument();
 		expect(screen.queryByText("Moteur")).not.toBeInTheDocument();
+	});
+
+	it("en filtre exact, ne garde que la variable portant exactement ce nom", () => {
+		const project = buildProject();
+		project.addProgram(
+			new Ladder("lad2", "Ladder 2", [
+				new Section("s2", "Autre", "", [
+					createContactElement("Moteur2", "NO", 0, 0),
+				]),
+			]),
+		);
+
+		setup("Moteur", project, true);
+		expect(screen.getByText("Moteur")).toBeInTheDocument();
+		expect(screen.queryByText("Moteur2")).not.toBeInTheDocument();
+	});
+
+	it("taper dans le champ repasse en filtre par sous-chaîne", () => {
+		const project = buildProject();
+		project.addProgram(
+			new Ladder("lad2", "Ladder 2", [
+				new Section("s2", "Autre", "", [
+					createContactElement("Moteur2", "NO", 0, 0),
+				]),
+			]),
+		);
+
+		setup("Moteur", project, true);
+		fireEvent.change(screen.getByRole("textbox"), {
+			target: { value: "Moteu" },
+		});
+
+		expect(screen.getByText("Moteur2")).toBeInTheDocument();
 	});
 
 	it("préremplit le champ avec le filtre persisté du store", () => {

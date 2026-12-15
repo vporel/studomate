@@ -1,6 +1,10 @@
 "use client";
 
 import {
+	BLOCK_DEFINITIONS,
+	getExposedVariablesBlockName,
+} from "@/schemas/ladder/block-definition";
+import {
 	COIL_TYPES,
 	CONTACT_TYPES,
 	CoilType,
@@ -32,17 +36,56 @@ const COIL_TYPE_KEYS: Record<CoilType, string> = {
 	falling: "coilFalling",
 };
 
+/**
+ * « Cross-references » for what carries variables: a contact or coil (its variable, matched
+ * exactly) or a timer/counter block (`Name.` prefix, gathering `Name.IN`, `Name.Q`… without
+ * matching `Name10`; disabled while the name is invalid). `null` for anything else, or when the
+ * project cannot show cross-references.
+ */
+export function crossReferenceMenuItem(
+	element: LadderContextMenuElement,
+	openCrossReferences: ((variable: string, exact: boolean) => void) | null,
+	t: MenuTranslate,
+): ContextMenuItemType | null {
+	if (!openCrossReferences) return null;
+	if (element.type === "contact" || element.type === "coil") {
+		return {
+			label: t("crossReferences"),
+			disabled: !element.data.variable,
+			onClick: () => openCrossReferences(element.data.variable, true),
+		};
+	}
+	if (
+		element.type === "block" &&
+		BLOCK_DEFINITIONS[element.data.blockType].portsAreExposedVariables
+	) {
+		const blockName = getExposedVariablesBlockName(element.data);
+		return {
+			label: t("crossReferences"),
+			disabled: !blockName,
+			onClick: () => openCrossReferences(`${blockName}.`, false),
+		};
+	}
+	return null;
+}
+
 export default function nodeOrEdgeContextMenuItems(
 	element: LadderContextMenuElement,
 	sectionId: string,
 	handleDelete: OnDelete,
 	copyCutPasteManager: LadderCopyCutPasteManager,
 	workflowManager: LadderWorkflowManager,
-	openCrossReferences: (variable: string) => void,
+	openCrossReferences: ((variable: string, exact: boolean) => void) | null,
 	isToolAvailable: (id: LadderToolId) => boolean,
+	canEdit: boolean,
 	t: MenuTranslate,
 ): ContextMenuItemType[][] {
 	const groups: ContextMenuItemType[][] = [];
+
+	if (!canEdit) {
+		const item = crossReferenceMenuItem(element, openCrossReferences, t);
+		return item ? [[item]] : [];
+	}
 
 	if (element.type === "contact") {
 		const current = element.data.type;
@@ -78,16 +121,12 @@ export default function nodeOrEdgeContextMenuItems(
 		]);
 	}
 
-	// Un contact/une bobine ne porte qu'une variable — groupe isolé (donc encadré de dividers),
-	// juste après le sous-menu « Type ».
-	if (element.type === "contact" || element.type === "coil") {
-		groups.push([
-			{
-				label: t("crossReferences"),
-				onClick: () => openCrossReferences(element.data.variable),
-			},
-		]);
-	}
+	const crossReferenceItem = crossReferenceMenuItem(
+		element,
+		openCrossReferences,
+		t,
+	);
+	if (crossReferenceItem) groups.push([crossReferenceItem]);
 
 	groups.push([
 		{

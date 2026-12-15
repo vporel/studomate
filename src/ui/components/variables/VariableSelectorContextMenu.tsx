@@ -45,7 +45,7 @@ export default function VariableSelectorContextMenu({
 					{
 						label: t("crossReferences"),
 						onClick: () => {
-							setCrossReferenceFilter(variable.mnemonic);
+							setCrossReferenceFilter(variable.mnemonic, true);
 							setCrossReferenceResultVisible(true);
 						},
 					},
