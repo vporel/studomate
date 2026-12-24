@@ -1,7 +1,7 @@
 "use client";
 
 import { Paper } from "@mui/material";
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import InlineScene from "./InlineScene";
 import Scene3dModeButtons, { useOtherScene3dModes } from "./Scene3dModeButtons";
 import useInlineSceneLink from "./useInlineSceneLink";
@@ -14,7 +14,7 @@ import { useProjectStore } from "../projects/ProjectContext";
  */
 export default function Scene3dPageView({ pageId }: { pageId: string }) {
 	const link = useInlineSceneLink();
-	const otherModes = useOtherScene3dModes(Scene3dDisplayMode.PAGE);
+	const otherModes = useOtherScene3dModes(ViewDisplayMode.PAGE);
 	const active = useProjectStore((state) => state.activePageId === pageId);
 
 	return (

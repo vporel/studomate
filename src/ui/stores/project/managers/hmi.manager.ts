@@ -18,10 +18,6 @@ import type {
 } from "../project.store.types";
 import AbstractDocumentsManager from "./abstract-documents.manager";
 
-/** Id fixe de l'unique onglet "Simulation HMI" (voir `HmiSimulationPageView`) — pas lié à une
- * page HMI précise, contrairement aux onglets `"hmi"` classiques. */
-export const HMI_SIMULATION_PAGE_ID = "hmi-simulation";
-
 export default class HmiManager extends AbstractDocumentsManager<
 	HmiPage,
 	HmiStoreValues,
@@ -127,29 +123,23 @@ export default class HmiManager extends AbstractDocumentsManager<
 		this.syncMountedStoresFromProject();
 	}
 
-	/** Ouvre l'onglet "Simulation HMI" sur la page principale du projet (voir
-	 * `Project.getMainHmiPage`) — sans effet si le projet n'a aucune page HMI. Appelé à l'entrée en
-	 * simulation (voir `SimulationManager.setSimulationMode`). Renvoie `true` si l'onglet a été
-	 * ouvert. */
-	openHmiSimulationPageIfAny(): boolean {
-		const project = this.getStoreState().project;
-		if (!project) return false;
-		const mainPage = project.getMainHmiPage();
+	/**
+	 * Shows the HMI simulation, on the main HMI page of the project, in the current display mode.
+	 * Returns false when the project has no HMI page or nothing could be shown.
+	 */
+	openHmiSimulationViewIfAny(): boolean {
+		const mainPage = this.getStoreState().project?.getMainHmiPage();
 		if (!mainPage) return false;
 		this.setStoreState(() => ({ hmiSimulationActivePageId: mainPage.id }));
-		this.getStoreState().pagesManager.openPage({
-			id: HMI_SIMULATION_PAGE_ID,
-			type: "hmi-simulation",
-			title: "Simulation HMI",
-		});
-		return true;
+		return this.getStoreState().hmiSimulationDisplayManager.open();
 	}
 
-	/** Ferme l'onglet "Simulation HMI" — appelé à la sortie de simulation (voir
-	 * `SimulationManager.setDesignMode`) : les valeurs qu'elle affiche n'ont plus de sens hors
-	 * simulation. */
-	closeHmiSimulationPage(): void {
-		this.getStoreState().pagesManager.closePage(HMI_SIMULATION_PAGE_ID);
+	/**
+	 * Called when leaving the simulation: the values the view shows mean nothing outside it. A
+	 * browser tab stays open and tells the simulation is stopped.
+	 */
+	closeHmiSimulationView(): void {
+		this.getStoreState().hmiSimulationDisplayManager.closeInEditor();
 		this.setStoreState(() => ({ hmiSimulationActivePageId: null }));
 	}
 

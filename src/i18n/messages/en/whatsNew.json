@@ -4,21 +4,13 @@
 	"next": "Next",
 	"done": "Got it",
 	"slides": {
-		"edgeReceptivities": {
-			"title": "Rising and falling edges in transition conditions",
-			"body": "Write \"↑a\" or \"↓a\" in a GRAFCET transition condition, as in the IEC 60848 standard: the edge is true for a single cycle, when the change happens. Type the symbol with Alt+↑ or Alt+↓ (⌥ on Mac), or apply it to the whole condition by right-clicking the transition."
+		"hmiSimulationDisplayModes": {
+			"title": "The HMI simulation wherever you want",
+			"body": "Show the HMI simulation in a page of the editor, in a floating box you can move and resize, or in a browser tab to put on a second screen. The buttons at the top of the view switch modes, and Studomate remembers your choice."
 		},
-		"multipleInitialSteps": {
-			"title": "Several initial steps in a grafcet",
-			"body": "As the IEC 60848 standard allows, a grafcet can start with several active steps, and hold several independent sequences, each with its own initial step. Right-click a step to check or uncheck \"Initial step\"."
-		},
-		"macroSteps": {
-			"title": "Macro-steps",
-			"body": "Structure a large GRAFCET with the macro-steps of IEC 60848: place a macro-step from the toolbar, then double-click it to detail its expansion, between its entry step and its exit step. The XM1 variable tells that macro M1 is in progress."
-		},
-		"grafcetPageAndProperties": {
-			"title": "Resizable Grafcet pages and a Properties panel",
-			"body": "Has your grafcet outgrown the A4 page? Drag one of its sides or corners to enlarge it. And the new Properties panel, on the right of the editor, sets up the selected element (transition condition, action, step number…) or the size of the page. You can close it from View > Grafcet editor > Properties."
+		"bugFixes": {
+			"title": "Bug fixes",
+			"body": "When you move a block in a GRAFCET, the bends of its links now follow. And “Open from a file” works in Safari."
 		}
 	}
 }

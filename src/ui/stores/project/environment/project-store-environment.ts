@@ -1,12 +1,14 @@
 import type { FeedbackMilestone } from "@/feedback/feedback-prompt";
 import type { Locale } from "@/i18n/config";
-import type { Scene3dDisplayMode } from "../scene3d-display-mode.enum";
+import type { ViewDisplayModes } from "../managers/abstract-view-display.manager";
+import type { ViewDisplayMode } from "../view-display-mode.enum";
 import type { HeartbeatScheduler } from "@/lib/heartbeat/heartbeat-scheduler";
 import type { Draft, DraftSaveResult } from "@/persistence/draft.storage";
 import type { PagesSession } from "@/persistence/pages-session.storage";
 import type Project from "@/schemas/project/project.schema";
 import type ProjectRepository from "@/persistence/repositories/project.repository";
 import type { authStore, isAnonymousUser } from "@/ui/stores/auth/auth.store";
+import type { TabLinkHost } from "../managers/tab-link/abstract-tab-link.manager";
 import type { Scene3dLinkHost } from "../managers/3d-scene/scene3d-link.manager";
 import type HardwareLinkNotifier from "../managers/hardware-link/hardware-link.notifier";
 import type { RemoteIoDeviceFactory } from "../managers/hardware-link/remote-io-device";
@@ -62,14 +64,11 @@ export type ProjectStorePreferences = {
 	getSimulationViewAutoOpenHintSeen(): boolean;
 	setSimulationViewAutoOpenHintSeen(): void;
 	/** `null` until the user chose a mode. */
-	getScene3dDisplayMode(): Scene3dDisplayMode | null;
-	setScene3dDisplayMode(mode: Scene3dDisplayMode): void;
-};
-
-/** Where the 3D scene can be shown, and where it is when the user has not chosen. */
-export type ProjectStoreScene3dDisplay = {
-	availableModes: readonly Scene3dDisplayMode[];
-	defaultMode: Scene3dDisplayMode;
+	getScene3dDisplayMode(): ViewDisplayMode | null;
+	setScene3dDisplayMode(mode: ViewDisplayMode): void;
+	/** `null` until the user chose a mode. */
+	getHmiSimulationDisplayMode(): ViewDisplayMode | null;
+	setHmiSimulationDisplayMode(mode: ViewDisplayMode): void;
 };
 
 export type ProjectStoreUrl = {
@@ -118,7 +117,10 @@ export type ProjectStoreEnvironment = {
 	hardwareNotifier: HardwareLinkNotifier;
 	heartbeat?: HeartbeatScheduler;
 	createScene3dHost(get: ProjectStoreGetFunction): Scene3dLinkHost;
-	scene3dDisplay: ProjectStoreScene3dDisplay;
+	/** Absent when the HMI simulation cannot be opened in a browser tab. */
+	createHmiSimulationLinkHost?(): TabLinkHost;
+	scene3dDisplay: ViewDisplayModes;
+	hmiSimulationDisplay: ViewDisplayModes;
 	preferences: ProjectStorePreferences;
 	hardware?: { createDevice: RemoteIoDeviceFactory };
 	persistence?: ProjectStorePersistence;

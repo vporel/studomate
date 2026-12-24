@@ -42,6 +42,15 @@ export const SCENE3D_CONFIGURATION_PAGE_DATA: PageData = {
 };
 
 export const SCENE3D_VIEW_PAGE_ID = "scene3d-view";
+/** Id of the single page of the HMI simulation: it is not tied to an HMI page of the project. */
+export const HMI_SIMULATION_PAGE_ID = "hmi-simulation";
+
+export const HMI_SIMULATION_PAGE_DATA: PageData = {
+	id: HMI_SIMULATION_PAGE_ID,
+	type: "hmi-simulation",
+	title: "Simulation HMI",
+};
+
 export const SCENE3D_VIEW_PAGE_DATA: PageData = {
 	id: SCENE3D_VIEW_PAGE_ID,
 	type: "scene3d-view",

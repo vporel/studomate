@@ -1,5 +1,5 @@
 import type { PageData } from "@/ui/stores/project/project.store.types";
-import { HMI_SIMULATION_PAGE_ID } from "@/ui/stores/project/managers/hmi.manager";
+import { HMI_SIMULATION_PAGE_ID } from "@/ui/stores/project/pages-data";
 
 /**
  * The tabs shown in the bar: while the HMI simulation tab is open it stands for the HMI pages,

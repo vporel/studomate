@@ -4,8 +4,14 @@ import ZoomControls from "@/ui/components/app-toolbar/ZoomControls";
 import HmiWidgetToolbarItem from "@/ui/components/hmi/toolbar/HmiWidgetToolbarItem";
 import Page from "@/ui/components/pages/Page";
 import FlexBox from "@/ui/lib/boxes/FlexBox";
-import { Divider } from "@mui/material";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Box, Divider } from "@mui/material";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import usePageEditingEnabled from "@/ui/components/projects/usePageEditingEnabled";
 import { useT } from "@/ui/i18n/useT";
 import useCtrlWheelZoom from "@/ui/lib/hooks/useCtrlWheelZoom";
@@ -40,6 +46,10 @@ interface HmiPageContentProps {
 	isSimulation?: boolean;
 	/** The zoom follows the space available until the user sets it. */
 	fitToContainer?: boolean;
+	/** The content is not a tab of the editor: it is shown whichever tab is active. */
+	inFrame?: boolean;
+	/** Controls added at the end of the toolbar. */
+	actions?: ReactNode;
 }
 
 const HmiPageContent = ({
@@ -47,6 +57,8 @@ const HmiPageContent = ({
 	tabPageId,
 	isSimulation = false,
 	fitToContainer = false,
+	inFrame = false,
+	actions,
 }: HmiPageContentProps) => {
 	const t = useT("hmiEditor.toolbar");
 	const [zoom, setZoom] = useState(ZOOM_DEFAULT);
@@ -79,8 +91,8 @@ const HmiPageContent = ({
 		return () => observer.disconnect();
 	}, [fitting]);
 
-	return (
-		<Page pageId={tabPageId ?? hmiPageId} sx={{ flexDirection: "column" }}>
+	const content = (
+		<>
 			<FlexBox
 				centerVertical
 				between
@@ -120,7 +132,8 @@ const HmiPageContent = ({
 				</FlexBox>
 
 				{/* Droite — contrôles de zoom */}
-				<ZoomControls
+				<FlexBox centerVertical sx={{ gap: "5px" }}>
+					<ZoomControls
 					toolNamePrefix="hmi-"
 					zoom={zoom}
 					zoomInLabel={t("zoomIn")}
@@ -138,6 +151,8 @@ const HmiPageContent = ({
 						else setZoom(ZOOM_DEFAULT);
 					}}
 				/>
+					{actions}
+				</FlexBox>
 			</FlexBox>
 
 			<HmiCanvas
@@ -145,6 +160,25 @@ const HmiPageContent = ({
 				zoom={zoom}
 				scrollAreaRef={scrollAreaRef}
 			/>
+		</>
+	);
+
+	if (inFrame)
+		return (
+			<Box
+				sx={{
+					display: "flex",
+					flexDirection: "column",
+					width: "100%",
+					height: "100%",
+				}}
+			>
+				{content}
+			</Box>
+		);
+	return (
+		<Page pageId={tabPageId ?? hmiPageId} sx={{ flexDirection: "column" }}>
+			{content}
 		</Page>
 	);
 };

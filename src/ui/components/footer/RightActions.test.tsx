@@ -30,7 +30,7 @@ function setup(
 			setAnalysisResultVisible,
 			setCrossReferenceResultVisible,
 			setWatchTablesVisible: jest.fn(),
-			hmiManager: { openHmiSimulationPageIfAny: jest.fn() },
+			hmiManager: { openHmiSimulationViewIfAny: jest.fn() },
 			scene3dDisplayManager: { toggle },
 		}),
 	);

@@ -1,4 +1,4 @@
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import type {
 	ProjectStoreGetFunction,
 	ProjectStoreSetFunction,
@@ -9,18 +9,18 @@ import Scene3dDisplayManager, {
 	selectScene3dShownMode,
 } from "./scene3d-display.manager";
 
-const ALL_MODES: Scene3dDisplayMode[] = [
-	Scene3dDisplayMode.SIDE_PANEL,
-	Scene3dDisplayMode.FLOATING_BOX,
-	Scene3dDisplayMode.PAGE,
-	Scene3dDisplayMode.BROWSER_TAB,
+const ALL_MODES: ViewDisplayMode[] = [
+	ViewDisplayMode.SIDE_PANEL,
+	ViewDisplayMode.FLOATING_BOX,
+	ViewDisplayMode.PAGE,
+	ViewDisplayMode.BROWSER_TAB,
 ];
 
 function createHarness({
-	mode = Scene3dDisplayMode.FLOATING_BOX as Scene3dDisplayMode,
-	stored = null as Scene3dDisplayMode | null,
+	mode = ViewDisplayMode.FLOATING_BOX as ViewDisplayMode,
+	stored = null as ViewDisplayMode | null,
 	availableModes = ALL_MODES,
-	defaultMode = Scene3dDisplayMode.FLOATING_BOX as Scene3dDisplayMode,
+	defaultMode = ViewDisplayMode.FLOATING_BOX as ViewDisplayMode,
 	floatingVisible = false,
 	sidePanelVisible = false,
 	browserTabOpen = false,
@@ -99,12 +99,12 @@ describe("resolveScene3dDisplayMode", () => {
 		[
 			"the environment's default until the user chose",
 			null,
-			Scene3dDisplayMode.FLOATING_BOX,
+			ViewDisplayMode.FLOATING_BOX,
 		],
 		[
 			"the mode the user chose",
-			Scene3dDisplayMode.BROWSER_TAB,
-			Scene3dDisplayMode.BROWSER_TAB,
+			ViewDisplayMode.BROWSER_TAB,
+			ViewDisplayMode.BROWSER_TAB,
 		],
 	] as const)("is %s", (_label, stored, expected) => {
 		const { env } = createHarness({ stored });
@@ -113,12 +113,12 @@ describe("resolveScene3dDisplayMode", () => {
 
 	it("falls back to the default when the chosen mode is not offered", () => {
 		const { env } = createHarness({
-			stored: Scene3dDisplayMode.BROWSER_TAB,
-			availableModes: [Scene3dDisplayMode.PAGE],
-			defaultMode: Scene3dDisplayMode.PAGE,
+			stored: ViewDisplayMode.BROWSER_TAB,
+			availableModes: [ViewDisplayMode.PAGE],
+			defaultMode: ViewDisplayMode.PAGE,
 		});
 		expect(resolveScene3dDisplayMode(env as never)).toBe(
-			Scene3dDisplayMode.PAGE,
+			ViewDisplayMode.PAGE,
 		);
 	});
 });
@@ -129,19 +129,19 @@ describe("selectScene3dShownMode", () => {
 		[
 			"the floating box",
 			{ floatingVisible: true },
-			Scene3dDisplayMode.FLOATING_BOX,
+			ViewDisplayMode.FLOATING_BOX,
 		],
-		["a page", { pageOpen: true }, Scene3dDisplayMode.PAGE],
+		["a page", { pageOpen: true }, ViewDisplayMode.PAGE],
 		[
 			"nowhere when its page is in the background",
 			{ pageOpen: true, pageActive: false },
 			null,
 		],
-		["a browser tab", { browserTabOpen: true }, Scene3dDisplayMode.BROWSER_TAB],
+		["a browser tab", { browserTabOpen: true }, ViewDisplayMode.BROWSER_TAB],
 		[
 			"the side panel",
 			{ sidePanelVisible: true },
-			Scene3dDisplayMode.SIDE_PANEL,
+			ViewDisplayMode.SIDE_PANEL,
 		],
 	] as const)("is %s", (_label, options, expected) => {
 		expect(createHarness(options).shownMode()).toBe(expected);
@@ -151,15 +151,15 @@ describe("selectScene3dShownMode", () => {
 describe("Scene3dDisplayManager", () => {
 	it("exposes the modes of the environment", () => {
 		const h = createHarness({
-			availableModes: [Scene3dDisplayMode.PAGE],
-			defaultMode: Scene3dDisplayMode.PAGE,
+			availableModes: [ViewDisplayMode.PAGE],
+			defaultMode: ViewDisplayMode.PAGE,
 		});
-		expect(h.manager.availableModes).toEqual([Scene3dDisplayMode.PAGE]);
+		expect(h.manager.availableModes).toEqual([ViewDisplayMode.PAGE]);
 	});
 
 	describe("open, in the current mode", () => {
 		it("shows the floating box, without opening a browser tab or a page", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.FLOATING_BOX });
+			const h = createHarness({ mode: ViewDisplayMode.FLOATING_BOX });
 			expect(h.manager.open()).toBe(true);
 			expect(h.floatingVisible()).toBe(true);
 			expect(h.linkManager.open).not.toHaveBeenCalled();
@@ -167,14 +167,14 @@ describe("Scene3dDisplayManager", () => {
 		});
 
 		it("closes a browser tab left open, so that the scene is shown once", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.FLOATING_BOX });
+			const h = createHarness({ mode: ViewDisplayMode.FLOATING_BOX });
 			h.manager.open();
 			expect(h.linkManager.close).toHaveBeenCalledTimes(1);
 		});
 
 		it("leaves a floating box already shown untouched: its link is live", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.FLOATING_BOX,
+				mode: ViewDisplayMode.FLOATING_BOX,
 				floatingVisible: true,
 			});
 			expect(h.manager.open()).toBe(true);
@@ -183,16 +183,16 @@ describe("Scene3dDisplayManager", () => {
 		});
 
 		it("tracks the opening with the scene and the mode", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.FLOATING_BOX });
+			const h = createHarness({ mode: ViewDisplayMode.FLOATING_BOX });
 			h.manager.open();
 			expect(h.trackEvent).toHaveBeenCalledWith("scene-opened", {
 				scene: "carton-sorting",
-				mode: Scene3dDisplayMode.FLOATING_BOX,
+				mode: ViewDisplayMode.FLOATING_BOX,
 			});
 		});
 
 		it("opens the page of the scene in page mode", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.PAGE });
+			const h = createHarness({ mode: ViewDisplayMode.PAGE });
 			expect(h.manager.open()).toBe(true);
 			expect(h.pagesManager.openPage).toHaveBeenCalledWith(
 				expect.objectContaining({ id: "scene3d-view", type: "scene3d-view" }),
@@ -203,7 +203,7 @@ describe("Scene3dDisplayManager", () => {
 
 		it("brings forward the page of the scene when it is already open, without relinking", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
 				pageOpen: true,
 			});
 			h.manager.open();
@@ -214,12 +214,12 @@ describe("Scene3dDisplayManager", () => {
 		});
 
 		it("opens the browser tab in browser-tab mode and says whether the browser allowed it", () => {
-			const allowed = createHarness({ mode: Scene3dDisplayMode.BROWSER_TAB });
+			const allowed = createHarness({ mode: ViewDisplayMode.BROWSER_TAB });
 			expect(allowed.manager.open()).toBe(true);
 			expect(allowed.floatingVisible()).toBe(false);
 
 			const blocked = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
+				mode: ViewDisplayMode.BROWSER_TAB,
 				tabOpens: false,
 			});
 			expect(blocked.manager.open()).toBe(false);
@@ -236,14 +236,14 @@ describe("Scene3dDisplayManager", () => {
 
 		it("closes the page and the browser tab when they are shown", () => {
 			const page = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
 				pageOpen: true,
 			});
 			page.manager.toggle();
 			expect(page.pagesManager.closePage).toHaveBeenCalledWith("scene3d-view");
 
 			const tab = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
+				mode: ViewDisplayMode.BROWSER_TAB,
 				browserTabOpen: true,
 			});
 			tab.manager.toggle();
@@ -253,7 +253,7 @@ describe("Scene3dDisplayManager", () => {
 
 		it("brings the page of the scene forward when it is in the background, whatever the mode", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.FLOATING_BOX,
+				mode: ViewDisplayMode.FLOATING_BOX,
 				pageOpen: true,
 				pageActive: false,
 			});
@@ -268,7 +268,7 @@ describe("Scene3dDisplayManager", () => {
 		});
 
 		it("shows the scene in the current mode otherwise", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.PAGE });
+			const h = createHarness({ mode: ViewDisplayMode.PAGE });
 			h.manager.toggle();
 			expect(h.pagesManager.openPage).toHaveBeenCalledTimes(1);
 		});
@@ -277,81 +277,81 @@ describe("Scene3dDisplayManager", () => {
 	describe("show", () => {
 		it("refuses a mode the environment does not offer", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
-				availableModes: [Scene3dDisplayMode.PAGE],
-				defaultMode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
+				availableModes: [ViewDisplayMode.PAGE],
+				defaultMode: ViewDisplayMode.PAGE,
 			});
-			expect(h.manager.show(Scene3dDisplayMode.BROWSER_TAB)).toBe(false);
+			expect(h.manager.show(ViewDisplayMode.BROWSER_TAB)).toBe(false);
 			expect(h.linkManager.open).not.toHaveBeenCalled();
 			expect(h.preferences.setScene3dDisplayMode).not.toHaveBeenCalled();
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.PAGE);
+			expect(h.currentMode()).toBe(ViewDisplayMode.PAGE);
 		});
 
 		it("makes the browser tab replace the floating box, and remembers it", () => {
 			const h = createHarness({ floatingVisible: true });
-			expect(h.manager.show(Scene3dDisplayMode.BROWSER_TAB)).toBe(true);
+			expect(h.manager.show(ViewDisplayMode.BROWSER_TAB)).toBe(true);
 			expect(h.linkManager.open).toHaveBeenCalledTimes(1);
 			expect(h.floatingVisible()).toBe(false);
 			expect(h.preferences.setScene3dDisplayMode).toHaveBeenCalledWith(
-				Scene3dDisplayMode.BROWSER_TAB,
+				ViewDisplayMode.BROWSER_TAB,
 			);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.BROWSER_TAB);
+			expect(h.currentMode()).toBe(ViewDisplayMode.BROWSER_TAB);
 		});
 
 		it("makes the browser tab replace the page of the scene", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
 				pageOpen: true,
 			});
-			h.manager.show(Scene3dDisplayMode.BROWSER_TAB);
+			h.manager.show(ViewDisplayMode.BROWSER_TAB);
 			expect(h.pagesManager.closePage).toHaveBeenCalledWith("scene3d-view");
 		});
 
 		it("keeps the shown scene, the mode and the preference when the browser blocks the tab, and offers to retry", () => {
 			const h = createHarness({ floatingVisible: true, tabOpens: false });
-			expect(h.manager.show(Scene3dDisplayMode.BROWSER_TAB)).toBe(false);
+			expect(h.manager.show(ViewDisplayMode.BROWSER_TAB)).toBe(false);
 			expect(h.floatingVisible()).toBe(true);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.FLOATING_BOX);
+			expect(h.currentMode()).toBe(ViewDisplayMode.FLOATING_BOX);
 			expect(h.preferences.setScene3dDisplayMode).not.toHaveBeenCalled();
 
 			h.linkManager.open.mockReturnValue(true);
 			h.scene3dOpenBlocked.mock.calls[0][0]();
 			expect(h.floatingVisible()).toBe(false);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.BROWSER_TAB);
+			expect(h.currentMode()).toBe(ViewDisplayMode.BROWSER_TAB);
 		});
 
 		it("makes the page replace the floating box", () => {
 			const h = createHarness({ floatingVisible: true });
-			expect(h.manager.show(Scene3dDisplayMode.PAGE)).toBe(true);
+			expect(h.manager.show(ViewDisplayMode.PAGE)).toBe(true);
 			expect(h.floatingVisible()).toBe(false);
 			expect(h.pagesManager.openPage).toHaveBeenCalledTimes(1);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.PAGE);
+			expect(h.currentMode()).toBe(ViewDisplayMode.PAGE);
 			expect(h.linkManager.close).toHaveBeenCalledTimes(1);
 		});
 
 		it("makes the floating box replace the page", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
 				pageOpen: true,
 			});
-			expect(h.manager.show(Scene3dDisplayMode.FLOATING_BOX)).toBe(true);
+			expect(h.manager.show(ViewDisplayMode.FLOATING_BOX)).toBe(true);
 			expect(h.pagesManager.closePage).toHaveBeenCalledWith("scene3d-view");
 			expect(h.floatingVisible()).toBe(true);
 			expect(h.preferences.setScene3dDisplayMode).toHaveBeenCalledWith(
-				Scene3dDisplayMode.FLOATING_BOX,
+				ViewDisplayMode.FLOATING_BOX,
 			);
 		});
 
 		it("closes the browser tab when it goes back to the editor", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.BROWSER_TAB });
-			h.manager.show(Scene3dDisplayMode.FLOATING_BOX);
+			const h = createHarness({ mode: ViewDisplayMode.BROWSER_TAB });
+			h.manager.show(ViewDisplayMode.FLOATING_BOX);
 			expect(h.linkManager.close).toHaveBeenCalledTimes(1);
 			expect(h.floatingVisible()).toBe(true);
 		});
 
 		it("uses the new mode from then on", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.BROWSER_TAB });
-			h.manager.show(Scene3dDisplayMode.FLOATING_BOX);
+			const h = createHarness({ mode: ViewDisplayMode.BROWSER_TAB });
+			h.manager.show(ViewDisplayMode.FLOATING_BOX);
 			h.manager.close();
 			h.linkManager.open.mockClear();
 			expect(h.manager.open()).toBe(true);
@@ -362,7 +362,7 @@ describe("Scene3dDisplayManager", () => {
 
 	describe("side panel", () => {
 		it("is shown by open in side-panel mode, without a page nor a browser tab", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.SIDE_PANEL });
+			const h = createHarness({ mode: ViewDisplayMode.SIDE_PANEL });
 			expect(h.manager.open()).toBe(true);
 			expect(h.sidePanelVisible()).toBe(true);
 			expect(h.floatingVisible()).toBe(false);
@@ -370,13 +370,13 @@ describe("Scene3dDisplayManager", () => {
 			expect(h.pagesManager.openPage).not.toHaveBeenCalled();
 			expect(h.trackEvent).toHaveBeenCalledWith("scene-opened", {
 				scene: "carton-sorting",
-				mode: Scene3dDisplayMode.SIDE_PANEL,
+				mode: ViewDisplayMode.SIDE_PANEL,
 			});
 		});
 
 		it("is left untouched when it is already shown: its link is live", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.SIDE_PANEL,
+				mode: ViewDisplayMode.SIDE_PANEL,
 				sidePanelVisible: true,
 			});
 			h.manager.open();
@@ -386,34 +386,34 @@ describe("Scene3dDisplayManager", () => {
 
 		it("replaces the floating box, and the floating box replaces it", () => {
 			const h = createHarness({ floatingVisible: true });
-			h.manager.show(Scene3dDisplayMode.SIDE_PANEL);
+			h.manager.show(ViewDisplayMode.SIDE_PANEL);
 			expect(h.sidePanelVisible()).toBe(true);
 			expect(h.floatingVisible()).toBe(false);
 			expect(h.linkManager.close).toHaveBeenCalledTimes(1);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.SIDE_PANEL);
+			expect(h.currentMode()).toBe(ViewDisplayMode.SIDE_PANEL);
 
-			h.manager.show(Scene3dDisplayMode.FLOATING_BOX);
+			h.manager.show(ViewDisplayMode.FLOATING_BOX);
 			expect(h.sidePanelVisible()).toBe(false);
 			expect(h.floatingVisible()).toBe(true);
 		});
 
 		it("replaces the page, and the page replaces it", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.PAGE,
+				mode: ViewDisplayMode.PAGE,
 				pageOpen: true,
 			});
-			h.manager.show(Scene3dDisplayMode.SIDE_PANEL);
+			h.manager.show(ViewDisplayMode.SIDE_PANEL);
 			expect(h.pagesManager.closePage).toHaveBeenCalledWith("scene3d-view");
 			expect(h.sidePanelVisible()).toBe(true);
 
-			h.manager.show(Scene3dDisplayMode.PAGE);
+			h.manager.show(ViewDisplayMode.PAGE);
 			expect(h.sidePanelVisible()).toBe(false);
 			expect(h.pagesManager.openPage).toHaveBeenCalledTimes(1);
 		});
 
 		it("is replaced by the browser tab", () => {
 			const h = createHarness({ sidePanelVisible: true });
-			h.manager.show(Scene3dDisplayMode.BROWSER_TAB);
+			h.manager.show(ViewDisplayMode.BROWSER_TAB);
 			expect(h.sidePanelVisible()).toBe(false);
 			expect(h.browserTabOpen()).toBe(true);
 		});
@@ -437,51 +437,51 @@ describe("Scene3dDisplayManager", () => {
 
 		it("is where a browser tab docks when it is the default mode", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
-				defaultMode: Scene3dDisplayMode.SIDE_PANEL,
+				mode: ViewDisplayMode.BROWSER_TAB,
+				defaultMode: ViewDisplayMode.SIDE_PANEL,
 				availableModes: [
-					Scene3dDisplayMode.SIDE_PANEL,
-					Scene3dDisplayMode.FLOATING_BOX,
-					Scene3dDisplayMode.PAGE,
-					Scene3dDisplayMode.BROWSER_TAB,
+					ViewDisplayMode.SIDE_PANEL,
+					ViewDisplayMode.FLOATING_BOX,
+					ViewDisplayMode.PAGE,
+					ViewDisplayMode.BROWSER_TAB,
 				],
 			});
 			h.manager.dock();
 			expect(h.sidePanelVisible()).toBe(true);
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.SIDE_PANEL);
+			expect(h.currentMode()).toBe(ViewDisplayMode.SIDE_PANEL);
 		});
 	});
 
 	describe("dock", () => {
 		it("brings the scene back in the environment's default mode", () => {
-			const h = createHarness({ mode: Scene3dDisplayMode.BROWSER_TAB });
+			const h = createHarness({ mode: ViewDisplayMode.BROWSER_TAB });
 			h.manager.dock();
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.FLOATING_BOX);
+			expect(h.currentMode()).toBe(ViewDisplayMode.FLOATING_BOX);
 			expect(h.floatingVisible()).toBe(true);
 		});
 
 		it("uses the first mode that shows the scene in the editor when the default is the browser tab", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
-				defaultMode: Scene3dDisplayMode.BROWSER_TAB,
+				mode: ViewDisplayMode.BROWSER_TAB,
+				defaultMode: ViewDisplayMode.BROWSER_TAB,
 				availableModes: [
-					Scene3dDisplayMode.BROWSER_TAB,
-					Scene3dDisplayMode.PAGE,
+					ViewDisplayMode.BROWSER_TAB,
+					ViewDisplayMode.PAGE,
 				],
 			});
 			h.manager.dock();
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.PAGE);
+			expect(h.currentMode()).toBe(ViewDisplayMode.PAGE);
 			expect(h.pagesManager.openPage).toHaveBeenCalledTimes(1);
 		});
 
 		it("does nothing when no mode shows the scene in the editor", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
-				defaultMode: Scene3dDisplayMode.BROWSER_TAB,
-				availableModes: [Scene3dDisplayMode.BROWSER_TAB],
+				mode: ViewDisplayMode.BROWSER_TAB,
+				defaultMode: ViewDisplayMode.BROWSER_TAB,
+				availableModes: [ViewDisplayMode.BROWSER_TAB],
 			});
 			h.manager.dock();
-			expect(h.currentMode()).toBe(Scene3dDisplayMode.BROWSER_TAB);
+			expect(h.currentMode()).toBe(ViewDisplayMode.BROWSER_TAB);
 			expect(h.linkManager.close).not.toHaveBeenCalled();
 		});
 	});
@@ -489,17 +489,17 @@ describe("Scene3dDisplayManager", () => {
 	describe("browser tab state", () => {
 		it("is open once the tab was opened, and closed when another mode replaces it", () => {
 			const h = createHarness();
-			h.manager.show(Scene3dDisplayMode.BROWSER_TAB);
-			expect(h.shownMode()).toBe(Scene3dDisplayMode.BROWSER_TAB);
+			h.manager.show(ViewDisplayMode.BROWSER_TAB);
+			expect(h.shownMode()).toBe(ViewDisplayMode.BROWSER_TAB);
 
-			h.manager.show(Scene3dDisplayMode.FLOATING_BOX);
+			h.manager.show(ViewDisplayMode.FLOATING_BOX);
 			expect(h.browserTabOpen()).toBe(false);
-			expect(h.shownMode()).toBe(Scene3dDisplayMode.FLOATING_BOX);
+			expect(h.shownMode()).toBe(ViewDisplayMode.FLOATING_BOX);
 		});
 
 		it("follows the connection of the tab", () => {
 			const h = createHarness({
-				mode: Scene3dDisplayMode.BROWSER_TAB,
+				mode: ViewDisplayMode.BROWSER_TAB,
 				browserTabOpen: true,
 			});
 			h.manager.onBrowserTabConnectionChange(false);

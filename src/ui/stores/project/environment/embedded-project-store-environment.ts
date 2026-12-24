@@ -1,4 +1,4 @@
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import type { Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { createTranslator } from "next-intl";
@@ -39,6 +39,7 @@ const silentSimulationNotifier: SimulationNotifier = {
 	simulationCouldNotStart: () => {},
 	simulationCrashed: () => {},
 	scene3dOpenBlocked: () => {},
+		hmiSimulationOpenBlocked: () => {},
 	simulationViewAutoOpened: () => {},
 };
 
@@ -91,8 +92,12 @@ export default function createEmbeddedProjectStoreEnvironment({
 		hardwareNotifier: silentHardwareNotifier,
 		createScene3dHost: createInProcessScene3dLinkHost,
 		scene3dDisplay: {
-			availableModes: [Scene3dDisplayMode.PAGE],
-			defaultMode: Scene3dDisplayMode.PAGE,
+			availableModes: [ViewDisplayMode.PAGE],
+			defaultMode: ViewDisplayMode.PAGE,
+		},
+		hmiSimulationDisplay: {
+			availableModes: [ViewDisplayMode.PAGE],
+			defaultMode: ViewDisplayMode.PAGE,
 		},
 		preferences: {
 			getSimulationMode: () => simulationMode,
@@ -104,6 +109,8 @@ export default function createEmbeddedProjectStoreEnvironment({
 			setSimulationViewAutoOpenHintSeen: () => {},
 			getScene3dDisplayMode: () => null,
 			setScene3dDisplayMode: () => {},
+			getHmiSimulationDisplayMode: () => null,
+			setHmiSimulationDisplayMode: () => {},
 		},
 	};
 }

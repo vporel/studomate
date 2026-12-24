@@ -1,3 +1,7 @@
+import {
+	PING_INTERVAL_MS,
+	TAB_FIRST_ANSWER_TIMEOUT_MS,
+} from "../tab-link/abstract-tab-link.manager";
 import SceneChannel from "@/3d-scenes/link/scene-channel";
 import { createTransportPair } from "@tests/utils/transport-pair";
 import type {
@@ -6,8 +10,6 @@ import type {
 } from "@/3d-scenes/link/scene-messages";
 import type { Scene3d } from "@/schemas/3d-scene/scene3d.schema";
 import Scene3dLinkManager, {
-	PING_INTERVAL_MS,
-	TAB_FIRST_ANSWER_TIMEOUT_MS,
 	type Scene3dLinkHost,
 } from "./scene3d-link.manager";
 import type { Scene3dStateSnapshot } from "./scene3d-simulation.bridge";
@@ -212,20 +214,20 @@ describe("Scene3dLinkManager", () => {
 	it("tracks the connection of the scene tab with pings, pongs and bye", () => {
 		const h = createHarness();
 		h.open();
-		expect(h.manager.isSceneConnected()).toBe(false);
+		expect(h.manager.isViewConnected()).toBe(false);
 
 		h.advance(PING_INTERVAL_MS);
 		expect(h.received.some((m) => m.type === "ping")).toBe(true);
 		h.sceneChannel.send({ type: "pong" });
-		expect(h.manager.isSceneConnected()).toBe(true);
+		expect(h.manager.isViewConnected()).toBe(true);
 
 		h.advance(PING_INTERVAL_MS * 4);
-		expect(h.manager.isSceneConnected()).toBe(false);
+		expect(h.manager.isViewConnected()).toBe(false);
 
 		h.sceneChannel.send({ type: "pong" });
-		expect(h.manager.isSceneConnected()).toBe(true);
+		expect(h.manager.isViewConnected()).toBe(true);
 		h.sceneChannel.send({ type: "bye" });
-		expect(h.manager.isSceneConnected()).toBe(false);
+		expect(h.manager.isViewConnected()).toBe(false);
 	});
 
 	it("stops pinging once closed", () => {

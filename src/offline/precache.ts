@@ -29,9 +29,14 @@ export function manualPagePaths(): string[] {
 	);
 }
 
-/** Prerendered HTML pages served offline: the app shell, the scene window and the manual. */
+/** Prerendered HTML pages served offline: the app shell, the scene and HMI windows and the manual. */
 export function pagePrecacheEntries(revision: string): PrecachePage[] {
-	return [routes.app(), routes.scene(), ...manualPagePaths()].map((url) => ({
+	return [
+		routes.app(),
+		routes.scene(),
+		routes.hmiSimulation(),
+		...manualPagePaths(),
+	].map((url) => ({
 		url,
 		revision,
 	}));

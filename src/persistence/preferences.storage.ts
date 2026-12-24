@@ -25,6 +25,10 @@ const LANGUAGE_SUGGESTION_DISMISSED_KEY =
 const SIMULATION_MODE_KEY = "studomate_simulation_mode";
 const SCENE3D_DISPLAY_MODE_KEY = "studomate_scene3d_display_mode";
 const SCENE3D_FLOATING_FRAME_KEY = "studomate_scene3d_floating_frame";
+const HMI_SIMULATION_DISPLAY_MODE_KEY =
+	"studomate_hmi_simulation_display_mode";
+const HMI_SIMULATION_FLOATING_FRAME_KEY =
+	"studomate_hmi_simulation_floating_frame";
 const SIDE_PANEL_WIDTH_KEY = "studomate_side_panel_width";
 const SIDE_PANEL_SCENE_SHARE_KEY = "studomate_side_panel_scene_share";
 const GRAFCET_PROPERTIES_HIDDEN_KEY = "studomate_grafcet_properties_hidden";
@@ -122,6 +126,16 @@ export function setStoredScene3dDisplayMode(mode: string): void {
 	writeString(SCENE3D_DISPLAY_MODE_KEY, mode);
 }
 
+export function getStoredHmiSimulationDisplayMode<T extends string>(
+	knownModes: readonly T[],
+): T | null {
+	return readKnownString(HMI_SIMULATION_DISPLAY_MODE_KEY, knownModes);
+}
+
+export function setStoredHmiSimulationDisplayMode(mode: string): void {
+	writeString(HMI_SIMULATION_DISPLAY_MODE_KEY, mode);
+}
+
 export type EditorTourKind = "grafcet" | "ladder" | "hmi";
 
 function editorTourSeenKey(kind: EditorTourKind): string {
@@ -176,8 +190,8 @@ export function resolveUiLocale(): Locale {
 	return getPreferredLocale() ?? detectBrowserLocale();
 }
 
-/** Position and size, in pixels, of the floating 3D scene inside the editors area. */
-export type Scene3dFloatingFrame = {
+/** Position and size, in pixels, of a floating view inside the editors area. */
+export type FloatingFrame = {
 	x: number;
 	y: number;
 	width: number;
@@ -185,19 +199,31 @@ export type Scene3dFloatingFrame = {
 };
 
 /** `null` when the frame was never placed or its stored value is not usable. */
-export function getScene3dFloatingFrame(): Scene3dFloatingFrame | null {
-	const stored = readJson(SCENE3D_FLOATING_FRAME_KEY);
+function readFloatingFrame(key: string): FloatingFrame | null {
+	const stored = readJson(key);
 	if (!isRecord(stored)) return null;
 	const { x, y, width, height } = stored;
 	return [x, y, width, height].every(
 		(value) => typeof value === "number" && Number.isFinite(value),
 	)
-		? (stored as Scene3dFloatingFrame)
+		? (stored as FloatingFrame)
 		: null;
 }
 
-export function setScene3dFloatingFrame(frame: Scene3dFloatingFrame): void {
+export function getScene3dFloatingFrame(): FloatingFrame | null {
+	return readFloatingFrame(SCENE3D_FLOATING_FRAME_KEY);
+}
+
+export function setScene3dFloatingFrame(frame: FloatingFrame): void {
 	writeJson(SCENE3D_FLOATING_FRAME_KEY, frame);
+}
+
+export function getHmiSimulationFloatingFrame(): FloatingFrame | null {
+	return readFloatingFrame(HMI_SIMULATION_FLOATING_FRAME_KEY);
+}
+
+export function setHmiSimulationFloatingFrame(frame: FloatingFrame): void {
+	writeJson(HMI_SIMULATION_FLOATING_FRAME_KEY, frame);
 }
 
 function readPositiveNumber(key: string): number | null {

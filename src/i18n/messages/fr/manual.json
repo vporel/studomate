@@ -720,6 +720,7 @@
 		"eventsBody2": "Action disponible : « Changer de page », qui navigue vers la page HMI choisie dans la vue Simulation HMI. Plusieurs actions peuvent être associées à un même événement et sont exécutées dans l'ordre.",
 		"simulationTitle": "Simulation HMI",
 		"simulationBody1": "Pendant la simulation, l'onglet « Simulation HMI » affiche la page principale (son ouverture automatique est décrite dans la section Simulation).",
+		"simulationDisplay": "Choisissez où l'afficher avec les boutons en haut de la vue : une page de l'éditeur, un cadre flottant ou un onglet du navigateur (pratique sur un second écran). Le dernier choix est retenu. L'onglet du navigateur reste ouvert à l'arrêt de la simulation.",
 		"simulationBody2": "En simulation, le canvas est en lecture/interaction seule : la palette, le panneau de propriétés et la sélection sont désactivés. Les widgets reflètent en temps réel les valeurs des variables du programme.",
 		"simulationItems": [
 			"Bouton poussoir et interrupteur : interagissent avec leur variable liée selon leur comportement configuré.",

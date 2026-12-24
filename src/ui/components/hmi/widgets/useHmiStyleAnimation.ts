@@ -1,7 +1,7 @@
 "use client";
 
 import { HmiStyleAnimation } from "@/schemas/hmi/hmi-widget.schema";
-import { useProjectStore } from "@/ui/components/projects/ProjectContext";
+import { useHmiRuntime } from "@/ui/components/hmi/view/hmi-runtime";
 
 /**
  * Résout les propriétés de style animées d'un widget (voir `HmiStyleAnimation`) : cherche la ligne
@@ -15,7 +15,7 @@ export default function useHmiStyleAnimation<TProps extends string>(
 	animation: HmiStyleAnimation<TProps> | undefined,
 	enabled: boolean,
 ): Partial<Record<TProps, string>> {
-	const value = useProjectStore((s) =>
+	const value = useHmiRuntime((s) =>
 		animation && (s.project?.isMnemonicBindable(animation.variable) ?? true)
 			? s.simulationVariablesStatesByMnemonic[animation.variable]?.value
 			: undefined,

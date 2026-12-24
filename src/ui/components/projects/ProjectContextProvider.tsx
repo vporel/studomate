@@ -158,7 +158,7 @@ export const ProjectContextProvider = ({
 			clearTemplateParamsFromUrl();
 			if (autostartSimulation) {
 				// Pas d'énoncé affiché ici : on veut atterrir directement sur la simulation
-				// (grafcet, ou HMI si le template en a une — voir `openHmiSimulationPageIfAny`),
+				// (grafcet, ou HMI si le template en a une — voir `openHmiSimulationViewIfAny`),
 				// pas sur la page de démarrage classique.
 				store.getState().simulationManager.setSimulationMode();
 				return;

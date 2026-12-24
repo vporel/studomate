@@ -4,7 +4,7 @@ import {
 	HmiPositionAnimation,
 	HmiWidget,
 } from "@/schemas/hmi/hmi-widget.schema";
-import { useProjectStore } from "@/ui/components/projects/ProjectContext";
+import { useHmiRuntime } from "./hmi-runtime";
 import { resolvePositionAnimationOffset } from "@/ui/components/hmi/logic/hmi-position-animation";
 
 /**
@@ -16,7 +16,7 @@ import { resolvePositionAnimationOffset } from "@/ui/components/hmi/logic/hmi-po
 export function useHmiSimulationValue(
 	mnemonic: string | undefined,
 ): boolean | number | undefined {
-	return useProjectStore((s) =>
+	return useHmiRuntime((s) =>
 		mnemonic && (s.project?.isMnemonicBindable(mnemonic) ?? true)
 			? s.simulationVariablesStatesByMnemonic[mnemonic]?.value
 			: undefined,

@@ -1,4 +1,4 @@
-import { isRecord } from "@/lib/object";
+import createTabProtocol from "@/lib/tab-link/tab-protocol";
 
 export const SCENE_PROTOCOL_VERSION = 1;
 
@@ -53,22 +53,20 @@ const MESSAGE_TYPES: readonly SceneMessage["type"][] = [
 	"dock-request",
 ];
 
+export const sceneProtocol = createTabProtocol<SceneMessage>(
+	SCENE_PROTOCOL_VERSION,
+	MESSAGE_TYPES,
+);
+
 export function toEnvelope<M extends SceneMessage>(
 	message: M,
 ): SceneEnvelope<M> {
-	return { ...message, protocolVersion: SCENE_PROTOCOL_VERSION };
+	return sceneProtocol.toEnvelope(message);
 }
 
 /** The message carried by `raw`, or `null` when it is not a message of this protocol version. */
 export function parseSceneMessage(raw: unknown): SceneMessage | null {
-	if (!isRecord(raw)) return null;
-	const candidate = raw;
-	if (candidate.protocolVersion !== SCENE_PROTOCOL_VERSION) return null;
-	if (!MESSAGE_TYPES.includes(candidate.type as SceneMessage["type"])) {
-		return null;
-	}
-	const { protocolVersion: _version, ...message } = raw as SceneEnvelope;
-	return message as SceneMessage;
+	return sceneProtocol.parse(raw);
 }
 
 /**
@@ -78,12 +76,5 @@ export function parseSceneMessage(raw: unknown): SceneMessage | null {
 export function foreignVersionMessageType(
 	raw: unknown,
 ): SceneMessage["type"] | null {
-	if (!isRecord(raw)) return null;
-	const candidate = raw;
-	const type = candidate.type as SceneMessage["type"];
-	return typeof candidate.protocolVersion === "number" &&
-		candidate.protocolVersion !== SCENE_PROTOCOL_VERSION &&
-		MESSAGE_TYPES.includes(type)
-		? type
-		: null;
+	return sceneProtocol.foreignVersionType(raw);
 }

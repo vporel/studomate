@@ -8,7 +8,7 @@ import {
 import { flushUrlQueryParams } from "@/ui/lib/url";
 import createAppProjectStoreEnvironment from "./environment/app-project-store-environment";
 import { createProjectStore } from "./project.store";
-import { Scene3dDisplayMode } from "./scene3d-display-mode.enum";
+import { ViewDisplayMode } from "./view-display-mode.enum";
 
 const mockTrackEvent = jest.fn();
 jest.mock("@/ui/services/analytics", () => ({
@@ -44,16 +44,16 @@ describe("createProjectStore", () => {
 				"page",
 				"side-panel",
 			]);
-			expect(ui.scene3dDisplayMode).toBe(Scene3dDisplayMode.SIDE_PANEL);
+			expect(ui.scene3dDisplayMode).toBe(ViewDisplayMode.SIDE_PANEL);
 			expect(ui.scene3dFloatingVisible).toBe(false);
 			expect(ui.scene3dSidePanelVisible).toBe(false);
 		});
 
 		it("starts in the mode the user chose in this browser", () => {
-			setStoredScene3dDisplayMode(Scene3dDisplayMode.BROWSER_TAB);
+			setStoredScene3dDisplayMode(ViewDisplayMode.BROWSER_TAB);
 			const store = createProjectStore(createAppProjectStoreEnvironment());
 			expect(store.getState().ui.scene3dDisplayMode).toBe(
-				Scene3dDisplayMode.BROWSER_TAB,
+				ViewDisplayMode.BROWSER_TAB,
 			);
 		});
 	});

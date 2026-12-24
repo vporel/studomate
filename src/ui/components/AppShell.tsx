@@ -17,6 +17,7 @@ import {
 } from "@/persistence/preferences.storage";
 import { useAppContext } from "@/ui/components/AppContext";
 import Pane from "@/ui/lib/split-pane/Pane";
+import HmiSimulationFloatingBox from "@/ui/components/hmi/HmiSimulationFloatingBox";
 import SplitPane from "@/ui/lib/split-pane/SplitPane";
 import { Box } from "@mui/material";
 import dynamic from "next/dynamic";
@@ -90,6 +91,7 @@ const AppShell = () => {
 									<Box sx={{ position: "relative", height: "100%" }}>
 										<PagesView />
 										<Scene3dFloatingBox />
+										<HmiSimulationFloatingBox />
 									</Box>
 								</Pane>
 								<Pane

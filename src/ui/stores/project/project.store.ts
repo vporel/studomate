@@ -37,6 +37,10 @@ import PagesManager from "./managers/pages.manager";
 import ProjectSharingManager from "./managers/sharing.manager";
 import SimulationManager from "./managers/simulation/simulation.manager";
 import VariablesManager from "./managers/variables.manager";
+import HmiSimulationDisplayManager, {
+	resolveHmiSimulationDisplayMode,
+} from "./managers/hmi-simulation-display.manager";
+import HmiSimulationLinkManager from "./managers/hmi-simulation-link.manager";
 import { getInitialPagesData } from "./pages-session-restore";
 import { setBottomPanelTabOpen } from "./bottom-panel";
 import { ProjectMode } from "./project-mode.enum";
@@ -73,7 +77,7 @@ export type {
 } from "./project.store.types";
 
 export const createProjectStore = (env: ProjectStoreEnvironment) => {
-	return createStore<ProjectStoreState>((set, get) => {
+	return createStore<ProjectStoreState>((set, get, api) => {
 		const lifecycleManager = new ProjectLifecycleManager(set, get, env);
 
 		/** Ouvre une modale, en intercalant le dialogue « modifications non enregistrées »
@@ -135,6 +139,8 @@ export const createProjectStore = (env: ProjectStoreEnvironment) => {
 				scene3dFloatingVisible: false,
 				scene3dBrowserTabOpen: false,
 				scene3dDisplayMode: resolveScene3dDisplayMode(env),
+				hmiSimulationFloatingVisible: false,
+				hmiSimulationDisplayMode: resolveHmiSimulationDisplayMode(env),
 				watchTablesVisible: false,
 				draftConflictModal: {
 					visible: false,
@@ -431,6 +437,20 @@ export const createProjectStore = (env: ProjectStoreEnvironment) => {
 			hmiStoresManagers: {},
 			hmiManager: new HmiManager(set, get, env.analytics, env.getLocale),
 			hmiSimulationActivePageId: null,
+			hmiSimulationLinkManager: env.createHmiSimulationLinkHost
+				? new HmiSimulationLinkManager(
+						env.createHmiSimulationLinkHost(),
+						{ getState: get, subscribe: api.subscribe },
+						{
+							onDockRequested: () => get().hmiSimulationDisplayManager.dock(),
+						},
+					)
+				: null,
+			hmiSimulationDisplayManager: new HmiSimulationDisplayManager(
+				set,
+				get,
+				env,
+			),
 
 			//=============== PAGES ===============
 			pagesData: getInitialPagesData(),

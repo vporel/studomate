@@ -4,12 +4,15 @@ import {
 	HMI_CANVAS_HEIGHT,
 	HMI_CANVAS_WIDTH,
 } from "@/schemas/hmi/hmi-page.schema";
-import { HmiAction } from "@/schemas/hmi/hmi-widget.schema";
 import HmiContextMenu from "@/ui/components/hmi/context-menu/HmiContextMenu";
 import { HmiContextMenuElement } from "@/ui/components/hmi/context-menu/hmi-context-menu";
 import useContextMenuState from "@/ui/lib/context-menu/useContextMenuState";
 import { useT } from "@/ui/i18n/useT";
 import { useHmiStore } from "@/ui/components/hmi/HmiContext";
+import {
+	setHmiVariableValue,
+	triggerHmiWidgetEvent,
+} from "@/ui/stores/project/hmi-simulation-interactions";
 import { useProjectStore } from "@/ui/components/projects/ProjectContext";
 import usePageEditingEnabled from "@/ui/components/projects/usePageEditingEnabled";
 import { Box, Typography } from "@mui/material";
@@ -125,33 +128,15 @@ const HmiCanvas = ({ isSimulation, zoom, scrollAreaRef }: HmiCanvasProps) => {
 		});
 	}, [zoom, setScreenToCanvasPosition]);
 
-	/** Écrit une valeur dans la variable liée au widget — entrée physique ou mémoire. Une sortie
-	 * n'est jamais ciblée : `HmiWidgetPropertiesPanel` l'exclut du sélecteur de variable pour tout
-	 * widget écrivain. */
 	const setVariableValue = useCallback(
-		(mnemonic: string, value: boolean | number) => {
-			if (!project) return;
-			const variable = project.findVariableByMnemonic(mnemonic);
-			if (!variable || variable.isReadOnly()) return;
-			if (variable.getDirection() === "IN") {
-				simulationManager.setPhysicalInputValue(variable.id, value);
-			} else {
-				simulationManager.setMemoryValue(variable.id, value);
-			}
-		},
+		(mnemonic: string, value: boolean | number) =>
+			setHmiVariableValue({ project, simulationManager }, mnemonic, value),
 		[project, simulationManager],
 	);
 
-	/** Exécute les actions liées à l'événement nommé du widget (voir `HmiWidgetEvents`) — `events`
-	 * peut être absent de `widget.data` tant qu'aucune action n'y a été ajoutée. */
 	const triggerWidgetEvent = useCallback(
-		(widgetId: string, eventName: string) => {
-			const widget = hmiPage.widgets[widgetId];
-			if (!widget) return;
-			const actions = (widget.data as { events?: Record<string, HmiAction[]> })
-				.events?.[eventName];
-			actions?.forEach((action) => hmiManager.executeAction(action));
-		},
+		(widgetId: string, eventName: string) =>
+			triggerHmiWidgetEvent(hmiManager, hmiPage.widgets[widgetId], eventName),
 		[hmiPage.widgets, hmiManager],
 	);
 

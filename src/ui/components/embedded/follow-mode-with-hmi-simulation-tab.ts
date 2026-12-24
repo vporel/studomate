@@ -19,7 +19,7 @@ export default function followModeWithHmiSimulationTab(
 			);
 			if (!firstHmiPageId) return;
 			activePageBeforeSimulation = state.activePageId;
-			if (state.hmiManager.openHmiSimulationPageIfAny()) {
+			if (state.hmiManager.openHmiSimulationViewIfAny()) {
 				state.hmiManager.navigateHmiSimulation(firstHmiPageId);
 			}
 		} else if (activePageBeforeSimulation) {
