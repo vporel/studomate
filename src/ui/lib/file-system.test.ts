@@ -141,8 +141,7 @@ describe("writeFile", () => {
 	});
 });
 
-/** `openFileViaInput` crée son `<input type=file>` sans le monter dans le DOM — on l'intercepte
- * via `document.createElement`, seul point d'accès disponible depuis l'extérieur. */
+/** Gives access to the `<input type=file>` created by `openFileViaInput`. */
 function interceptCreatedInput(): { getInput: () => HTMLInputElement } {
 	const realCreateElement = document.createElement.bind(document);
 	let created: HTMLInputElement | null = null;
@@ -191,5 +190,17 @@ describe("openFileViaInput", () => {
 		void openFileViaInput(".json,.txt");
 
 		expect(getInput().accept).toBe(".json,.txt");
+	});
+
+	it("keeps the input in the document until the selection settles", async () => {
+		const { getInput } = interceptCreatedInput();
+		const promise = openFileViaInput(".json");
+		const input = getInput();
+		expect(input.isConnected).toBe(true);
+
+		input.dispatchEvent(new Event("cancel"));
+
+		await expect(promise).resolves.toBeNull();
+		expect(input.isConnected).toBe(false);
 	});
 });

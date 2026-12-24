@@ -81,6 +81,25 @@ export default class ConnectionsCommandsFactory {
 		};
 	}
 
+	/** @param movedConnections Connections with their new data, unchanged ones are ignored */
+	static onConnectionsMove(
+		movedConnections: Connection[],
+		grafcet: Grafcet,
+	): {
+		commands: AbstractGrafcetCommand<any>[];
+	} {
+		const updates = movedConnections.flatMap((connection) => {
+			const previous = grafcet.connections.find((c) => c.id === connection.id);
+			if (!previous || deepObjectsComparison(connection.data!, previous.data!))
+				return [];
+			return [{ connection, previous: previous.copy() }];
+		});
+		return {
+			commands:
+				updates.length > 0 ? [new ConnectionsUpdateCommand(updates)] : [],
+		};
+	}
+
 	static onEdgeDataChange(
 		edgeId: string,
 		newData:

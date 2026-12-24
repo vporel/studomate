@@ -35,16 +35,24 @@ export function openFileViaInput(accept: string): Promise<string | null> {
 		const input = document.createElement("input");
 		input.type = "file";
 		input.accept = accept;
+		// Safari can drop the events of an input that is not in the document
+		input.style.display = "none";
+		const settle = (text: string | null) => {
+			input.remove();
+			resolve(text);
+		};
 		input.onchange = async () => {
 			const file = input.files?.[0];
-			if (!file) return resolve(null);
+			if (!file) return settle(null);
 			try {
-				const text = await file.text();
-				resolve(text);
-			} catch {
-				resolve(null);
+				settle(await file.text());
+			} catch (err) {
+				console.error("Failed to read file:", err);
+				settle(null);
 			}
 		};
+		input.oncancel = () => settle(null);
+		document.body.appendChild(input);
 		input.click();
 	});
 }
