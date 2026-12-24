@@ -19,10 +19,14 @@ const orphan = buildMacroGrafcet({
 });
 const programs = { main, linked, orphan };
 
-function setup({ canEdit = true, expansionId = "linked" } = {}) {
+function setup({
+	canEdit = true,
+	expansionId = "linked",
+	openCrossReferences = null as jest.Mock | null,
+} = {}) {
 	const workflowManager = { updateNodeData: jest.fn() };
 	const openExpansion = jest.fn();
-	const [items] = macroStepContextMenuItems(
+	const [items, ...otherGroups] = macroStepContextMenuItems(
 		{ id: "main-m", type: "macro-step", data: { expansionId } } as any,
 		identityT,
 		{
@@ -31,9 +35,10 @@ function setup({ canEdit = true, expansionId = "linked" } = {}) {
 			programs,
 			workflowManager: workflowManager as any,
 			openExpansion,
+			openCrossReferences,
 		},
 	);
-	return { items, workflowManager, openExpansion };
+	return { items, otherGroups, workflowManager, openExpansion };
 }
 
 describe("macroStepContextMenuItems", () => {
@@ -65,5 +70,41 @@ describe("macroStepContextMenuItems", () => {
 		expect(setup({ canEdit: false }).items.map((i) => i.label)).toEqual([
 			"openExpansion",
 		]);
+	});
+
+	describe("cross-references", () => {
+		it("opens the panel on the XM variable of the macro, matched exactly", () => {
+			const open = jest.fn();
+			const { otherGroups } = setup({ openCrossReferences: open });
+
+			expect(otherGroups).toHaveLength(1);
+			(otherGroups[0][0] as { onClick: () => void }).onClick();
+
+			expect(open).toHaveBeenCalledWith("XM1", true);
+		});
+
+		it("is offered in a read-only project too", () => {
+			const { otherGroups } = setup({
+				canEdit: false,
+				openCrossReferences: jest.fn(),
+			});
+
+			expect(otherGroups[0].map((item) => item.label)).toEqual([
+				"crossReferences",
+			]);
+		});
+
+		it("is disabled without a linked expansion", () => {
+			const { otherGroups } = setup({
+				expansionId: "gone",
+				openCrossReferences: jest.fn(),
+			});
+
+			expect(otherGroups[0][0].disabled).toBe(true);
+		});
+
+		it("is absent when the project cannot show cross-references", () => {
+			expect(setup().otherGroups).toEqual([]);
+		});
 	});
 });

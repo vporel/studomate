@@ -10,6 +10,7 @@
  * où la couche graphique n'a besoin que de positionnement absolu, de drag et de zoom.
  */
 
+import type { ReactNode } from "react";
 import HmiPage from "@/schemas/hmi/hmi-page.schema";
 import { HmiContextProvider } from "./HmiContext";
 import { HmiWidgetDnDProvider } from "./toolbar/HmiWidgetDnDContext";
@@ -20,11 +21,15 @@ const HmiPageView = ({
 	tabPageId,
 	isSimulation,
 	fitToContainer,
+	inFrame,
+	actions,
 }: {
 	initialHmiPage: HmiPage;
 	tabPageId?: string;
 	isSimulation?: boolean;
 	fitToContainer?: boolean;
+	inFrame?: boolean;
+	actions?: ReactNode;
 }) => (
 	<HmiContextProvider initialHmiPage={initialHmiPage}>
 		<HmiWidgetDnDProvider>
@@ -33,6 +38,8 @@ const HmiPageView = ({
 				tabPageId={tabPageId}
 				isSimulation={isSimulation}
 				fitToContainer={fitToContainer}
+				inFrame={inFrame}
+				actions={actions}
 			/>
 		</HmiWidgetDnDProvider>
 	</HmiContextProvider>

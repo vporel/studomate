@@ -35,7 +35,12 @@ describe("pagePrecacheEntries", () => {
 		const urls = entries.map((entry) => entry.url);
 
 		expect(urls).toEqual(
-			expect.arrayContaining(["/app", "/app/3d-scene", ...manualPagePaths()]),
+			expect.arrayContaining([
+				"/app",
+				"/app/3d-scene",
+				"/app/hmi-simulation",
+				...manualPagePaths(),
+			]),
 		);
 		expect(entries.every((entry) => entry.revision === "rev-1")).toBe(true);
 	});
@@ -47,6 +52,7 @@ describe("pagePrecacheEntries", () => {
 			(url) =>
 				url !== "/app" &&
 				url !== "/app/3d-scene" &&
+				url !== "/app/hmi-simulation" &&
 				!/\/(manuel-utilisateur|user-manual|manual-de-usuario)(\/|$)/.test(url),
 		);
 		expect(others).toEqual([]);

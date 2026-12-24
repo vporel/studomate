@@ -30,6 +30,8 @@ export default interface SimulationNotifier {
 	 * l'onglet et doit être appelé depuis un geste de l'utilisateur.
 	 */
 	scene3dOpenBlocked(open: () => void): void;
+	/** The browser refused to open the HMI simulation tab; `open` retries from a click. */
+	hmiSimulationOpenBlocked(open: () => void): void;
 	/** Entering the simulation opened its view (HMI or 3D scene) on its own, for the first time. */
 	simulationViewAutoOpened(): void;
 }

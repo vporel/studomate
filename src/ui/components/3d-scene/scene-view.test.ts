@@ -5,7 +5,8 @@ import {
 	type SceneToEditorMessage,
 } from "@/3d-scenes/link/scene-messages";
 import { createTransportPair } from "@tests/utils/transport-pair";
-import SceneView, { EDITOR_SILENCE_TIMEOUT_MS } from "./scene-view";
+import SceneView from "./scene-view";
+import { EDITOR_SILENCE_TIMEOUT_MS } from "../tab-view/abstract-tab-view";
 
 const lerp = (from: unknown, to: unknown, ratio: number) =>
 	(from as number) + ((to as number) - (from as number)) * ratio;

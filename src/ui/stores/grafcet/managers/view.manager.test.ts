@@ -7,7 +7,11 @@ import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import { createGrafcetStore } from "../grafcet.store";
-import { GRAFCET_FLOW_MAX_ZOOM, GRAFCET_FLOW_MIN_ZOOM } from "./view.manager";
+import {
+	GRAFCET_FLOW_MAX_ZOOM,
+	GRAFCET_FLOW_MIN_ZOOM,
+	grafcetNodeSelector,
+} from "./view.manager";
 
 function buildStore() {
 	const grafcet = new GrafcetBuilder()
@@ -459,5 +463,44 @@ describe("GrafcetViewManager — viewport verrouillé à l'origine", () => {
 
 		expect(store.getState().zoom).toBe(1);
 		expect(rfInstance.setViewport).not.toHaveBeenCalled();
+	});
+});
+
+describe("grafcetNodeSelector", () => {
+	it("cible le nœud React Flow portant cet id", () => {
+		const container = document.createElement("div");
+		container.innerHTML =
+			'<div class="react-flow__node" data-id="a"></div><div class="react-flow__node" data-id="b"></div>';
+		expect(container.querySelector(grafcetNodeSelector("b"))).toBe(
+			container.children[1],
+		);
+	});
+});
+
+describe("GrafcetViewManager.scrollToNode", () => {
+	it("ramène le nœud demandé dans la zone visible, et lui seul", () => {
+		const store = buildStore();
+		const container = document.createElement("div");
+		container.innerHTML =
+			'<div class="react-flow__node" data-id="a"></div><div class="react-flow__node" data-id="b"></div>';
+		const [a, b] = Array.from(container.children) as HTMLElement[];
+		a.scrollIntoView = jest.fn();
+		b.scrollIntoView = jest.fn();
+		store.getState().viewManager.setContainerElement(container);
+
+		store.getState().viewManager.scrollToNode("b");
+
+		expect(b.scrollIntoView).toHaveBeenCalledWith({
+			block: "center",
+			inline: "center",
+		});
+		expect(a.scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it("ne lève pas sans conteneur ni nœud correspondant", () => {
+		const store = buildStore();
+		expect(() => store.getState().viewManager.scrollToNode("x")).not.toThrow();
+		store.getState().viewManager.setContainerElement(document.createElement("div"));
+		expect(() => store.getState().viewManager.scrollToNode("x")).not.toThrow();
 	});
 });

@@ -63,6 +63,7 @@ function stubNotifier(): SimulationNotifier {
 		simulationCouldNotStart: jest.fn(),
 		simulationCrashed: jest.fn(),
 		scene3dOpenBlocked: jest.fn(),
+		hmiSimulationOpenBlocked: jest.fn(),
 		simulationViewAutoOpened: jest.fn(),
 	};
 }
@@ -87,8 +88,8 @@ function makeStore(project: ReturnType<typeof ProjectFactory.create>) {
 		analysisErrors: { project: [], grafcets: {} },
 		analysisWarnings: { project: [], grafcets: {} },
 		hmiManager: {
-			openHmiSimulationPageIfAny: jest.fn(),
-			closeHmiSimulationPage: jest.fn(),
+			openHmiSimulationViewIfAny: jest.fn(),
+			closeHmiSimulationView: jest.fn(),
 		},
 		scene3dDisplayManager: { open: jest.fn(() => true) },
 		hardwareLink: { status: "disconnected", drivenInputIds: [] },
@@ -327,7 +328,7 @@ describe("SimulationManager", () => {
 
 			manager.setSimulationMode();
 
-			expect(get().hmiManager.openHmiSimulationPageIfAny).toHaveBeenCalled();
+			expect(get().hmiManager.openHmiSimulationViewIfAny).toHaveBeenCalled();
 
 			manager.setDesignMode();
 		});
@@ -349,7 +350,7 @@ describe("SimulationManager", () => {
 			manager.setSimulationMode();
 
 			expect(
-				get().hmiManager.openHmiSimulationPageIfAny,
+				get().hmiManager.openHmiSimulationViewIfAny,
 			).not.toHaveBeenCalled();
 
 			manager.setDesignMode();
@@ -376,7 +377,7 @@ describe("SimulationManager", () => {
 			}
 			const { get, set } = makeStore(project);
 			(
-				get().hmiManager.openHmiSimulationPageIfAny as jest.Mock
+				get().hmiManager.openHmiSimulationViewIfAny as jest.Mock
 			).mockReturnValue(Boolean(options.hmiPage));
 			const manager = new SimulationManager(
 				set,
@@ -385,7 +386,7 @@ describe("SimulationManager", () => {
 			);
 			manager.setSimulationMode();
 			const opened = {
-				hmi: get().hmiManager.openHmiSimulationPageIfAny as jest.Mock,
+				hmi: get().hmiManager.openHmiSimulationViewIfAny as jest.Mock,
 				scene: get().scene3dDisplayManager.open as jest.Mock,
 			};
 			manager.setDesignMode();
@@ -497,7 +498,7 @@ describe("SimulationManager", () => {
 			}
 			const { get, set } = makeStore(project);
 			(
-				get().hmiManager.openHmiSimulationPageIfAny as jest.Mock
+				get().hmiManager.openHmiSimulationViewIfAny as jest.Mock
 			).mockReturnValue(Boolean(options.hmiPage));
 			(get().scene3dDisplayManager.open as jest.Mock).mockReturnValue(
 				Boolean(options.sceneOpens),
@@ -1370,7 +1371,7 @@ describe("SimulationManager", () => {
 			expect(get().mode).toBe(ProjectMode.SIMULATION);
 			expect(get().simulationKind).toBe("observation");
 			expect(get().simulationPaused).toBe(false);
-			expect(get().hmiManager.openHmiSimulationPageIfAny).toHaveBeenCalled();
+			expect(get().hmiManager.openHmiSimulationViewIfAny).toHaveBeenCalled();
 		});
 
 		it("signale une fois l'ouverture automatique de la page HMI", () => {
@@ -1379,7 +1380,7 @@ describe("SimulationManager", () => {
 			);
 			const { get, set } = makeStore(ProjectFactory.create([], []));
 			(
-				get().hmiManager.openHmiSimulationPageIfAny as jest.Mock
+				get().hmiManager.openHmiSimulationViewIfAny as jest.Mock
 			).mockReturnValue(true);
 			const notifier = stubNotifier();
 			const manager = new SimulationManager(set, get, simulationEnv(notifier));

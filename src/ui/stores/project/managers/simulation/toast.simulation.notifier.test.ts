@@ -139,6 +139,16 @@ describe("ToastSimulationNotifier", () => {
 		});
 	});
 
+	it("warns that the HMI tab was blocked, and retries on click", () => {
+		const open = jest.fn();
+		notifier.hmiSimulationOpenBlocked(open);
+
+		expect(toastCalls[0].level).toBe("warn");
+		expect(toastCalls[0].message).toContain("simulation HMI");
+		toastCalls[0].options?.onClick?.();
+		expect(open).toHaveBeenCalledTimes(1);
+	});
+
 	it("indique où désactiver l'ouverture automatique de la vue de simulation", () => {
 		notifier.simulationViewAutoOpened();
 

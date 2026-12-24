@@ -21,6 +21,7 @@ function itemsFor(
 	workflowManager = fakeWorkflowManager(),
 	openCrossReferences: jest.Mock = jest.fn(),
 	isToolAvailable: (id: LadderToolId) => boolean = () => true,
+	canEdit = true,
 ) {
 	return nodeOrEdgeContextMenuItems(
 		element,
@@ -30,6 +31,7 @@ function itemsFor(
 		workflowManager,
 		openCrossReferences,
 		isToolAvailable,
+		canEdit,
 		identityT,
 	);
 }
@@ -87,6 +89,7 @@ describe("nodeOrEdgeContextMenuItems", () => {
 			fakeWorkflowManager(),
 			jest.fn(),
 			() => true,
+			true,
 			identityT,
 		);
 
@@ -169,8 +172,23 @@ describe("nodeOrEdgeContextMenuItems", () => {
 				.find((i) => i.label === "crossReferences")!;
 			item.onClick!();
 
-			expect(openCrossReferences).toHaveBeenCalledWith(data.variable);
+			expect(openCrossReferences).toHaveBeenCalledWith(data.variable, true);
 		});
+
+		it.each([
+			["contact", { type: "NO", variable: "" }, true],
+			["coil", { type: "normal", variable: "" }, true],
+			["contact", { type: "NO", variable: "Dcy" }, false],
+		])(
+			"%s %j : désactivé = %s selon que le mnémonique est vide",
+			(type, data, disabled) => {
+				const item = itemsFor({ id: "n1", type, data } as any)
+					.flat()
+					.find((i) => i.label === "crossReferences");
+
+				expect(item).toMatchObject({ disabled });
+			},
+		);
 
 		it("place « Références croisées » dans son propre groupe, juste après « Type »", () => {
 			const groups = itemsFor({
@@ -290,5 +308,135 @@ describe("nodeOrEdgeContextMenuItems", () => {
 			expect(subs.map((s) => s.label)).toEqual(["contactNO", "contactP"]);
 			expect(subs.find((s) => s.checked).label).toBe("contactP");
 		});
+	});
+
+	describe("références croisées d'un bloc", () => {
+		const block = (blockType: string, params: object) =>
+			({ id: "b1", type: "block", data: { blockType, params } }) as any;
+		const crossReferenceItem = (element: any, open: jest.Mock) =>
+			itemsFor(element, jest.fn(), fakeWorkflowManager(), open)
+				.flat()
+				.find((item) => item.label === "crossReferences");
+
+		it("filtre sur `Nom.` pour un timer, sans attraper Nom10", () => {
+			const open = jest.fn();
+			const item = crossReferenceItem(
+				block("timer", { name: "Tempo1", timerType: "TON", pt: "T#1s" }),
+				open,
+			);
+
+			item!.onClick!();
+
+			expect(open).toHaveBeenCalledWith("Tempo1.", false);
+		});
+
+		it("filtre sur `Nom.` pour un compteur", () => {
+			const open = jest.fn();
+			crossReferenceItem(
+				block("counter", { name: "Cpt", counterType: "CTU", control: "R", pv: "5" }),
+				open,
+			)!.onClick!();
+
+			expect(open).toHaveBeenCalledWith("Cpt.", false);
+		});
+
+		it("le propose désactivé pour un timer au nom invalide", () => {
+			const open = jest.fn();
+			const item = crossReferenceItem(
+				block("timer", { name: "", timerType: "TON", pt: "T#1s" }),
+				open,
+			);
+
+			expect(item).toMatchObject({ disabled: true });
+		});
+
+		it("l'active pour un nom valide", () => {
+			const item = crossReferenceItem(
+				block("timer", { name: "Tempo1", timerType: "TON", pt: "T#1s" }),
+				jest.fn(),
+			);
+
+			expect(item).toMatchObject({ disabled: false });
+		});
+
+		it("n'en propose pas pour un bloc sans variables exposées", () => {
+			expect(
+				crossReferenceItem(
+					block("compare", { in1: "", in2: "", operator: "=" }),
+					jest.fn(),
+				),
+			).toBeUndefined();
+		});
+	});
+
+	describe("en lecture seule (simulation, projet partagé)", () => {
+		const readOnlyItems = (element: any, open: jest.Mock | null = jest.fn()) =>
+			nodeOrEdgeContextMenuItems(
+				element,
+				"s1",
+				jest.fn(),
+				fakeCopyCutPasteManager(),
+				fakeWorkflowManager(),
+				open,
+				() => true,
+				false,
+				identityT,
+			);
+
+		it("ne propose que « Références croisées » pour un contact, une bobine ou un bloc exposant des variables", () => {
+			const timer = {
+				id: "b1",
+				type: "block",
+				data: {
+					blockType: "timer",
+					params: { name: "Tempo1", timerType: "TON", pt: "T#1s" },
+				},
+			};
+			for (const element of [
+				{ id: "c1", type: "contact", data: { type: "NO", variable: "Dcy" } },
+				{ id: "k1", type: "coil", data: { type: "normal", variable: "Moteur" } },
+				timer,
+			]) {
+				const groups = readOnlyItems(element);
+				expect(groups).toHaveLength(1);
+				expect(groups[0].map((item) => item.label)).toEqual(["crossReferences"]);
+			}
+		});
+
+		it("n'a aucun menu pour un bloc sans variables propres, une arête, ou sans la capacité", () => {
+			expect(
+				readOnlyItems({
+					id: "b1",
+					type: "block",
+					data: { blockType: "compare", params: {} },
+				}),
+			).toEqual([]);
+			expect(
+				readOnlyItems({ id: "e1", type: LADDER_CONNECTION_EDGE_TYPE }),
+			).toEqual([]);
+			expect(
+				readOnlyItems(
+					{ id: "c1", type: "contact", data: { type: "NO", variable: "Dcy" } },
+					null,
+				),
+			).toEqual([]);
+		});
+	});
+
+	it("n'affiche pas « Références croisées » quand le projet ne le permet pas", () => {
+		const groups = nodeOrEdgeContextMenuItems(
+			{ id: "c1", type: "contact", data: { type: "NO", variable: "Dcy" } } as any,
+			"s1",
+			jest.fn(),
+			fakeCopyCutPasteManager(),
+			fakeWorkflowManager(),
+			null,
+			() => true,
+			true,
+			identityT,
+		);
+		expect(
+			groups.flat().some((item) => item.label === "crossReferences"),
+		).toBe(false);
 	});
 });

@@ -1,6 +1,8 @@
+import type HmiSimulationLinkManager from "./managers/hmi-simulation-link.manager";
+import type HmiSimulationDisplayManager from "./managers/hmi-simulation-display.manager";
 import type { ProjectCapabilities } from "./environment/project-store-environment";
 import type { ClipboardStore } from "@/ui/stores/shared/clipboard.store";
-import type { Scene3dDisplayMode } from "./scene3d-display-mode.enum";
+import type { ViewDisplayMode } from "./view-display-mode.enum";
 import type Scene3dDisplayManager from "./managers/3d-scene/scene3d-display.manager";
 import type Scene3dLinkManager from "./managers/3d-scene/scene3d-link.manager";
 import type { Scene3d } from "@/schemas/3d-scene/scene3d.schema";
@@ -160,7 +162,9 @@ export interface ProjectUiState {
 	scene3dSidePanelVisible: boolean;
 	scene3dFloatingVisible: boolean;
 	scene3dBrowserTabOpen: boolean;
-	scene3dDisplayMode: Scene3dDisplayMode;
+	scene3dDisplayMode: ViewDisplayMode;
+	hmiSimulationFloatingVisible: boolean;
+	hmiSimulationDisplayMode: ViewDisplayMode;
 	watchTablesVisible: boolean;
 	draftConflictModal: {
 		visible: boolean;
@@ -289,7 +293,10 @@ export interface ProjectStoreState {
 	 * de la table des variables puisse le pré-remplir avec un mnémonique.
 	 */
 	crossReferenceFilter: string;
-	setCrossReferenceFilter: (filter: string) => void;
+	/** `true` when the filter must equal a variable name instead of being found inside it. */
+	crossReferenceFilterExact: boolean;
+	/** Typing in the filter field goes through here with `exact` left false. */
+	setCrossReferenceFilter: (filter: string, exact?: boolean) => void;
 	/**
 	 * Id de la variable de projet à révéler dans sa table de déclaration (défilement + surbrillance
 	 * temporaire) au prochain rendu de `VariablesTable`. Remis à `null` par la table une fois la
@@ -369,6 +376,8 @@ export interface ProjectStoreState {
 	 * la navigation entre pages HMI en simulation (voir `HmiManager.navigateHmiSimulation`) ne
 	 * touche pas au système d'onglets de conception. */
 	hmiSimulationActivePageId: string | null;
+	hmiSimulationDisplayManager: HmiSimulationDisplayManager;
+	hmiSimulationLinkManager: HmiSimulationLinkManager | null;
 
 	//=============== PAGES ===============
 	pagesData: Record<string, PageData>;

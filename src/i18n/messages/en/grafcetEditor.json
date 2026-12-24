@@ -29,6 +29,7 @@
 		"branch": "Branch {n}",
 		"actionType": "Type",
 		"actionMode": "Execution mode",
+		"crossReferences": "Cross-references",
 		"openExpansion": "Open the expansion",
 		"linkExpansion": "Link to an expansion"
 	},

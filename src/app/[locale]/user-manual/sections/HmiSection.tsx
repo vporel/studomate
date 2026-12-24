@@ -148,6 +148,7 @@ export default function HmiSection({ selected }: { selected: string }) {
 						{t("simulationTitle")}
 					</Typography>
 					<Typography mb={2}>{t("simulationBody1")}</Typography>
+					<Typography mb={2}>{t("simulationDisplay")}</Typography>
 					<Typography mb={2}>{t("simulationBody2")}</Typography>
 					<ManualList items={t.raw("simulationItems") as string[]} />
 					<Typography mb={2}>{t("simulationOutro")}</Typography>

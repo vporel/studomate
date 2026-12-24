@@ -24,10 +24,14 @@ import {
 	setProjectEverSaved,
 	setStoredScene3dDisplayMode,
 	setStoredSimulationMode,
+	getHmiSimulationFloatingFrame,
 	getScene3dFloatingFrame,
+	getStoredHmiSimulationDisplayMode,
 	getSidePanelSceneShare,
 	getSidePanelWidth,
+	setHmiSimulationFloatingFrame,
 	setScene3dFloatingFrame,
+	setStoredHmiSimulationDisplayMode,
 	setSidePanelSceneShare,
 	setSidePanelWidth,
 	getGrafcetPropertiesVisible,
@@ -335,5 +339,33 @@ describe("preferences.storage: side panel layout", () => {
 				expect(getSidePanelSceneShare()).toBeNull();
 			},
 		);
+	});
+});
+
+describe("preferences.storage: HMI simulation display", () => {
+	let restoreLocalStorage: () => void;
+
+	beforeEach(() => {
+		({ restore: restoreLocalStorage } = installMemoryLocalStorage());
+	});
+
+	afterEach(() => restoreLocalStorage());
+
+	it("remembers the mode, ignoring an unknown one", () => {
+		const modes = ["page", "floating-box"] as const;
+		expect(getStoredHmiSimulationDisplayMode(modes)).toBeNull();
+
+		setStoredHmiSimulationDisplayMode("floating-box");
+		expect(getStoredHmiSimulationDisplayMode(modes)).toBe("floating-box");
+
+		setStoredHmiSimulationDisplayMode("side-panel");
+		expect(getStoredHmiSimulationDisplayMode(modes)).toBeNull();
+	});
+
+	it("keeps its frame apart from the one of the 3D scene", () => {
+		const frame = { x: 16, y: 46, width: 560, height: 400 };
+		setHmiSimulationFloatingFrame(frame);
+		expect(getHmiSimulationFloatingFrame()).toEqual(frame);
+		expect(getScene3dFloatingFrame()).toBeNull();
 	});
 });

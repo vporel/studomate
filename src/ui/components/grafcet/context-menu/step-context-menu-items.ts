@@ -7,6 +7,9 @@ import { ContextMenuItemType } from "@/ui/lib/context-menu/context-menu";
 import SimulationManager from "@/ui/stores/project/managers/simulation/simulation.manager";
 import GrafcetWorkflowManager from "@/ui/stores/grafcet/managers/workflow.manager";
 import { StepNodeType } from "../nodes/StepNode";
+import crossReferenceContextMenuItems, {
+	OpenCrossReferences,
+} from "./cross-reference-context-menu-items";
 import type { MenuTranslate } from "@/ui/lib/context-menu/context-menu";
 
 export default function stepContextMenuItems(
@@ -14,23 +17,35 @@ export default function stepContextMenuItems(
 	t: MenuTranslate,
 	{
 		inSimulation,
+		canEdit,
 		grafcet,
 		workflowManager,
 		stepVariableId,
 		simulationManager,
 		forcedVariables,
 		programs,
+		openCrossReferences,
 	}: {
 		inSimulation: boolean;
+		canEdit: boolean;
 		grafcet: Grafcet;
 		workflowManager: GrafcetWorkflowManager;
 		stepVariableId: string;
 		simulationManager: SimulationManager;
 		forcedVariables: Record<string, unknown>;
 		programs: Record<string, Program>;
+		openCrossReferences: OpenCrossReferences | null;
 	},
 ): ContextMenuItemType[][] {
+	const domainStep = grafcet.steps[step.id];
+	const crossReferences = crossReferenceContextMenuItems(
+		domainStep ? StepHelper.getVariableMnemonic(domainStep, grafcet) : null,
+		openCrossReferences,
+		t,
+	);
+
 	if (!inSimulation) {
+		if (!canEdit) return crossReferences;
 		const initialItem: ContextMenuItemType = {
 			label: t("initialStep"),
 			checked: StepHelper.isInitial(step.data),
@@ -53,11 +68,12 @@ export default function stepContextMenuItems(
 					onClick: () => workflowManager.addTransitionAfterStep(step.id),
 				},
 			],
+			...crossReferences,
 		];
 	}
 
 	// A grafcet that is not executed has no step variable in the simulation environment.
-	if (!grafcet.isExecutedAmong(programs)) return [];
+	if (!grafcet.isExecutedAmong(programs)) return crossReferences;
 
 	const isForcedActive = forcedVariables[stepVariableId] === true;
 	const isForcedInactive = forcedVariables[stepVariableId] === false;
@@ -81,5 +97,6 @@ export default function stepContextMenuItems(
 				onClick: () => simulationManager.releaseVariable(stepVariableId),
 			},
 		],
+		...crossReferences,
 	];
 }

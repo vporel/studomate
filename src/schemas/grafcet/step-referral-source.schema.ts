@@ -10,6 +10,7 @@ export type StepReferralSourceHandle =
 export const STEP_REFERRAL_SOURCE_HANDLE_TARGET_PREDECESSOR_TYPES = [
 	"transition",
 	"junction-or-end",
+	"junction-and-start",
 ] as const satisfies readonly ElementType[];
 
 export type StepReferralSourceHandleTargetPredecessorType =

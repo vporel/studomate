@@ -16,6 +16,7 @@ import computeAutoConnections, {
 } from "@/ui/utils/grafcet/grafcet-auto-connect";
 import { bottom } from "@/ui/utils/grafcet/grafcet-geometry";
 import getFollowers from "@/ui/utils/grafcet/grafcet-followers";
+import getMovedConnections from "@/ui/utils/grafcet/grafcet-moved-connections";
 import Connection from "@/schemas/grafcet/connection.schema";
 import Action, {
 	ACTION_HANDLE_TARGET_PREDECESSOR,
@@ -103,25 +104,38 @@ export default class GrafcetWorkflowManager {
 		const newNodes = applyNodeChanges(changesToAccept, [
 			...this.getStoreState().nodes,
 		]);
-		this.setStoreState(() => ({ nodes: newNodes }));
+		const movedConnections = getMovedConnections(changesToAccept, grafcet);
+		this.setStoreState((state) => ({
+			nodes: newNodes,
+			...(movedConnections.length > 0 && {
+				edges: withConnectionsData(state.edges, movedConnections),
+			}),
+		}));
 		//Execute commands on for some changes types
 		//The others types are handled by other methods
 		//If the changes contain a resizing change with resizing true
 		//we don't execute the position change command, because the position will be updated during the resizing and we want to avoid creating unnecessary commands
 		if (changesToAccept.some((c) => c.type === "dimensions" && c.resizing))
 			return;
-		// Les connexions ne stockent que leurs coudes intermédiaires : déplacer ou
-		// redimensionner un nœud ne touche que les extrémités (dérivées des handles au rendu),
-		// donc rien à repersister ici.
 		const { commands } = ElementsCommandsFactory.onNodeChange(
 			changesToAccept,
 			grafcet,
 		);
-		this.getStoreState().commandsStackManager.executeOperation(
-			autoConnections.length > 0
-				? [...commands, new ConnectionsAddCommand(autoConnections)]
-				: commands,
+		const isMoveFinished = changesToAccept.some(
+			(c) => c.type === "position" && !c.dragging,
 		);
+		this.getStoreState().commandsStackManager.executeOperation([
+			...commands,
+			...(isMoveFinished
+				? ConnectionsCommandsFactory.onConnectionsMove(
+						movedConnections,
+						grafcet,
+					).commands
+				: []),
+			...(autoConnections.length > 0
+				? [new ConnectionsAddCommand(autoConnections)]
+				: []),
+		]);
 	}
 
 	/**
@@ -812,4 +826,16 @@ export default class GrafcetWorkflowManager {
 			).commands,
 		]);
 	}
+}
+
+/** The edges of the given connections take their data, the others keep their reference. */
+function withConnectionsData(
+	edges: GrafcetEdgeType[],
+	connections: Connection[],
+): GrafcetEdgeType[] {
+	const dataById = new Map(connections.map((c) => [c.id, c.data]));
+	return edges.map((edge) => {
+		const data = dataById.get(edge.id);
+		return data ? { ...edge, data } : edge;
+	});
 }

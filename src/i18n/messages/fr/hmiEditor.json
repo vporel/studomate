@@ -1,6 +1,8 @@
 {
 	"simulationView": {
-		"noPage": "Aucune page HMI à afficher."
+		"noPage": "Aucune page HMI à afficher.",
+		"title": "Simulation HMI",
+		"close": "Fermer"
 	},
 	"toolbar": {
 		"zoomIn": "Zoom avant",
@@ -139,5 +141,22 @@
 		"numeric-input": "Saisie",
 		"slider": "Curseur",
 		"text": "Texte"
+	},
+	"showAs": {
+		"page": "Afficher dans une page",
+		"floating-box": "Afficher dans un cadre flottant",
+		"browser-tab": "Ouvrir dans un onglet du navigateur"
+	},
+	"tab": {
+		"title": "Simulation HMI",
+		"titleWithProject": "Simulation HMI : {project}",
+		"waiting": "En attente de l'éditeur…",
+		"stopped": "Simulation arrêtée",
+		"running": "Simulation en cours",
+		"paused": "Simulation en pause",
+		"editorClosed": "L'éditeur ne répond plus",
+		"protocolMismatch": "Rechargez l'éditeur et cet onglet : leurs versions diffèrent",
+		"dock": "Revenir dans l'éditeur",
+		"noPage": "Aucune page HMI à afficher."
 	}
 }

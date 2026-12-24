@@ -2,7 +2,7 @@
 
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, Divider, IconButton, Typography } from "@mui/material";
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import { useT } from "@/ui/i18n/useT";
 import { useProjectStore } from "../projects/ProjectContext";
 import InlineScene from "./InlineScene";
@@ -19,7 +19,7 @@ export default function Scene3dSidePanel() {
 		(state) => state.scene3dDisplayManager,
 	);
 	const link = useInlineSceneLink();
-	const otherModes = useOtherScene3dModes(Scene3dDisplayMode.SIDE_PANEL);
+	const otherModes = useOtherScene3dModes(ViewDisplayMode.SIDE_PANEL);
 
 	return (
 		<Box

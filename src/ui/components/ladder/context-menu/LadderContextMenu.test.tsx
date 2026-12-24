@@ -35,7 +35,12 @@ jest.mock("@/ui/services/analytics", () => ({
 
 function setup(
 	getAllElements: () => unknown[] = () => [{}],
-	{ editingEnabled = true, canExport = true } = {},
+	{
+		editingEnabled = true,
+		canExport = true,
+		crossReference = true,
+		element = { type: "pane" } as { type: string },
+	} = {},
 ) {
 	const ladder = { name: "Pompe", getAllElements };
 	const events = mitt();
@@ -57,7 +62,7 @@ function setup(
 			clipboard: createClipboardStore(),
 			mode: ProjectMode.DESIGN,
 			editingEnabled,
-			capabilities: { export: canExport },
+			capabilities: { export: canExport, crossReference },
 			project: { name: "Mon projet" },
 			setCrossReferenceFilter: jest.fn(),
 			setCrossReferenceResultVisible: jest.fn(),
@@ -74,7 +79,7 @@ function setup(
 	act(() => {
 		events.emit("show", {
 			sectionId: "s1",
-			element: { type: "pane" },
+			element,
 			position: { x: 10, y: 10 },
 			screenPosition: { x: 10, y: 10 },
 		});
@@ -121,5 +126,50 @@ describe("LadderContextMenu — export", () => {
 		expect(screen.getByText("Exporter").closest("li")).toHaveClass(
 			"Mui-disabled",
 		);
+	});
+});
+
+describe("LadderContextMenu: cross-references on a read-only project", () => {
+	const contact = {
+		id: "c1",
+		type: "contact",
+		data: { type: "NO", variable: "Dcy" },
+	};
+
+	it("offers only the cross-references on a contact", () => {
+		setup(undefined, {
+			editingEnabled: false,
+			canExport: false,
+			element: contact,
+		});
+
+		expect(screen.getByText("Références croisées")).toBeInTheDocument();
+		expect(screen.queryByText("Supprimer")).not.toBeInTheDocument();
+		expect(screen.queryByText("Copier")).not.toBeInTheDocument();
+	});
+
+	it("opens no menu when the project cannot show cross-references", () => {
+		setup(undefined, {
+			editingEnabled: false,
+			canExport: false,
+			crossReference: false,
+			element: contact,
+		});
+
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+	});
+
+	it("opens no menu on a block that exposes no variable", () => {
+		setup(undefined, {
+			editingEnabled: false,
+			canExport: false,
+			element: {
+				id: "b1",
+				type: "block",
+				data: { blockType: "compare", params: {} },
+			} as never,
+		});
+
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 	});
 });

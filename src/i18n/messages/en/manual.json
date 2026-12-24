@@ -720,6 +720,7 @@
 		"eventsBody2": "Available action: \"Change page\", which navigates to the chosen HMI page in the HMI simulation view. Several actions can be attached to the same event and run in order.",
 		"simulationTitle": "HMI simulation",
 		"simulationBody1": "During simulation, the \"HMI simulation\" tab shows the main page (its automatic opening is described in the Simulation section).",
+		"simulationDisplay": "Choose where to show it with the buttons at the top of the view: a page of the editor, a floating box or a browser tab (handy on a second screen). The last choice is remembered. The browser tab stays open when the simulation stops.",
 		"simulationBody2": "In simulation, the canvas is interaction-only: the palette, the properties panel and selection are disabled. Widgets reflect the program's variable values in real time.",
 		"simulationItems": [
 			"Push button and switch: interact with their bound variable according to their configured behaviour.",

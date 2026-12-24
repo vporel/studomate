@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { Scene3dDisplayMode } from "../scene3d-display-mode.enum";
+import { ViewDisplayMode } from "../view-display-mode.enum";
 import { SimulationMode } from "../simulation-mode.enum";
 import createAppProjectStoreEnvironment from "./app-project-store-environment";
 import {
@@ -25,7 +25,7 @@ describe("3D scene display mode of the app", () => {
 		expect(preferences().getScene3dDisplayMode()).toBeNull();
 	});
 
-	it.each(Object.values(Scene3dDisplayMode))(
+	it.each(Object.values(ViewDisplayMode))(
 		"remembers the %s mode",
 		(mode) => {
 			setStoredScene3dDisplayMode(mode);
@@ -41,15 +41,15 @@ describe("3D scene display mode of the app", () => {
 	it("offers every mode, the side panel by default", () => {
 		const { scene3dDisplay } = createAppProjectStoreEnvironment();
 		expect([...scene3dDisplay.availableModes].sort()).toEqual(
-			Object.values(Scene3dDisplayMode).sort(),
+			Object.values(ViewDisplayMode).sort(),
 		);
-		expect(scene3dDisplay.defaultMode).toBe(Scene3dDisplayMode.SIDE_PANEL);
+		expect(scene3dDisplay.defaultMode).toBe(ViewDisplayMode.SIDE_PANEL);
 	});
 
 	it("reads and writes the chosen mode through the preferences of the environment", () => {
 		const { preferences } = createAppProjectStoreEnvironment();
-		preferences.setScene3dDisplayMode(Scene3dDisplayMode.PAGE);
-		expect(preferences.getScene3dDisplayMode()).toBe(Scene3dDisplayMode.PAGE);
+		preferences.setScene3dDisplayMode(ViewDisplayMode.PAGE);
+		expect(preferences.getScene3dDisplayMode()).toBe(ViewDisplayMode.PAGE);
 	});
 });
 

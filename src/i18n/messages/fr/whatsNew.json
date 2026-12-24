@@ -4,21 +4,13 @@
 	"next": "Suivant",
 	"done": "Compris",
 	"slides": {
-		"edgeReceptivities": {
-			"title": "Fronts montant et descendant dans les réceptivités",
-			"body": "Écrivez « ↑a » ou « ↓a » dans une réceptivité de GRAFCET, comme dans la norme IEC 60848 : le front n'est vrai que pendant un cycle, au moment du changement. Tapez le symbole avec Alt+↑ ou Alt+↓ (⌥ sur Mac), ou appliquez-le à toute la réceptivité par un clic droit sur la transition."
+		"hmiSimulationDisplayModes": {
+			"title": "La simulation HMI où vous voulez",
+			"body": "Affichez la simulation HMI dans une page de l'éditeur, dans un cadre flottant que vous déplacez et redimensionnez, ou dans un onglet du navigateur, à placer sur un second écran. Les boutons en haut de la vue changent de mode, et Studomate retient votre choix."
 		},
-		"multipleInitialSteps": {
-			"title": "Plusieurs étapes initiales dans un grafcet",
-			"body": "Comme le permet la norme IEC 60848, un grafcet peut démarrer avec plusieurs étapes actives, et contenir plusieurs séquences indépendantes, chacune avec son étape initiale. Au clic droit sur une étape, cochez ou décochez « Étape initiale »."
-		},
-		"macroSteps": {
-			"title": "Macro-étapes",
-			"body": "Structurez un grand GRAFCET avec les macro-étapes de la norme IEC 60848 : posez une macro-étape depuis la barre d'outils, puis double-cliquez dessus pour détailler son expansion, entre son étape d'entrée et son étape de sortie. La variable XM1 indique que la macro M1 est en cours."
-		},
-		"grafcetPageAndProperties": {
-			"title": "Pages GRAFCET redimensionnables et panneau Propriétés",
-			"body": "Votre grafcet dépasse la page A4 ? Tirez l'un de ses bords ou de ses coins pour l'agrandir. Et le nouveau panneau Propriétés, à droite de l'éditeur, règle l'élément sélectionné (réceptivité, action, numéro d'étape…) ou les dimensions de la page. Vous pouvez le fermer via Affichage > Éditeur grafcet > Propriétés."
+		"bugFixes": {
+			"title": "Corrections de bugs",
+			"body": "Quand vous déplacez un bloc dans un GRAFCET, les coudes des liaisons suivent désormais. Et « Ouvrir à partir d'un fichier » fonctionne sous Safari."
 		}
 	}
 }

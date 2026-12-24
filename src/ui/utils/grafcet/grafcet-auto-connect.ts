@@ -18,7 +18,12 @@ import {
 } from "@/schemas/grafcet/transition.schema";
 import { Dimensions, XYPosition } from "@/schemas/grafcet/shared-types";
 import StepHelper from "@/schemas/grafcet/helpers/step.helper";
+import {
+	JUNCTION_HANDLE_PIVOT,
+	JunctionData,
+} from "@/schemas/grafcet/junction.schema";
 import { Box, bottom, centerX, centerY, right } from "./grafcet-geometry";
+import grafcetHandlePosition from "./grafcet-handle-position";
 
 /**
  * Maximum gap, in px, between a placed element and its neighbour for them to be linked. A gap is
@@ -56,6 +61,9 @@ export type AutoPlacement = {
 
 type Neighbour = { element: Element<any>; gap: number };
 
+/** A neighbour and the handle of it the placed element can be linked to, at abscissa `x`. */
+type PortNeighbour = Neighbour & { handle: string; x: number };
+
 const SUCCESSOR_HANDLES: Partial<Record<ElementType, string>> = {
 	step: STEP_HANDLE_SOURCE_SUCCESSOR,
 	"macro-step": STEP_HANDLE_SOURCE_SUCCESSOR,
@@ -72,22 +80,70 @@ const PREDECESSOR_HANDLES: Partial<Record<ElementType, string>> = {
 
 /** Types an element can be linked to when it is placed below them (their successor to its predecessor). */
 const TYPES_ABOVE: Partial<Record<ElementType, readonly ElementType[]>> = {
-	step: ["transition", "step-referral-target"],
-	"macro-step": ["transition", "step-referral-target"],
-	transition: ["step", "macro-step"],
-	"step-referral-source": ["transition"],
+	step: [
+		"transition",
+		"step-referral-target",
+		"junction-and-start",
+		"junction-or-end",
+	],
+	"macro-step": [
+		"transition",
+		"step-referral-target",
+		"junction-and-start",
+		"junction-or-end",
+	],
+	transition: ["step", "macro-step", "junction-and-end", "junction-or-start"],
+	"step-referral-source": [
+		"transition",
+		"junction-and-start",
+		"junction-or-end",
+	],
 };
 
 /** Types an element can be linked to when it is placed above them (its successor to their predecessor). */
 const TYPES_BELOW: Partial<Record<ElementType, readonly ElementType[]>> = {
-	step: ["transition"],
-	"macro-step": ["transition"],
-	transition: ["step", "macro-step", "step-referral-source"],
+	step: ["transition", "junction-and-end", "junction-or-start"],
+	"macro-step": ["transition", "junction-and-end", "junction-or-start"],
+	transition: [
+		"step",
+		"macro-step",
+		"step-referral-source",
+		"junction-and-start",
+		"junction-or-end",
+	],
 	"step-referral-target": ["step", "macro-step"],
 };
 
-function nearest(candidates: Neighbour[]): Neighbour | undefined {
-	let best: Neighbour | undefined;
+/** Handles on the bottom side of an element: the ones an element placed below it links to. */
+function bottomHandles(element: Element<any>): string[] {
+	switch (element.type) {
+		case "junction-and-start":
+		case "junction-or-start":
+			return (element.data as JunctionData).branchesOrder;
+		case "junction-and-end":
+		case "junction-or-end":
+			return [JUNCTION_HANDLE_PIVOT];
+		default:
+			return [SUCCESSOR_HANDLES[element.type as ElementType]!];
+	}
+}
+
+/** Handles on the top side of an element: the ones an element placed above it links to. */
+function topHandles(element: Element<any>): string[] {
+	switch (element.type) {
+		case "junction-and-start":
+		case "junction-or-start":
+			return [JUNCTION_HANDLE_PIVOT];
+		case "junction-and-end":
+		case "junction-or-end":
+			return (element.data as JunctionData).branchesOrder;
+		default:
+			return [PREDECESSOR_HANDLES[element.type as ElementType]!];
+	}
+}
+
+function nearest<T extends Neighbour>(candidates: T[]): T | undefined {
+	let best: T | undefined;
 	for (const candidate of candidates) {
 		if (!best || Math.abs(candidate.gap) < Math.abs(best.gap)) best = candidate;
 	}
@@ -125,54 +181,61 @@ function shiftForNeighbours(
 	return clamp(0, lo, hi);
 }
 
-/** A step, a transition or a step referral placed above or below an element it can be linked to. */
+/**
+ * A step, a transition or a step referral placed above or below an element it can be linked to,
+ * junction pivots and branches included.
+ */
 function computeVerticalPlacement(
 	placed: PlacedElement,
 	grafcet: Grafcet,
 ): AutoPlacement {
-	const alignedOfTypes = (types: readonly ElementType[] | undefined) =>
+	/** Free handles of the elements of those types that are aligned with the placed element, the best aligned first. */
+	const alignedPorts = (
+		types: readonly ElementType[] | undefined,
+		handlesOf: (element: Element<any>) => string[],
+		gapTo: (element: Element<any>) => number,
+	): PortNeighbour[] =>
 		(types ?? [])
 			.flatMap((type) => grafcet.getElementsByType<Element<any>>(type))
+			.flatMap((element) =>
+				handlesOf(element).map((handle) => ({
+					element,
+					handle,
+					x: grafcetHandlePosition(element, handle)[0],
+					gap: gapTo(element),
+				})),
+			)
 			.filter(
-				(e) =>
-					Math.abs(centerX(e) - centerX(placed)) <=
-					AUTO_CONNECT_ALIGN_TOLERANCE,
+				(port) =>
+					Math.abs(port.x - centerX(placed)) <= AUTO_CONNECT_ALIGN_TOLERANCE &&
+					isWithinTolerance(port) &&
+					isHandleFree(grafcet, port.element.id, port.handle),
+			)
+			.sort(
+				(a, b) =>
+					Math.abs(a.x - centerX(placed)) - Math.abs(b.x - centerX(placed)),
 			);
 	const placedPredecessor = PREDECESSOR_HANDLES[placed.type];
 	const placedSuccessor = SUCCESSOR_HANDLES[placed.type];
 
-	const above: Neighbour | undefined =
+	const above =
 		placedPredecessor && isHandleFree(grafcet, placed.id, placedPredecessor)
 			? nearest(
-					alignedOfTypes(TYPES_ABOVE[placed.type])
-						.filter(
-							(e) =>
-								centerY(e) < centerY(placed) &&
-								isHandleFree(
-									grafcet,
-									e.id,
-									SUCCESSOR_HANDLES[e.type as ElementType]!,
-								),
-						)
-						.map((e) => ({ element: e, gap: placed.position.y - bottom(e) }))
-						.filter(isWithinTolerance),
+					alignedPorts(
+						TYPES_ABOVE[placed.type],
+						bottomHandles,
+						(e) => placed.position.y - bottom(e),
+					).filter((port) => centerY(port.element) < centerY(placed)),
 				)
 			: undefined;
-	let below: Neighbour | undefined =
+	let below =
 		placedSuccessor && isHandleFree(grafcet, placed.id, placedSuccessor)
 			? nearest(
-					alignedOfTypes(TYPES_BELOW[placed.type])
-						.filter(
-							(e) =>
-								centerY(e) > centerY(placed) &&
-								isHandleFree(
-									grafcet,
-									e.id,
-									PREDECESSOR_HANDLES[e.type as ElementType]!,
-								),
-						)
-						.map((e) => ({ element: e, gap: e.position.y - bottom(placed) }))
-						.filter(isWithinTolerance),
+					alignedPorts(
+						TYPES_BELOW[placed.type],
+						topHandles,
+						(e) => e.position.y - bottom(placed),
+					).filter((port) => centerY(port.element) > centerY(placed)),
 				)
 			: undefined;
 
@@ -190,7 +253,7 @@ function computeVerticalPlacement(
 			source: {
 				type: above.element.type as ElementType,
 				id: above.element.id,
-				handle: SUCCESSOR_HANDLES[above.element.type as ElementType]!,
+				handle: above.handle,
 			},
 			target: {
 				type: placed.type,
@@ -208,10 +271,10 @@ function computeVerticalPlacement(
 			target: {
 				type: below.element.type as ElementType,
 				id: below.element.id,
-				handle: PREDECESSOR_HANDLES[below.element.type as ElementType]!,
+				handle: below.handle,
 			},
 		});
-	//Centers are aligned on the nearest linked neighbour (the one above when equally near).
+	//The element is centred on the handle of the nearest linked neighbour (the one above when equally near).
 	const reference =
 		above && below
 			? Math.abs(below.gap) < Math.abs(above.gap)
@@ -222,7 +285,7 @@ function computeVerticalPlacement(
 		connections,
 		position: {
 			x: reference
-				? placed.position.x + centerX(reference.element) - centerX(placed)
+				? placed.position.x + reference.x - centerX(placed)
 				: placed.position.x,
 			y: placed.position.y + (dy ?? 0),
 		},
@@ -336,8 +399,9 @@ function computeActionPlacement(
 /**
  * Links to create when an element is dropped from the toolbar or has just been moved: a step, a
  * transition or a step referral against the elements above and below it that it can be linked to
- * (step ↔ transition, transition → step referral source, step referral target → step), an action against the step (or an
- * action activated by a step) on its left. Only free handles are used, so existing links are
+ * (step ↔ transition, transition → step referral source, step referral target → step, and the
+ * pivot or branches of a junction), an action against the step (or an action activated by a step)
+ * on its left. Only free handles are used, so existing links are
  * never replaced. The position of the element is corrected once it is linked: for a step and a
  * transition, the gap along the linking axis is brought to 0 when the elements overlap and the
  * centers are aligned on the other axis; an action takes the place the "add action" menu entry

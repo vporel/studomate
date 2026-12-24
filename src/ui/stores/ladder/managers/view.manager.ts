@@ -36,6 +36,7 @@ export default class LadderViewManager extends AbstractHighlightingViewManager<L
 	private setStoreState: LadderStoreSetFunction;
 	private getStoreState: LadderStoreGetFunction;
 	private instances = new Map<string, ZoomableInstance>();
+	private sectionElements = new Map<string, HTMLElement>();
 	/**
 	 * Nombre d'appels à `setViewport` programmatiques encore en vol. `setViewport` déclenche lui
 	 * aussi `onMoveEnd` côté React Flow (vérifié dans `@xyflow/react` — `onTransformChange`
@@ -141,6 +142,17 @@ export default class LadderViewManager extends AbstractHighlightingViewManager<L
 
 	zoomOut(): void {
 		this.step(1 / ZOOM_STEP_FACTOR);
+	}
+
+	setSectionElement(sectionId: string, element: HTMLElement | null): void {
+		if (element) this.sectionElements.set(sectionId, element);
+		else this.sectionElements.delete(sectionId);
+	}
+
+	scrollToSection(sectionId: string): void {
+		this.sectionElements
+			.get(sectionId)
+			?.scrollIntoView({ block: "center", inline: "nearest" });
 	}
 
 	dispose(): void {

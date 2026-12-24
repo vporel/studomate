@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import { toast } from "react-toastify";
 import trackEvent from "@/ui/services/analytics";
 import { GrafcetFactory } from "@tests/utils/grafcet-factory";
@@ -51,7 +51,7 @@ describe("3D scene display modes of an embedded block", () => {
 		expect(
 			store
 				.getState()
-				.scene3dDisplayManager.show(Scene3dDisplayMode.FLOATING_BOX),
+				.scene3dDisplayManager.show(ViewDisplayMode.FLOATING_BOX),
 		).toBe(false);
 		expect(localStorage.getItem("studomate_scene3d_display_mode")).toBeNull();
 	});

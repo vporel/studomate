@@ -6,11 +6,9 @@ import WHATS_NEW_SLIDE_IDS, {
 	WHATS_NEW_VERSION,
 	type WhatsNewSlideId,
 } from "@/whats-new/whats-new-slides";
-import AccountTreeIcon from "@mui/icons-material/AccountTree";
-import AspectRatioIcon from "@mui/icons-material/AspectRatio";
+import BuildIcon from "@mui/icons-material/Build";
 import CloseIcon from "@mui/icons-material/Close";
-import LayersIcon from "@mui/icons-material/Layers";
-import SwapVertIcon from "@mui/icons-material/SwapVert";
+import PictureInPictureAltIcon from "@mui/icons-material/PictureInPictureAlt";
 import {
 	Box,
 	Button,
@@ -23,11 +21,9 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 
-const SLIDE_ICONS: Record<WhatsNewSlideId, typeof SwapVertIcon> = {
-	edgeReceptivities: SwapVertIcon,
-	multipleInitialSteps: AccountTreeIcon,
-	macroSteps: LayersIcon,
-	grafcetPageAndProperties: AspectRatioIcon,
+const SLIDE_ICONS: Record<WhatsNewSlideId, typeof BuildIcon> = {
+	hmiSimulationDisplayModes: PictureInPictureAltIcon,
+	bugFixes: BuildIcon,
 };
 
 export default function WhatsNewModal({ onClose }: { onClose: () => void }) {

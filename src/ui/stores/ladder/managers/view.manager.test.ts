@@ -1,3 +1,6 @@
+/**
+ * @jest-environment jsdom
+ */
 import LadderViewManager, {
 	LADDER_FLOW_MAX_ZOOM,
 	LADDER_FLOW_MIN_ZOOM,
@@ -171,5 +174,40 @@ describe("LadderViewManager", () => {
 		viewManager.resetViewport("a");
 
 		expect(a.setViewport).toHaveBeenCalledWith({ x: 0, y: 0, zoom: 0.7 });
+	});
+
+	describe("scrollToSection", () => {
+		function sectionElement() {
+			const element = document.createElement("div");
+			element.scrollIntoView = jest.fn();
+			return element;
+		}
+
+		it("ramène la section enregistrée dans la zone visible, et elle seule", () => {
+			const { viewManager } = setup();
+			const a = sectionElement();
+			const b = sectionElement();
+			viewManager.setSectionElement("a", a);
+			viewManager.setSectionElement("b", b);
+
+			viewManager.scrollToSection("b");
+
+			expect(b.scrollIntoView).toHaveBeenCalledWith({
+				block: "center",
+				inline: "nearest",
+			});
+			expect(a.scrollIntoView).not.toHaveBeenCalled();
+		});
+
+		it("n'a plus d'effet une fois la section retirée, et ne lève pas si elle est inconnue", () => {
+			const { viewManager } = setup();
+			const a = sectionElement();
+			viewManager.setSectionElement("a", a);
+			viewManager.setSectionElement("a", null);
+
+			expect(() => viewManager.scrollToSection("a")).not.toThrow();
+			expect(() => viewManager.scrollToSection("absente")).not.toThrow();
+			expect(a.scrollIntoView).not.toHaveBeenCalled();
+		});
 	});
 });

@@ -33,9 +33,9 @@
 		"text": "text"
 	},
 	"location": {
-		"ladder-contact": "{programName} · network \"{sectionTitle}\" · row {gridRow} · contact",
-		"ladder-coil": "{programName} · network \"{sectionTitle}\" · row {gridRow} · coil",
-		"ladder-block-pin": "{programName} · network \"{sectionTitle}\" · block {blockLabel} · pin {port}",
+		"ladder-contact": "{programName} · network {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · row {gridRow} · contact",
+		"ladder-coil": "{programName} · network {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · row {gridRow} · coil",
+		"ladder-block-pin": "{programName} · network {sectionNumber}{hasSectionTitle, select, yes { \"{sectionTitle}\"} other {}} · block {blockLabel} · pin {port}",
 		"grafcet-transition": "{programName} · transition receptivity",
 		"grafcet-action-boolean": "{programName} · step {stepNumber} · action",
 		"grafcet-action-assign": "{programName} · step {stepNumber} · action",

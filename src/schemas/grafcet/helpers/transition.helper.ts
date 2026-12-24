@@ -90,6 +90,7 @@ export default class TransitionHelper {
 					const steps = JunctionAndStartHelper.getSuccessorSteps(
 						connection.target.id,
 						grafcet,
+						programs,
 					);
 					successorSteps.push(...steps);
 					break;

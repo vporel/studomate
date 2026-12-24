@@ -47,6 +47,13 @@ export default class ToastSimulationNotifier implements SimulationNotifier {
 		});
 	}
 
+	hmiSimulationOpenBlocked(open: () => void): void {
+		toast.warn(getT("toasts")("hmiSimulationOpenBlocked"), {
+			autoClose: false,
+			onClick: open,
+		});
+	}
+
 	simulationViewAutoOpened(): void {
 		toast.info(getT("toasts")("simulationViewAutoOpened"), {
 			autoClose: 10000,

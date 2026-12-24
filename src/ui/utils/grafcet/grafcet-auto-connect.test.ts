@@ -1,5 +1,10 @@
 import ActionBuilder from "@/schemas/grafcet/builders/action.builder";
 import ConnectionBuilder from "@/schemas/grafcet/builders/connection.builder";
+import JunctionAndEndBuilder from "@/schemas/grafcet/builders/junction-and-end.builder";
+import JunctionAndStartBuilder from "@/schemas/grafcet/builders/junction-and-start.builder";
+import JunctionOrEndBuilder from "@/schemas/grafcet/builders/junction-or-end.builder";
+import JunctionOrStartBuilder from "@/schemas/grafcet/builders/junction-or-start.builder";
+import Junction from "@/schemas/grafcet/junction.schema";
 import GrafcetBuilder from "@/schemas/grafcet/builders/grafcet.builder";
 import StepBuilder from "@/schemas/grafcet/builders/step.builder";
 import StepReferralSourceBuilder from "@/schemas/grafcet/builders/step-referral-source.builder";
@@ -1180,4 +1185,130 @@ describe("computeAutoConnections: other elements", () => {
 			).toEqual([]);
 		},
 	);
+});
+
+describe("computeAutoConnections: junctions", () => {
+	// 200x30, pivot at x + 100, branches at x + 10 and x + 190.
+	const BUILDERS = {
+		"junction-and-start": JunctionAndStartBuilder,
+		"junction-and-end": JunctionAndEndBuilder,
+		"junction-or-start": JunctionOrStartBuilder,
+		"junction-or-end": JunctionOrEndBuilder,
+	};
+	type Kind = keyof typeof BUILDERS;
+
+	function withJunction(kind: Kind) {
+		const junction = new BUILDERS[kind]()
+			.id("j")
+			.nBranches(2)
+			.position(100, 100)
+			.build();
+		const builder = new GrafcetBuilder();
+		if (junction.type === "junction-and-start")
+			builder.addJunctionAndStart(junction);
+		else if (junction.type === "junction-and-end")
+			builder.addJunctionAndEnd(junction);
+		else if (junction.type === "junction-or-start")
+			builder.addJunctionOrStart(junction);
+		else builder.addJunctionOrEnd(junction);
+		return { junction, builder };
+	}
+
+	const handleX = (junction: Junction, handle: string) =>
+		junction.position.x +
+		(handle === "pivot"
+			? junction.data.pivotPosition
+			: junction.data.branches[handle].position);
+
+	type Placed = "step" | "transition" | "step-referral-source";
+
+	it.each<[Placed, Kind, "pivot" | "branch"]>([
+		["step", "junction-and-start", "branch"],
+		["step-referral-source", "junction-and-start", "branch"],
+		["transition", "junction-and-end", "pivot"],
+		["step", "junction-or-end", "pivot"],
+		["step-referral-source", "junction-or-end", "pivot"],
+		["transition", "junction-or-start", "branch"],
+	])("links a %s dropped below a %s %s", (type, kind, side) => {
+		const { junction, builder } = withJunction(kind);
+		const handle = side === "pivot" ? "pivot" : junction.data.branchesOrder[1];
+		const x = handleX(junction, handle) - SIZES[type].width / 2;
+
+		const result = computeAutoConnections(
+			dropped(type, x + 4, 135),
+			builder.build(),
+		);
+
+		expect(result.connections).toEqual([
+			{
+				source: { type: kind, id: "j", handle },
+				target: { type, id: "dropped", handle: "target:predecessor" },
+			},
+		]);
+		expect(result.position.x).toBe(x);
+	});
+
+	it.each<["step" | "transition", Kind, "pivot" | "branch"]>([
+		["transition", "junction-and-start", "pivot"],
+		["step", "junction-or-start", "pivot"],
+		["step", "junction-and-end", "branch"],
+		["transition", "junction-or-end", "branch"],
+	])("links a %s dropped above a %s %s", (type, kind, side) => {
+		const { junction, builder } = withJunction(kind);
+		const handle = side === "pivot" ? "pivot" : junction.data.branchesOrder[0];
+		const x = handleX(junction, handle) - SIZES[type].width / 2;
+
+		const result = computeAutoConnections(
+			dropped(type, x - 4, 95 - SIZES[type].height),
+			builder.build(),
+		);
+
+		expect(result.connections).toEqual([
+			{
+				source: { type, id: "dropped", handle: "source:successor" },
+				target: { type: kind, id: "j", handle },
+			},
+		]);
+		expect(result.position.x).toBe(x);
+	});
+
+	it.each<[Placed, Kind, "pivot" | "branch"]>([
+		["transition", "junction-and-start", "branch"],
+		["step", "junction-and-end", "pivot"],
+		["step", "junction-or-start", "branch"],
+		["transition", "junction-or-end", "pivot"],
+	])("never links a %s below a %s %s", (type, kind, side) => {
+		const { junction, builder } = withJunction(kind);
+		const handle = side === "pivot" ? "pivot" : junction.data.branchesOrder[0];
+		const x = handleX(junction, handle) - SIZES[type].width / 2;
+
+		expect(connectionsOf(dropped(type, x, 135), builder.build())).toEqual([]);
+	});
+
+	it("skips a branch that is already connected", () => {
+		const { junction, builder } = withJunction("junction-and-start");
+		const branch = junction.data.branchesOrder[0];
+		builder.addStep(step("s", 90, 200));
+		link(
+			builder,
+			"junction-and-start",
+			"j",
+			branch,
+			"step",
+			"s",
+			"target:predecessor",
+		);
+
+		expect(connectionsOf(dropped("step", 90, 135), builder.build())).toEqual(
+			[],
+		);
+	});
+
+	it("ignores an element aligned with the junction but with none of its handles", () => {
+		const { builder } = withJunction("junction-and-start");
+
+		expect(connectionsOf(dropped("step", 140, 135), builder.build())).toEqual(
+			[],
+		);
+	});
 });

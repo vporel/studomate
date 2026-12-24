@@ -19,7 +19,9 @@ import {
 	LadderContextMenuElement,
 	LadderContextMenuProps,
 } from "./ladder-context-menu";
-import nodeOrEdgeContextMenuItems from "./node-or-edge-context-menu-items";
+import nodeOrEdgeContextMenuItems, {
+	crossReferenceMenuItem,
+} from "./node-or-edge-context-menu-items";
 import paneContextMenuItems from "./pane-context-menu-items";
 
 const LadderContextMenu = ({
@@ -58,12 +60,16 @@ const LadderContextMenu = ({
 	const setCrossReferenceResultVisible = useProjectStore(
 		(s) => s.setCrossReferenceResultVisible,
 	);
-	const openCrossReferences = useCallback(
-		(variable: string) => {
-			setCrossReferenceFilter(variable);
-			setCrossReferenceResultVisible(true);
-		},
-		[setCrossReferenceFilter, setCrossReferenceResultVisible],
+	const crossReference = useProjectStore((s) => s.capabilities.crossReference);
+	const openCrossReferences = useMemo(
+		() =>
+			crossReference
+				? (variable: string, exact: boolean) => {
+						setCrossReferenceFilter(variable, exact);
+						setCrossReferenceResultVisible(true);
+					}
+				: null,
+		[crossReference, setCrossReferenceFilter, setCrossReferenceResultVisible],
 	);
 	const [element, setElement] = useState<LadderContextMenuElement>({
 		type: "pane",
@@ -103,6 +109,7 @@ const LadderContextMenu = ({
 				workflowManager,
 				openCrossReferences,
 				isToolAvailable,
+				canEdit,
 				t,
 			),
 		);
@@ -120,6 +127,7 @@ const LadderContextMenu = ({
 		canExport,
 		openCrossReferences,
 		isToolAvailable,
+		canEdit,
 		t,
 	]);
 
@@ -132,12 +140,18 @@ const LadderContextMenu = ({
 				return;
 			}
 			if (props.element.type === "pane" && !canEdit && !canExport) return;
+			if (
+				props.element.type !== "pane" &&
+				!canEdit &&
+				!crossReferenceMenuItem(props.element, openCrossReferences, t)
+			)
+				return;
 			setElement(props.element);
 			setPosition(props.position);
 			setScreenPosition(props.screenPosition);
 			show();
 		},
-		[hide, show, sectionId, canEdit, canExport],
+		[hide, show, sectionId, canEdit, canExport, openCrossReferences, t],
 	);
 	useContextMenuBus(contextMenuEvents, showMenu, hide);
 

@@ -37,6 +37,8 @@ function setup({
 	canExport = true,
 	element = { type: "pane" } as { type: string },
 	pageResizable = true,
+	crossReference = false,
+	forcedVariables = undefined as Record<string, unknown> | undefined,
 } = {}) {
 	const events = mitt();
 	(useGrafcetContext as jest.Mock).mockReturnValue({
@@ -56,9 +58,9 @@ function setup({
 			clipboard: createClipboardStore(),
 			mode,
 			editingEnabled,
-			capabilities: { export: canExport },
+			capabilities: { export: canExport, crossReference },
 			simulationManager: null,
-			forcedVariables: undefined,
+			forcedVariables,
 			project: { name: "Mon projet" },
 		}),
 	);
@@ -184,5 +186,53 @@ describe("GrafcetContextMenu: page size", () => {
 
 		expect(resetItem()).toBeUndefined();
 		expect(screen.getByText("Coller")).toBeInTheDocument();
+	});
+});
+
+describe("GrafcetContextMenu: cross-references", () => {
+	const step = { id: "s1", type: "step", data: { number: 1 } };
+
+	beforeAll(() => {
+		grafcet.steps["s1"] = new StepBuilder().id("s1").number(1).build();
+	});
+	afterAll(() => {
+		delete grafcet.steps["s1"];
+	});
+
+	it("offers only the cross-references on a step of a read-only project", () => {
+		setup({ editingEnabled: false, crossReference: true, element: step });
+
+		expect(screen.getByText("Références croisées")).toBeInTheDocument();
+		expect(screen.queryByText("Ajouter une action")).not.toBeInTheDocument();
+		expect(screen.queryByText("Supprimer")).not.toBeInTheDocument();
+	});
+
+	it("offers them after the forcing items in simulation", () => {
+		setup({
+			mode: ProjectMode.SIMULATION,
+			editingEnabled: false,
+			crossReference: true,
+			element: step,
+			forcedVariables: {},
+		});
+
+		expect(screen.getByText("Forcer active")).toBeInTheDocument();
+		expect(screen.getByText("Références croisées")).toBeInTheDocument();
+	});
+
+	it("opens no menu on a read-only project that cannot show cross-references", () => {
+		setup({ editingEnabled: false, crossReference: false, element: step });
+
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+	});
+
+	it("still opens no menu on a transition of a read-only project", () => {
+		setup({
+			editingEnabled: false,
+			crossReference: true,
+			element: { type: "transition", id: "t1", data: {} } as never,
+		});
+
+		expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 	});
 });

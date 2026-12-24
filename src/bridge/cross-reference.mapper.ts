@@ -110,6 +110,7 @@ export default class CrossReferenceMapper {
 							? sceneLabel(reference.programId, "point", reference.locationId)
 							: "",
 					stepNumber: reference.locationParams.stepNumber ?? "?",
+					hasSectionTitle: reference.locationParams.sectionTitle ? "yes" : "no",
 				}),
 				programId: reference.programId,
 				programType: reference.programType,

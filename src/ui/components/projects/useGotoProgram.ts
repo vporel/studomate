@@ -5,7 +5,7 @@ import { useProjectStore } from "./ProjectContext";
 
 /**
  * Ouvre un programme (grafcet/ladder) et, si un élément est précisé, le met temporairement en
- * surbrillance une fois la page active — le `setTimeout` laisse le temps au manager de la page
+ * surbrillance et le ramène dans la zone visible une fois la page active — le `setTimeout` laisse le temps au manager de la page
  * cible de devenir actif (`getActiveStoreManagers` ne retourne que les managers de la page
  * courante).
  *
@@ -44,16 +44,27 @@ export default function useGotoProgram(
 
 			if (elementId) {
 				setTimeout(() => {
-					const managers =
-						programType === "grafcet"
-							? grafcetsManager.getActiveStoreManagers()
-							: laddersManager.getActiveStoreManagers();
+					if (programType === "grafcet") {
+						const managers = grafcetsManager.getActiveStoreManagers();
+						if (!managers) return;
+						managers.viewManager.temporarilyHighlightNodesAndEdges(
+							[elementId],
+							[],
+							3000,
+						);
+						managers.viewManager.scrollToNode(elementId);
+						return;
+					}
+					const managers = laddersManager.getActiveStoreManagers();
 					if (!managers) return;
 					managers.viewManager.temporarilyHighlightNodesAndEdges(
 						[elementId],
 						[],
 						3000,
 					);
+					const section = project?.getLadder(programId)?.findElement(elementId)
+						?.section;
+					if (section) managers.viewManager.scrollToSection(section.id);
 				}, 100);
 			}
 		},

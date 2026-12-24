@@ -2,6 +2,7 @@ const routes = {
 	home: () => "/",
 	app: () => "/app",
 	scene: () => "/app/3d-scene",
+	hmiSimulation: () => "/app/hmi-simulation",
 	about: () => "/a-propos",
 	legalMentions: () => "/mentions-legales",
 	termsOfUse: () => "/conditions-d-utilisation",

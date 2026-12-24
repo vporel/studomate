@@ -76,7 +76,7 @@ const RightActions = () => {
 			{mode === ProjectMode.SIMULATION && hasHmiPages && (
 				<Button
 					sx={FOOTER_BUTTON_SX}
-					onClick={() => hmiManager.openHmiSimulationPageIfAny()}
+					onClick={() => hmiManager.openHmiSimulationViewIfAny()}
 				>
 					{t("hmiSimulation")}
 				</Button>

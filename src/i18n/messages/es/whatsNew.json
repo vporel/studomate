@@ -4,21 +4,13 @@
 	"next": "Siguiente",
 	"done": "Entendido",
 	"slides": {
-		"edgeReceptivities": {
-			"title": "Flancos ascendente y descendente en las receptividades",
-			"body": "Escribe \"↑a\" o \"↓a\" en una receptividad de GRAFCET, como en la norma IEC 60848: el flanco solo es verdadero durante un ciclo, en el momento del cambio. Escribe el símbolo con Alt+↑ o Alt+↓ (⌥ en Mac), o aplícalo a toda la receptividad haciendo clic derecho en la transición."
+		"hmiSimulationDisplayModes": {
+			"title": "La simulación HMI donde quiera",
+			"body": "Muestre la simulación HMI en una página del editor, en una ventana flotante que puede mover y redimensionar, o en una pestaña del navegador para una segunda pantalla. Los botones de la parte superior de la vista cambian de modo, y Studomate recuerda su elección."
 		},
-		"multipleInitialSteps": {
-			"title": "Varias etapas iniciales en un grafcet",
-			"body": "Como permite la norma IEC 60848, un grafcet puede arrancar con varias etapas activas y contener varias secuencias independientes, cada una con su etapa inicial. Haz clic derecho en una etapa para marcar o desmarcar «Etapa inicial»."
-		},
-		"macroSteps": {
-			"title": "Macroetapas",
-			"body": "Estructure un GRAFCET grande con las macroetapas de la norma IEC 60848: coloque una macroetapa desde la barra de herramientas y haga doble clic en ella para detallar su expansión, entre su etapa de entrada y su etapa de salida. La variable XM1 indica que la macro M1 está en curso."
-		},
-		"grafcetPageAndProperties": {
-			"title": "Páginas GRAFCET redimensionables y panel Propiedades",
-			"body": "¿Su grafcet ya no cabe en la página A4? Arrastre uno de sus bordes o esquinas para ampliarla. Y el nuevo panel Propiedades, a la derecha del editor, configura el elemento seleccionado (receptividad, acción, número de etapa…) o las dimensiones de la página. Puede cerrarlo desde Ver > Editor grafcet > Propiedades."
+		"bugFixes": {
+			"title": "Correcciones de errores",
+			"body": "Al mover un bloque en un GRAFCET, los codos de los enlaces ahora lo acompañan. Y «Abrir desde un archivo» funciona en Safari."
 		}
 	}
 }

@@ -108,5 +108,6 @@
 		"readOnly": "This grafcet cannot be edited.",
 		"alreadyLinked": "{macro} is already placed in \"{grafcetName}\". A macro-step is drawn only once.",
 		"cycle": "{macro} cannot be placed here: it would contain itself."
-	}
+	},
+	"hmiSimulationOpenBlocked": "The HMI simulation could not open: the browser blocked the window. Click here to open it."
 }

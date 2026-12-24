@@ -720,6 +720,7 @@
 		"eventsBody2": "Acción disponible: \"Cambiar de página\", que navega a la página HMI elegida en la vista de simulación HMI. Se pueden asociar varias acciones al mismo evento y se ejecutan en orden.",
 		"simulationTitle": "Simulación HMI",
 		"simulationBody1": "Durante la simulación, la pestaña \"Simulación HMI\" muestra la página principal (su apertura automática se describe en la sección Simulación).",
+		"simulationDisplay": "Elija dónde mostrarla con los botones de la parte superior de la vista: una página del editor, una ventana flotante o una pestaña del navegador (práctico en una segunda pantalla). Se recuerda la última elección. La pestaña del navegador sigue abierta al detener la simulación.",
 		"simulationBody2": "En simulación, el lienzo es solo de interacción: la paleta, el panel de propiedades y la selección están desactivados. Los widgets reflejan en tiempo real los valores de las variables del programa.",
 		"simulationItems": [
 			"Pulsador e interruptor: interactúan con su variable asociada según el comportamiento configurado.",

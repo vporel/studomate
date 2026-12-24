@@ -83,6 +83,7 @@ function setup({
 			viewManager: {
 				registerInstance: jest.fn(),
 				unregisterInstance: jest.fn(),
+				setSectionElement: jest.fn(),
 				resetViewport: jest.fn(),
 				syncFromInstance: jest.fn(),
 			},
@@ -129,6 +130,7 @@ function setup({
 					viewManager: {
 						registerInstance: jest.fn(),
 						unregisterInstance: jest.fn(),
+						setSectionElement: jest.fn(),
 						resetViewport: jest.fn(),
 						syncFromInstance: jest.fn(),
 					},
@@ -175,6 +177,15 @@ describe("LadderSection", () => {
 			autoPanOnConnect: false,
 		});
 	});
+
+	it.each([ProjectMode.DESIGN, ProjectMode.SIMULATION])(
+		"garde un gestionnaire de clic sur les nœuds en mode %s : sans lui, React Flow leur retire les événements de pointeur en lecture seule et le clic droit atteindrait le fond",
+		(mode) => {
+			setup({ mode });
+			expect(typeof reactFlowProps.at(-1)!.onNodeClick).toBe("function");
+			expect(typeof reactFlowProps.at(-1)!.onNodeContextMenu).toBe("function");
+		},
+	);
 
 	it("supprime la sélection avec Suppr comme avec Retour arrière", () => {
 		setup();

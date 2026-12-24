@@ -142,7 +142,7 @@ export default class SimulationManager {
 	setDesignMode() {
 		const wasSimulating = this.plc !== null;
 		this.stopSimulation();
-		this.getStoreState().hmiManager.closeHmiSimulationPage();
+		this.getStoreState().hmiManager.closeHmiSimulationView();
 		this.setStoreState(() => ({ mode: ProjectMode.DESIGN }));
 		void this.getStoreState().hardwareLinkManager.onModeSettled();
 		if (wasSimulating) this.env.feedback?.notify("simulation-ended");
@@ -267,7 +267,7 @@ export default class SimulationManager {
 		const scene = project?.scene3d;
 		if (scene && getSceneDescriptor(scene.sceneId, scene.sceneVersion))
 			return scene3dDisplayManager.open();
-		return hmiManager.openHmiSimulationPageIfAny();
+		return hmiManager.openHmiSimulationViewIfAny();
 	}
 
 	/**
@@ -315,7 +315,7 @@ export default class SimulationManager {
 			simulationKind: "observation",
 		}));
 		this.autoOpenSimulationView(() =>
-			this.getStoreState().hmiManager.openHmiSimulationPageIfAny(),
+			this.getStoreState().hmiManager.openHmiSimulationViewIfAny(),
 		);
 		void this.getStoreState().hardwareLinkManager.onModeSettled();
 	}

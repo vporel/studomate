@@ -2,6 +2,8 @@ import JunctionAnd from "@/schemas/grafcet/junction.schema";
 import { Environment } from "@/simulator/interpreter/environment/environment";
 import Grafcet from "@/schemas/grafcet/grafcet.schema";
 import ProjectAnalyserIssue from "@/project-analyser/project.analyser.issue";
+import { Dialect } from "@/expression-language/dialect.enum";
+import Program from "@/schemas/program/program.schema";
 import GrafcetElementAnalyser, {
 	ElementAnalyseIsolatedOptions,
 } from "./element.analyser";
@@ -46,6 +48,8 @@ export default abstract class AbstractJunctionAndAnalyser<
 		junction: T,
 		grafcet: Grafcet,
 		_environment: Environment,
+		_dialect?: Dialect,
+		programs: Record<string, Program> = {},
 	): ProjectAnalyserIssue[] {
 		const { sourceType, direction, oppositeCollection, unmatchedCode } =
 			this.config;
@@ -63,6 +67,7 @@ export default abstract class AbstractJunctionAndAnalyser<
 
 		// All branches are connected: check that they all reach the same matching junction
 		const branchIds = junction.data.branchesOrder;
+		const flowGraph = grafcet.getFlowGraph(programs);
 		const matchingPerBranch: (string | null)[] = [];
 		for (const branchId of branchIds) {
 			const conns = grafcet.getConnectionsByElementIdAndHandle(
@@ -73,7 +78,7 @@ export default abstract class AbstractJunctionAndAnalyser<
 			const neighbourId =
 				direction === "forward" ? conns[0].target.id : conns[0].source.id;
 			matchingPerBranch.push(
-				this.bfsToMatchingJunctionId(neighbourId, grafcet),
+				this.bfsToMatchingJunctionId(neighbourId, grafcet, flowGraph),
 			);
 		}
 
@@ -101,8 +106,8 @@ export default abstract class AbstractJunctionAndAnalyser<
 	}
 
 	/**
-	 * BFS from startId through the grafcet connection graph (following connections in the
-	 * configured direction), à la profondeur d'imbrication ET près : a junction of the same
+	 * BFS from startId through the grafcet flow graph, step referrals included (following arcs in
+	 * the configured direction), à la profondeur d'imbrication ET près : a junction of the same
 	 * kind met on the way opens a level, and the opposite junction that closes it doesn't count
 	 * as the sought one.
 	 * Returns the id of the opposite junction that matches the starting one, or null.
@@ -110,18 +115,15 @@ export default abstract class AbstractJunctionAndAnalyser<
 	private bfsToMatchingJunctionId(
 		startId: string,
 		grafcet: Grafcet,
+		flowGraph: Map<string, Set<string>>,
 	): string | null {
 		const { direction, sameKindCollection, oppositeCollection } = this.config;
 		const nextIds = (id: string) =>
-			grafcet.connections.flatMap((conn) =>
-				direction === "forward"
-					? conn.source.id === id
-						? [conn.target.id]
-						: []
-					: conn.target.id === id
-						? [conn.source.id]
-						: [],
-			);
+			direction === "forward"
+				? [...(flowGraph.get(id) ?? [])]
+				: [...flowGraph]
+						.filter(([, successors]) => successors.has(id))
+						.map(([from]) => from);
 
 		const visited = new Set<string>();
 		const queue: { id: string; depth: number }[] = [{ id: startId, depth: 0 }];

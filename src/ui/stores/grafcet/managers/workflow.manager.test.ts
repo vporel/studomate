@@ -1738,3 +1738,63 @@ describe("GrafcetWorkflowManager.handleNodesChange: chained actions follow a mov
 		expect(elementPosition(store, "a2")).toEqual({ x: 280, y: 100 });
 	});
 });
+
+describe("GrafcetWorkflowManager.handleNodesChange: block move", () => {
+	function buildLinkedStore() {
+		const link = new ConnectionBuilder()
+			.id("link")
+			.source("step", "s", "source:successor")
+			.target("transition", "t", "target:predecessor")
+			.build();
+		link.data = { points: [[10, 20]] };
+		const grafcet = new GrafcetBuilder()
+			.addStep(new StepBuilder().id("s").number(1).position(0, 0).build())
+			.addTransition(new TransitionBuilder().id("t").position(0, 100).build())
+			.build();
+		grafcet.connections.push(link);
+		return createGrafcetStore(
+			grafcet,
+			new CommandsStack<Grafcet>(100),
+			() => Dialect.FR,
+		);
+	}
+	const moveBlock = (dragging: boolean, dx: number) => [
+		{ type: "position" as const, id: "s", dragging, position: { x: dx, y: 0 } },
+		{
+			type: "position" as const,
+			id: "t",
+			dragging,
+			position: { x: dx, y: 100 },
+		},
+	];
+	const savedPoints = (store: ReturnType<typeof buildLinkedStore>) =>
+		store.getState().grafcet.connections[0].data!.points;
+	const shownPoints = (store: ReturnType<typeof buildLinkedStore>) =>
+		store.getState().edges[0].data!.points;
+
+	it("moves the bends on screen during the drag without saving them", () => {
+		const store = buildLinkedStore();
+
+		store.getState().workflowManager.handleNodesChange(moveBlock(true, 20));
+		store.getState().workflowManager.handleNodesChange(moveBlock(true, 30));
+
+		expect(shownPoints(store)).toEqual([[40, 20]]);
+		expect(savedPoints(store)).toEqual([[10, 20]]);
+	});
+
+	it("saves the bends on release, undone together with the nodes", () => {
+		const store = buildLinkedStore();
+
+		store.getState().workflowManager.handleNodesChange(moveBlock(true, 30));
+		store.getState().workflowManager.handleNodesChange(moveBlock(false, 30));
+
+		expect(savedPoints(store)).toEqual([[40, 20]]);
+		expect(shownPoints(store)).toEqual([[40, 20]]);
+
+		store.getState().commandsStackManager.undoOperation();
+
+		expect(savedPoints(store)).toEqual([[10, 20]]);
+		expect(shownPoints(store)).toEqual([[10, 20]]);
+		expect(store.getState().grafcet.getElementById("s")!.position.x).toBe(0);
+	});
+});

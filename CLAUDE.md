@@ -45,6 +45,7 @@ src/project-analyser/  project analysis (business rules, never throws: collects 
 src/project-pre-compiler/  lexes/parses/analyses/simplifies expressions once and for all
 src/project-compiler/  produces the executable program (PLCRoutine[]) from the pre-compiled form
 src/simulator/          expression-language lexer/parser/interpreter + PLC engine
+src/hmi-link/            messages between the editor and the HMI simulation browser tab (transport in `src/lib/tab-link/`)
 src/bytecode/           bytecode for embedded targets: format, generator (from the compiled
                         project), verifier, admissibility check; target-independent, the Arduino
                         pin mapping is an adapter (`arduino-io-bindings.ts`)

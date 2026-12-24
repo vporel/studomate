@@ -33,9 +33,9 @@
 		"text": "texte"
 	},
 	"location": {
-		"ladder-contact": "{programName} · réseau « {sectionTitle} » · ligne {gridRow} · contact",
-		"ladder-coil": "{programName} · réseau « {sectionTitle} » · ligne {gridRow} · bobine",
-		"ladder-block-pin": "{programName} · réseau « {sectionTitle} » · bloc {blockLabel} · broche {port}",
+		"ladder-contact": "{programName} · réseau {sectionNumber}{hasSectionTitle, select, yes { « {sectionTitle} »} other {}} · ligne {gridRow} · contact",
+		"ladder-coil": "{programName} · réseau {sectionNumber}{hasSectionTitle, select, yes { « {sectionTitle} »} other {}} · ligne {gridRow} · bobine",
+		"ladder-block-pin": "{programName} · réseau {sectionNumber}{hasSectionTitle, select, yes { « {sectionTitle} »} other {}} · bloc {blockLabel} · broche {port}",
 		"grafcet-transition": "{programName} · réceptivité de transition",
 		"grafcet-action-boolean": "{programName} · étape {stepNumber} · action",
 		"grafcet-action-assign": "{programName} · étape {stepNumber} · action",

@@ -149,7 +149,7 @@ describe("Scene3dFloatingBox", () => {
 			.mockReturnValue(700);
 		jest
 			.spyOn(HTMLElement.prototype, "offsetWidth", "get")
-			.mockReturnValue(420);
+			.mockReturnValue(640);
 		jest
 			.spyOn(HTMLElement.prototype, "offsetParent", "get")
 			.mockImplementation(function (this: HTMLElement) {
@@ -159,14 +159,14 @@ describe("Scene3dFloatingBox", () => {
 		setup();
 
 		expect(screen.getByRole("dialog")).toHaveStyle({
-			width: "420px",
-			height: "320px",
+			width: "640px",
+			height: "480px",
 		});
 		expect(JSON.parse(localStorage.getItem(FRAME_KEY)!)).toEqual({
-			x: 1000 - 420 - 8,
+			x: 1000 - 640 - 8,
 			y: 46,
-			width: 420,
-			height: 320,
+			width: 640,
+			height: 480,
 		});
 		jest.restoreAllMocks();
 	});

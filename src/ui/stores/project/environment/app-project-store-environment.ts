@@ -1,14 +1,3 @@
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
-import {
-	getAutoOpenHmiSimulationOnStart,
-	getSimulationViewAutoOpenHintSeen,
-	setSimulationViewAutoOpenHintSeen,
-	resolveUiLocale,
-	getStoredScene3dDisplayMode,
-	getStoredSimulationMode,
-	setStoredScene3dDisplayMode,
-	setStoredSimulationMode,
-} from "@/persistence/preferences.storage";
 import {
 	deleteDraft,
 	getDraft,
@@ -19,12 +8,26 @@ import {
 	getPagesSession,
 	setPagesSession,
 } from "@/persistence/pages-session.storage";
+import {
+	getAutoOpenHmiSimulationOnStart,
+	getSimulationViewAutoOpenHintSeen,
+	getStoredHmiSimulationDisplayMode,
+	getStoredScene3dDisplayMode,
+	getStoredSimulationMode,
+	resolveUiLocale,
+	setSimulationViewAutoOpenHintSeen,
+	setStoredHmiSimulationDisplayMode,
+	setStoredScene3dDisplayMode,
+	setStoredSimulationMode,
+} from "@/persistence/preferences.storage";
 import HybridProjectRepository from "@/persistence/repositories/hybrid.project.repository";
 import { getT } from "@/ui/i18n/translateGlobal";
 import trackEvent from "@/ui/services/analytics";
 import notifyFeedbackMilestone from "@/ui/services/feedback-prompt";
 import { authStore, isAnonymousUser } from "@/ui/stores/auth/auth.store";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import { toast } from "react-toastify";
+import createBrowserHmiLinkHost from "../managers/tab-link/browser-hmi-link-host";
 import createBrowserScene3dLinkHost from "../managers/3d-scene/browser-scene3d-link-host";
 import createBrowserRemoteIoDevice from "../managers/hardware-link/browser-remote-io-device";
 import ToastHardwareLinkNotifier from "../managers/hardware-link/toast.hardware-link.notifier";
@@ -62,14 +65,23 @@ export default function createAppProjectStoreEnvironment(
 		hardwareNotifier: new ToastHardwareLinkNotifier(),
 		heartbeat: lazyBrowserHeartbeat,
 		createScene3dHost: createBrowserScene3dLinkHost,
+		createHmiSimulationLinkHost: createBrowserHmiLinkHost,
 		scene3dDisplay: {
 			availableModes: [
-				Scene3dDisplayMode.SIDE_PANEL,
-				Scene3dDisplayMode.FLOATING_BOX,
-				Scene3dDisplayMode.PAGE,
-				Scene3dDisplayMode.BROWSER_TAB,
+				ViewDisplayMode.SIDE_PANEL,
+				ViewDisplayMode.FLOATING_BOX,
+				ViewDisplayMode.PAGE,
+				ViewDisplayMode.BROWSER_TAB,
 			],
-			defaultMode: Scene3dDisplayMode.SIDE_PANEL,
+			defaultMode: ViewDisplayMode.SIDE_PANEL,
+		},
+		hmiSimulationDisplay: {
+			availableModes: [
+				ViewDisplayMode.PAGE,
+				ViewDisplayMode.FLOATING_BOX,
+				ViewDisplayMode.BROWSER_TAB,
+			],
+			defaultMode: ViewDisplayMode.FLOATING_BOX,
 		},
 		preferences: {
 			getSimulationMode: () =>
@@ -80,8 +92,11 @@ export default function createAppProjectStoreEnvironment(
 			getSimulationViewAutoOpenHintSeen,
 			setSimulationViewAutoOpenHintSeen,
 			getScene3dDisplayMode: () =>
-				getStoredScene3dDisplayMode(Object.values(Scene3dDisplayMode)),
+				getStoredScene3dDisplayMode(Object.values(ViewDisplayMode)),
 			setScene3dDisplayMode: setStoredScene3dDisplayMode,
+			getHmiSimulationDisplayMode: () =>
+				getStoredHmiSimulationDisplayMode(Object.values(ViewDisplayMode)),
+			setHmiSimulationDisplayMode: setStoredHmiSimulationDisplayMode,
 		},
 		hardware: { createDevice: createBrowserRemoteIoDevice },
 		persistence: {

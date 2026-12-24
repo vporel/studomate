@@ -1,23 +1,20 @@
 "use client";
 
-import { useRef } from "react";
-import { Scene3dDisplayMode } from "@/ui/stores/project/scene3d-display-mode.enum";
+import { ViewDisplayMode } from "@/ui/stores/project/view-display-mode.enum";
 import {
 	getScene3dFloatingFrame,
 	setScene3dFloatingFrame,
 } from "@/persistence/preferences.storage";
 import { useT } from "@/ui/i18n/useT";
-import FloatingBox, {
-	type FloatingBoxPosition,
-	type FloatingBoxSize,
-} from "@/ui/lib/boxes/FloatingBox";
+import FloatingBox from "@/ui/lib/boxes/FloatingBox";
+import useFloatingFrame from "../view-display/useFloatingFrame";
 import { useProjectStore } from "../projects/ProjectContext";
 import InlineScene from "./InlineScene";
 import Scene3dModeButtons, { useOtherScene3dModes } from "./Scene3dModeButtons";
 import useInlineSceneLink from "./useInlineSceneLink";
 
-const DEFAULT_WIDTH = 420;
-const DEFAULT_HEIGHT = 320;
+const DEFAULT_WIDTH = 640;
+const DEFAULT_HEIGHT = 480;
 const MIN_WIDTH = 240;
 const MIN_HEIGHT = 180;
 /** Just under the toolbar. */
@@ -36,44 +33,20 @@ export default function Scene3dFloatingBox() {
 		(state) => state.scene3dDisplayManager,
 	);
 	const link = useInlineSceneLink();
-	const otherModes = useOtherScene3dModes(Scene3dDisplayMode.FLOATING_BOX);
-	const frame = useRef<{
-		position: FloatingBoxPosition | null;
-		size: FloatingBoxSize | null;
-	} | null>(null);
+	const otherModes = useOtherScene3dModes(ViewDisplayMode.FLOATING_BOX);
+	const frame = useFloatingFrame(
+		visible,
+		getScene3dFloatingFrame,
+		setScene3dFloatingFrame,
+	);
 
-	if (!visible) {
-		frame.current = null;
-		return null;
-	}
-	frame.current ??= (() => {
-		const stored = getScene3dFloatingFrame();
-		return {
-			position: stored && { x: stored.x, y: stored.y },
-			size: stored && { width: stored.width, height: stored.height },
-		};
-	})();
-	const remember = (
-		next: Partial<{
-			position: FloatingBoxPosition;
-			size: FloatingBoxSize;
-		}>,
-	) => {
-		const current = { ...frame.current!, ...next };
-		frame.current = current;
-		if (current.position && current.size) {
-			setScene3dFloatingFrame({ ...current.position, ...current.size });
-		}
-	};
+	if (!visible) return null;
 
 	return (
 		<FloatingBox
 			title={t("title")}
 			closeLabel={t("close")}
-			position={frame.current.position}
-			onPositionChange={(position) => remember({ position })}
-			size={frame.current.size}
-			onSizeChange={(size) => remember({ size })}
+			{...frame}
 			onClose={() => scene3dDisplayManager.close()}
 			resizable
 			width={DEFAULT_WIDTH}

@@ -66,6 +66,7 @@ export default function CrossReferenceResult() {
 	const t = useT("crossReference");
 	const project = useProjectStore((s) => s.project);
 	const filter = useProjectStore((s) => s.crossReferenceFilter);
+	const exact = useProjectStore((s) => s.crossReferenceFilterExact);
 	const setFilter = useProjectStore((s) => s.setCrossReferenceFilter);
 	const pagesManager = useProjectStore((s) => s.pagesManager);
 	const { locale } = useLocaleContext();
@@ -101,8 +102,10 @@ export default function CrossReferenceResult() {
 	}, [project, locale]);
 
 	const needle = filter.trim().toLowerCase();
+	const matchesNeedle = (name: string) =>
+		exact ? name.toLowerCase() === needle : name.toLowerCase().includes(needle);
 	const filteredRows = needle
-		? rows.filter((row) => row.variableName.toLowerCase().includes(needle))
+		? rows.filter((row) => matchesNeedle(row.variableName))
 		: rows;
 
 	// Variables qui existent bien mais n'apparaissent nulle part : le collecteur ne produit de
@@ -111,7 +114,7 @@ export default function CrossReferenceResult() {
 	const matchingUnreferencedVariables =
 		needle && rows.length > 0 && filteredRows.length === 0
 			? (project?.variables ?? []).filter((variable) =>
-					variable.mnemonic.toLowerCase().includes(needle),
+					matchesNeedle(variable.mnemonic),
 				)
 			: [];
 

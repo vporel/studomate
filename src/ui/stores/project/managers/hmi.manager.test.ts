@@ -3,7 +3,7 @@ import HmiPage from "@/schemas/hmi/hmi-page.schema";
 import Project from "@/schemas/project/project.schema";
 import { ProjectStoreState } from "../project.store";
 import { ProjectMode } from "../project-mode.enum";
-import HmiManager, { HMI_SIMULATION_PAGE_ID } from "./hmi.manager";
+import HmiManager from "./hmi.manager";
 
 const mockTrackEvent = jest.fn();
 
@@ -22,6 +22,10 @@ function makeManager(initial: {
 		hmiStoresManagers: {},
 		pagesData: {},
 		pagesManager: { openPage: jest.fn(), closePage: jest.fn() },
+		hmiSimulationDisplayManager: {
+			open: jest.fn(() => true),
+			closeInEditor: jest.fn(),
+		},
 	} as unknown as ProjectStoreState;
 
 	const set = (partial: any) => {
@@ -242,35 +246,33 @@ describe("HmiManager", () => {
 		});
 	});
 
-	describe("openHmiSimulationPageIfAny", () => {
-		it("ouvre l'onglet et affiche la page principale si le projet a au moins une page HMI", () => {
+	describe("openHmiSimulationViewIfAny", () => {
+		it("shows the view on the main page when the project has an HMI page", () => {
 			const project = new Project("p1", "Projet", "");
 			const page = project.createHmiPage("Vue 1");
 			const { manager, getState } = makeManager({ project });
 
-			expect(manager.openHmiSimulationPageIfAny()).toBe(true);
+			expect(manager.openHmiSimulationViewIfAny()).toBe(true);
 
 			expect(getState().hmiSimulationActivePageId).toBe(page.id);
-			expect(getState().pagesManager.openPage).toHaveBeenCalledWith({
-				id: HMI_SIMULATION_PAGE_ID,
-				type: "hmi-simulation",
-				title: "Simulation HMI",
-			});
+			expect(getState().hmiSimulationDisplayManager.open).toHaveBeenCalled();
 		});
 
-		it("ne fait rien si le projet n'a aucune page HMI", () => {
+		it("does nothing when the project has no HMI page", () => {
 			const project = new Project("p1", "Projet", "");
 			const { manager, getState } = makeManager({ project });
 
-			expect(manager.openHmiSimulationPageIfAny()).toBe(false);
+			expect(manager.openHmiSimulationViewIfAny()).toBe(false);
 
 			expect(getState().hmiSimulationActivePageId).toBeNull();
-			expect(getState().pagesManager.openPage).not.toHaveBeenCalled();
+			expect(
+				getState().hmiSimulationDisplayManager.open,
+			).not.toHaveBeenCalled();
 		});
 	});
 
-	describe("closeHmiSimulationPage", () => {
-		it("ferme l'onglet et efface la page affichée", () => {
+	describe("closeHmiSimulationView", () => {
+		it("closes the view and forgets the page shown", () => {
 			const project = new Project("p1", "Projet", "");
 			const page = project.createHmiPage("Vue 1");
 			const { manager, getState } = makeManager({
@@ -278,12 +280,12 @@ describe("HmiManager", () => {
 				hmiSimulationActivePageId: page.id,
 			});
 
-			manager.closeHmiSimulationPage();
+			manager.closeHmiSimulationView();
 
 			expect(getState().hmiSimulationActivePageId).toBeNull();
-			expect(getState().pagesManager.closePage).toHaveBeenCalledWith(
-				HMI_SIMULATION_PAGE_ID,
-			);
+			expect(
+				getState().hmiSimulationDisplayManager.closeInEditor,
+			).toHaveBeenCalled();
 		});
 	});
 
